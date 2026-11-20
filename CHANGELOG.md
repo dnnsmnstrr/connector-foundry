@@ -45,6 +45,10 @@ runs the latest `main` at https://dnnsmnstrr.github.io/connector-foundry/app/.
 
 ### App
 
+- **The website's parts gallery comes a page at a time.** Every part at once was a wall of about
+  sixty cards, on a phone a scroll of sixty. A page is now three full rows of the grid (fifteen
+  cards on a wide screen), six cards on a phone, with Previous and Next under them; a system filter
+  starts on its first page, and resizing the window keeps the cards you were looking at.
 - **The Bench gives the selected part's size too.** With a part selected, the line under the
   Bench's title follows the whole bench's outside size with that part's own: "Outside: W 25.58 ×
   H 16.8 × D 25.58 mm · Bolt: W 16 × H 10 × D 16 mm".

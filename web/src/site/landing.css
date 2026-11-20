@@ -1920,6 +1920,54 @@ html:has(.palette-dialog[open]) {
   animation: card-in 0.5s var(--ease-out) both;
 }
 
+/* A phone's pages of parts (demos/gallery.js): the two buttons and where
+   you are, centred under the cards, each button a finger's height. */
+.gallery-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+
+.gallery-pager[hidden] {
+  display: none;
+}
+
+.gallery-pager-button {
+  min-height: 44px;
+  padding: 0.45rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.gallery-pager-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.gallery-pager-button:disabled {
+  color: var(--text-3);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.gallery-pager-position {
+  min-width: 4.5rem;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 @keyframes card-in {
   from {
     opacity: 0;
