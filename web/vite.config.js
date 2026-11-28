@@ -10,7 +10,11 @@ import serviceWorkerPlugin from "./scripts/vite-plugin-sw.mjs";
 // (app/index.html) and the guides (docs/, generated) — the site plugin
 // lists them as the build's inputs and fills in their shared parts.
 export default defineConfig({
-  base: process.env.GITHUB_PAGES ? "/connector-foundry/" : "/",
+  // The site is served from the root of its own domain (connectorfoundry.org).
+  // Until 2026-11 it was a GitHub Pages project site under /connector-foundry/;
+  // dnnsmnstrr.github.io/connector-foundry/ now redirects here, path and all.
+  // BASE_PATH is for hosting a build under a subpath again.
+  base: process.env.BASE_PATH || "/",
   plugins: [
     react(),
     scadWatchPlugin(),

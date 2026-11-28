@@ -235,7 +235,7 @@ test("with neither share() nor a copy action there is nothing to do", async () =
 });
 
 test("a link from the desktop app points at the website's app, with the same state", () => {
-  const site = "https://dnnsmnstrr.github.io/connector-foundry/";
+  const site = "https://connectorfoundry.org/";
   const bench = "#mode=bench&bench=eyJyIjp7fX0";
   assert.equal(
     shareableAppLink(`foundry://app/${bench}`, { desktop: true, siteUrl: site }),

@@ -281,9 +281,9 @@ jobs:
           the DMG or the setup file above.
 
           Verify downloads against `SHA256SUMS.txt`. Step by step, with updating
-          and removing the app: https://dnnsmnstrr.github.io/connector-foundry/docs/desktop/
+          and removing the app: https://connectorfoundry.org/docs/desktop/
 
-          The web version runs at https://dnnsmnstrr.github.io/connector-foundry/app/.
+          The web version runs at https://connectorfoundry.org/app/.
           NOTES
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \

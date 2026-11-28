@@ -294,7 +294,8 @@ The build has three kinds of page, all from this one Vite project (a multi-page 
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
 
-On GitHub Pages all three sit under `/connector-foundry/`. The app lived at the root until the
+The site is served from the root of connectorfoundry.org (it was under `/connector-foundry/` on
+GitHub Pages until 2026-11; set `BASE_PATH` to build for a subpath again). The app lived at the root until the
 landing page took it, so `index.html` forwards any URL whose hash carries app state (a `=` in it:
 `#mode=bench&bench=…`) to `app/` before anything paints — old bench links and bookmarks still open
 the app. The desktop shell never shows the landing page: `desktop/paths.cjs` serves

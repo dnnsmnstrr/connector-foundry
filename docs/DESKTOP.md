@@ -5,7 +5,7 @@ Installing Connector Foundry on macOS or Windows, updating and removing it, and 
 The desktop app is the web app in a window of its own: the same three tabs, the same parts and the
 same rendering engine, all built in. It works without an internet connection, opens and saves files
 through your system's own dialogs, and keeps its settings apart from your browser's. If you only want
-to try Connector Foundry, the [web app](https://dnnsmnstrr.github.io/connector-foundry/app/) needs no
+to try Connector Foundry, the [web app](https://connectorfoundry.org/app/) needs no
 install at all.
 
 ## Download

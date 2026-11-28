@@ -12,7 +12,7 @@ the sizes, check the part in 3D and download an STL for your slicer.
 ## Open the app
 
 The web app runs at
-[dnnsmnstrr.github.io/connector-foundry/app/](https://dnnsmnstrr.github.io/connector-foundry/app/) in
+[connectorfoundry.org/app/](https://connectorfoundry.org/app/) in
 any current browser, on a computer, a tablet or a phone (Safari or iOS 15.4, Chrome 93, Firefox 114,
 Samsung Internet 17, or newer). There is nothing to install and no account to make. Parts render on
 your own device, with OpenSCAD compiled to WebAssembly, and nothing you make is uploaded anywhere.

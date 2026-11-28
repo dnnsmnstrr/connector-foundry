@@ -72,7 +72,7 @@
       '<div role="alert" style="max-width:36rem;margin:3rem auto;padding:0 1.25rem;' +
       'font:16px/1.5 system-ui,-apple-system,sans-serif;color:#e6e6e6">' +
       html +
-      '<p><a href="https://dnnsmnstrr.github.io/connector-foundry/" style="color:#a8b4ff">' +
+      '<p><a href="https://connectorfoundry.org/" style="color:#a8b4ff">' +
       "About Connector Foundry</a></p></div>";
   }
 

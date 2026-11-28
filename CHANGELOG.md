@@ -3,9 +3,14 @@
 What changed in each release of Connector Foundry: the web app, the desktop apps, the CLI and the
 parts themselves. The desktop downloads are on the
 [releases page](https://github.com/dnnsmnstrr/connector-foundry/releases); the web version always
-runs the latest `main` at https://dnnsmnstrr.github.io/connector-foundry/app/.
+runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
+
+- **The website moved to [connectorfoundry.org](https://connectorfoundry.org/).** Its pages and
+  navigation were broken there at first: the build still pointed every asset and link at the old
+  GitHub Pages path, `/connector-foundry/`. Old `dnnsmnstrr.github.io/connector-foundry/` links
+  redirect to the new address, bench links included.
 
 ## 0.6.0 — 2026-11-22
 
