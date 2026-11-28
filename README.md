@@ -6,13 +6,13 @@ extrusion — as parametric OpenSCAD parts that share one slot convention, so an
 combined with any other. Export a single part as STL, or compose several in the browser and export
 the result.
 
-**Website: [dnnsmnstrr.github.io/connector-foundry](https://dnnsmnstrr.github.io/connector-foundry/)**
+**Website: [connectorfoundry.org](https://connectorfoundry.org/)**
 — what it does, the parts, the downloads and the guides. New here? Start with
 [Getting started](docs/GETTING_STARTED.md).
 
 Three ways to get a part from the same `.scad` sources:
 
-- **Browser app** ([open it](https://dnnsmnstrr.github.io/connector-foundry/app/); source in
+- **Browser app** ([open it](https://connectorfoundry.org/app/); source in
   `web/`) — pick a part, set parameters, preview, export STL; combine parts on the Bench. Runs
   entirely client-side via `openscad-wasm`. The primary way to use this, also as a
   [desktop app](docs/DESKTOP.md) for macOS and Windows. As in TinkerCAD, the selected part has

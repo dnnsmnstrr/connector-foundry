@@ -274,7 +274,7 @@ test("the GitHub command opens the repository in a new window", async ({ page })
 });
 
 test("the guides: listed under Help, found by typing docs, and linked from Settings", async ({ page }) => {
-  const guides = "https://dnnsmnstrr.github.io/connector-foundry/docs/";
+  const guides = "https://connectorfoundry.org/docs/";
   await catalogue(page);
   await mockWorker(page);
   await page.context().route(`${guides}**`, (route) => route.fulfill({ body: "ok" }));
@@ -305,7 +305,7 @@ test("the guides: listed under Help, found by typing docs, and linked from Setti
 });
 
 test("each guide is found by its name, and the website is under Help", async ({ page }) => {
-  const site = "https://dnnsmnstrr.github.io/connector-foundry/";
+  const site = "https://connectorfoundry.org/";
   await catalogue(page);
   await mockWorker(page);
   await page.context().route(`${site}**`, (route) => route.fulfill({ body: "ok" }));

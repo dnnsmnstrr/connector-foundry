@@ -17,7 +17,7 @@ export const RELEASES_URL = `${REPO_URL}/releases/latest`;
 // The website: its landing page, and its guides, rendered from docs/*.md
 // (scripts/build-docs.mjs). Whole addresses, not paths beside the app's:
 // the desktop app is served from foundry://app/, which has neither.
-export const SITE_URL = "https://dnnsmnstrr.github.io/connector-foundry/";
+export const SITE_URL = "https://connectorfoundry.org/";
 export const GUIDES_URL = `${SITE_URL}docs/`;
 // Layerling, where "Copy for Layerling" pastes (lib/layerlingClipboard.js).
 export const LAYERLING_URL = "https://layerling.com/";
