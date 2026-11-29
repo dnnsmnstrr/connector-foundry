@@ -12,9 +12,13 @@
 //   the system list, the counts, the version — from public/catalogue.json
 //   (sync-scad.mjs writes it before dev and build), so the page lists
 //   exactly the parts the app has;
-// - fills {{base}} (Vite's base: "/" locally, "/connector-foundry/" on
-//   GitHub Pages) and {{repo}} in links, which Vite does not rewrite the
-//   way it rewrites asset URLs;
+// - fills {{base}} (Vite's base: "/" unless BASE_PATH says otherwise) and
+//   {{repo}} in links, which Vite does not rewrite the way it rewrites
+//   asset URLs;
+// - adds every page's canonical address and link-preview tags, and writes
+//   robots.txt and sitemap.xml into the build (scripts/site-meta.mjs);
+// - builds the 404 page (404.html), which GitHub Pages serves for any
+//   address that has no page;
 // - serves `virtual:site-data` (types in src/site/site-data.d.ts): the
 //   catalogue facts the landing page's scripts need — every listed part
 //   with its picture and Bench link, and the Gridfinity bin the resize
@@ -26,6 +30,7 @@ import { createAssembly } from "../src/lib/assembly.js";
 import { encodeTree } from "../src/lib/benchUrlState.js";
 import { REPO_URL } from "../src/lib/commandCatalog.js";
 import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug } from "./build-docs.mjs";
+import { NOT_FOUND_PAGE, robots, sitemap, withMeta } from "./site-meta.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(__dirname, "..");
@@ -182,15 +187,16 @@ export function siteData(catalogue) {
 /**
  * A page of the website with its placeholders filled: the shared header
  * and footer, the catalogue's figures on the landing page, and the links'
- * base. The app's own page has none, and is left exactly as written.
+ * base. The app's own page has none: it only gains the link-preview tags,
+ * which every page has.
  * @param {string} html
  * @param {string} page the page's path from the site's root ("/index.html", "/docs/cli/index.html")
  * @param {string} base Vite's base
  * @param {() => { parts: any[] }} catalogue read for the landing page only
  */
 export function fillPage(html, page, base, catalogue) {
-  if (page.startsWith("/app/")) return html;
-  let out = html
+  if (page.startsWith("/app/")) return withMeta(html, page, base);
+  let out = withMeta(html, page, base)
     .replace("<!-- site:header -->", readPartial("header"))
     .replace("<!-- site:footer -->", readPartial("footer"));
   if (page === "/index.html" || page === "/") out = fillLanding(out, catalogue());
@@ -200,17 +206,36 @@ export function fillPage(html, page, base, catalogue) {
 }
 
 function pageInputs(docPages) {
-  const inputs = { main: path.join(WEB, "index.html"), app: path.join(WEB, "app", "index.html") };
+  const inputs = {
+    main: path.join(WEB, "index.html"),
+    app: path.join(WEB, "app", "index.html"),
+    404: path.join(WEB, "404.html"),
+  };
   for (const page of docPages) inputs[page.replace(/\/index\.html$|\.html$/, "")] = path.join(WEB, page);
   return inputs;
 }
 
+/**
+ * The site's pages as the sitemap lists them, the landing page first:
+ * "/index.html", "/app/index.html", "/docs/index.html", … (not the 404).
+ * @param {string[]} docPages the guides' pages, relative to web/
+ */
+export function sitePages(docPages) {
+  // buildDocs() names them with the system's separator (backslashes on
+  // Windows); an address has slashes.
+  const docs = docPages.map((page) => `/${page.split(path.sep).join("/")}`);
+  return ["/index.html", "/app/index.html", ...docs, NOT_FOUND_PAGE];
+}
+
 export default function sitePlugin() {
   let base = "/";
+  /** @type {string[]} */
+  let docPages = [];
   return {
     name: "foundry-site",
     config() {
-      return { appType: "mpa", build: { rollupOptions: { input: pageInputs(buildDocs()) } } };
+      docPages = buildDocs();
+      return { appType: "mpa", build: { rollupOptions: { input: pageInputs(docPages) } } };
     },
     configResolved(config) {
       base = config.base;
@@ -220,6 +245,10 @@ export default function sitePlugin() {
     },
     load(id) {
       return id === SITE_DATA_ID ? `export default ${JSON.stringify(siteData(readCatalogue()))};` : null;
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(sitePages(docPages), base) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(base) });
     },
     transformIndexHtml: {
       order: "pre",

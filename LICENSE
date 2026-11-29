@@ -29,7 +29,11 @@ relevant file headers:
 - Gridfinity base profile: gridfinity-rebuilt-openscad (kennetek), MIT.
 - BOSL2 (vendor/BOSL2): BSD 2-Clause.
 
-openGrid dimensions are read from AndyLevesque/QuackWorks (CC-BY-NC-SA 4.0)
-for reference only; no CC-BY-NC-SA source is vendored or copied into this
-repository, so this MIT license applies to the whole tree. See README.md
-"Licensing" for details.
+The MIT license above covers this repository's own files. Some parts run
+vendored third-party code (vendor/QuackWorks, vendor/Monokini and others) or
+redistribute designers' own models unmodified, under those authors' terms:
+CC BY-NC-SA 4.0, CC BY-NC 4.0, CC BY-SA 4.0, CC BY 4.0, BSD-3-Clause or
+Apache-2.0. Those parts, and what you make from them, carry those terms, not
+MIT; catalogue.yaml marks each part's license. README.md "Licensing" lists
+which parts, and what NonCommercial and ShareAlike mean for prints and
+adaptations.

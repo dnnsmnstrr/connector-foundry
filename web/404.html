@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The page GitHub Pages serves for any address that has no page, at that
+     address: every link and asset here is absolute ({{base}}, and Vite's
+     own), never relative to where the visitor landed. The site plugin adds
+     its header, footer and a noindex tag (scripts/site-meta.mjs). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0f12" />
+    <title>Page not found · Connector Foundry</title>
+    <meta
+      name="description"
+      content="This page doesn't exist. Open the app, browse the parts, or read the guides."
+    />
+    <link rel="icon" href="/desktop/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/site/not-found.js"></script>
+  </head>
+  <body class="not-found">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- site:header -->
+    <main id="main" class="container not-found-main">
+      <p class="not-found-code">404</p>
+      <h1>This page doesn't exist.</h1>
+      <p class="not-found-lede">
+        It may have moved, or the link has a typo. Everything Connector Foundry has is a click from here.
+      </p>
+      <div class="not-found-actions">
+        <a class="button button-primary" href="{{base}}app/">Open the app</a>
+        <a class="button button-secondary" href="{{base}}#parts">Browse the parts</a>
+        <a class="button button-secondary" href="{{base}}docs/">Read the guides</a>
+      </div>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>
