@@ -293,6 +293,7 @@ The build has three kinds of page, all from this one Vite project (a multi-page 
 | `/` | The landing page | `index.html`, `src/site/landing.js` |
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
+| any other address | The 404 page | `404.html`, `src/site/not-found.js` (GitHub Pages serves it for an address with no page) |
 
 The site is served from the root of connectorfoundry.org (it was under `/connector-foundry/` on
 GitHub Pages until 2026-11; set `BASE_PATH` to build for a subpath again). The app lived at the root until the
@@ -323,6 +324,15 @@ before.
   parts the app does, with links that open each on the Bench (`benchUrlState.js`'s own
   `encodeTree()`). The same facts reach the page's scripts as `virtual:site-data` (typed in
   `src/site/site-data.d.ts`).
+- It makes the site findable and its links previewable (`scripts/site-meta.mjs`): every page gets
+  a canonical address, Open Graph and Twitter card tags built from its own `<title>` and
+  description (so a page has one place for them; tags a page writes itself are replaced), and the
+  landing page a schema.org `SoftwareApplication` description. The 404 page is `noindex`. The
+  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app and every
+  published guide. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
+  The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
+  renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
+  change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
 
 The landing page's demos run the app's own code rather than imitations of it: the Library demo
 drives a real catalogue entry through `lib/resize.js` (its width, depth and height handles,
@@ -417,6 +427,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/site/demos/` | The landing page's demos: `resize.js` (lib/resize.js on an isometric bin), `joints.js` (the five joints as cut-aways), `holes.js` (a plate's snap points and hole presets), `palette.js` (the app's commands, ranked by lib/commands.js), `terminal.js`, `gallery.js` |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
+| `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`; drawing the preview picture; the 404 page |
 
 ## Shell (`src/App.jsx`)
 

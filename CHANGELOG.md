@@ -11,6 +11,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   navigation were broken there at first: the build still pointed every asset and link at the old
   GitHub Pages path, `/connector-foundry/`. Old `dnnsmnstrr.github.io/connector-foundry/` links
   redirect to the new address, bench links included.
+- **Links to the website show a preview.** Shared on Discord, Slack, Reddit, X or Mastodon, a
+  link to the site, the app or a guide now shows a picture card with the page's title and
+  description. Search engines get each page's canonical address, a sitemap and robots.txt, and a
+  mistyped address shows Connector Foundry's own 404 page with links back to the app, the parts
+  and the guides.
 
 ## 0.6.0 — 2026-11-22
 
