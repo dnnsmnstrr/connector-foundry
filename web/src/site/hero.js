@@ -32,6 +32,15 @@ const LAND_AT = 1950;
 const SETTLE_MS = 260;
 const LEAVE_AT = 6050;
 const LEAVE_MS = 700;
+// How much faster the tour runs while the headline is on screen and the
+// 3D view mostly is not (on a phone the view sits below the headline, a
+// strip of it showing at most): nobody is watching a pair land, so the
+// headline only waits long enough to be read,
+// PAIR_MS / 2 = 3.4 s a pair, a little quicker than the picture-only tour's
+// 4.5 s (landing.js). The view is not drawn meanwhile.
+const HEADLINE_ONLY_SPEED = 2;
+// The share of the view on screen from which it counts as watched.
+const WATCHED_RATIO = 0.4;
 // The assembled pose, for reduced motion and for a pair picked by hand
 // while the page is still.
 const ASSEMBLED_AT = LAND_AT + SETTLE_MS + 400;
@@ -252,8 +261,10 @@ const EDGE_OPACITY = [1, 0.32];
  * @param {{ base: HTMLElement, attached: HTMLElement }} options.chips the parts' labels
  * @param {boolean} options.still      prefers-reduced-motion: no autoplay, no turning
  * @param {(index: number) => void} options.onPair a pair starts
+ * @param {HTMLElement} [options.headline] the headline that names each pair: the tour runs (at
+ *   HEADLINE_ONLY_SPEED, undrawn) while it is on screen and the stage is not
  */
-export async function createHero({ canvas, stage, pairs, chips, still, onPair }) {
+export async function createHero({ canvas, stage, pairs, chips, still, onPair, headline }) {
   const response = await fetch(meshesUrl);
   if (!response.ok) throw new Error(`hero-parts.bin: HTTP ${response.status}`);
   const meshes = decodeMeshes(await response.arrayBuffer());
@@ -329,7 +340,9 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair })
   let autoplay = !still;
   let holdUntil = 0; // autoplay waits after a drag
   let running = false;
-  let visible = true;
+  let visible = true; // some of the stage is on screen: it is drawn
+  let watched = true; // enough of it that the tour runs at its own pace
+  let headlineVisible = false;
   let last = 0;
   let lastDrawn = 0;
   let shownProgress = -1; // the --pair-progress the page has
@@ -490,7 +503,7 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair })
     target.y += (wanted.y - target.y) * ease;
     distance += (wanted.distance - distance) * ease;
     if (autoplay && !dragging && now >= holdUntil) {
-      pairClock += dt;
+      pairClock += watched ? dt : dt * HEADLINE_ONLY_SPEED;
       if (pairClock >= PAIR_MS) show(current + 1, { assembled: false });
     } else if (!autoplay && pairClock < ASSEMBLED_AT) {
       pairClock = Math.min(ASSEMBLED_AT, pairClock + dt);
@@ -499,7 +512,7 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair })
     // for half the GPU time — while the clock above ran at full rate, so
     // the pose stays on time. A drag draws every frame: the pair has to
     // follow the finger.
-    if (dragging || now - lastDrawn >= DRAW_INTERVAL_MS) {
+    if (visible && (dragging || now - lastDrawn >= DRAW_INTERVAL_MS)) {
       // Keep the beat, not the timestamp: a 60 Hz display's frames land
       // every 16.7 ms, and "33.3 ms since the last draw" would wait for the
       // third one (20 fps) more often than the second.
@@ -518,11 +531,21 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair })
     }
   }
 
-  const updateRunning = () => setRunning(visible && !document.hidden && (!still || Boolean(dragging)));
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    updateRunning();
-  }).observe(stage);
+  const updateRunning = () =>
+    setRunning((visible || headlineVisible) && !document.hidden && (!still || Boolean(dragging)));
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      watched = entry.intersectionRatio >= WATCHED_RATIO;
+      updateRunning();
+    },
+    { threshold: [0, WATCHED_RATIO] },
+  ).observe(stage);
+  if (headline)
+    new IntersectionObserver(([entry]) => {
+      headlineVisible = entry.isIntersecting;
+      updateRunning();
+    }).observe(headline);
   document.addEventListener("visibilitychange", updateRunning);
 
   function resize() {
