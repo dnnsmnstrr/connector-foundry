@@ -350,7 +350,9 @@ a peg, which a unit test holds them to. `scripts/hero-parts.mjs` renders the pai
 `npm run sync-scad && node scripts/hero-parts.mjs` (a unit test fails until you do). three.js and
 the meshes load once the page is idle; without WebGL the page shows the parts' gallery renders
 instead. Every demo starts only when it scrolls near, stops looping off screen, and stays still
-under `prefers-reduced-motion`.
+under `prefers-reduced-motion`. The hero is the one exception to stopping: while its headline is
+on screen and the 3D view mostly is not (on a phone it is below the fold), the tour runs on at
+twice its pace without drawing, so the headline keeps naming pairs.
 
 ## Module layout
 

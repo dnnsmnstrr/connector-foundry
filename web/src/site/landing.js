@@ -203,6 +203,9 @@ function hero() {
         },
         still: motion.matches,
         onPair: show,
+        // On a phone the view starts below the fold: the headline turns over
+        // on its own until it scrolls into view.
+        headline: $("#hero-title"),
       });
       motion.addEventListener("change", () => view?.setStill(motion.matches));
     } catch (error) {

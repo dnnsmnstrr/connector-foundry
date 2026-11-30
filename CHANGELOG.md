@@ -16,6 +16,10 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   description. Search engines get each page's canonical address, a sitemap and robots.txt, and a
   mistyped address shows Connector Foundry's own 404 page with links back to the app, the parts
   and the guides.
+- **The landing page's headline turns over sooner on a phone.** Its 3D view sits below the fold
+  there, and the headline used to wait for it, unchanged until you scrolled down. While the view is
+  mostly out of sight, the headline now moves on every 3.4 seconds, then slows to the view's own
+  pace once you scroll to it.
 
 ## 0.6.0 — 2026-11-22
 
