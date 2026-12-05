@@ -1,6 +1,7 @@
 """tools/refcache.py's source resolution, without OpenSCAD or the network:
 a file its user supplies is skipped when it isn't there, while a source
-that could be fetched and wasn't still fails `make refs`."""
+that could be fetched and wasn't still fails `make refs`. And how an
+empty render is told from a failed one, across OpenSCAD snapshots."""
 
 import pytest
 import refcache
@@ -62,3 +63,33 @@ def test_closed_bodies_drops_the_open_ones(tmp_path, monkeypatch):
     assert kept.bounds.tolist() == closed.bounds.tolist()
     # Without the option an STL is used as it is.
     assert refcache.resolve_source("model", {"kind": "file", "path": str(source)}) == source
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        # Snapshots up to 2026.11.30.
+        "Current top level object is empty.\n",
+        # 2026.12.05 and later.
+        "ERROR: Current top level object is empty.\n",
+        "WARNING: $fs too small - clamping to 0.010000 in file x.scad, line 72\n"
+        "ERROR: Current top level object is empty.\n",
+    ],
+)
+def test_an_empty_overlap_is_an_answer_not_a_failure(stderr):
+    assert refcache.rendered_nothing(stderr)
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "",
+        'WARNING: Ignoring unknown variable "extrusion_width" in file x.scad, line 59\n',
+        # A recipe that does not compile also leaves the top level empty.
+        'ERROR: Parser error: syntax error in file x.scad, line 3\n\nCan\'t parse file "x.scad"!\n',
+        "ERROR: Assertion 'false' failed in file x.scad, line 9\nCurrent top level object is empty.\n",
+        "ERROR: Assertion 'false' failed in file x.scad, line 9\nERROR: Current top level object is empty.\n",
+    ],
+)
+def test_a_broken_recipe_is_not_an_empty_overlap(stderr):
+    assert not refcache.rendered_nothing(stderr)

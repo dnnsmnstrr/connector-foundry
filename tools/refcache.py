@@ -334,6 +334,30 @@ def source_fingerprint() -> str:
     return digest.hexdigest()
 
 
+EMPTY_RESULT = "top level object is empty"
+
+
+def rendered_nothing(stderr: str) -> bool:
+    """Whether openscad's stderr says the render came out empty and nothing else went wrong.
+
+    An empty result is an error to openscad but a legitimate answer here:
+    an intersection check *wants* the overlap to be empty. Only when that
+    is the whole story, though — a recipe that fails to compile can also
+    end up with nothing at top level, and that one is a broken check, not
+    an empty overlap. So any ERROR line other than the empty-result one
+    means the render failed.
+
+    The empty-result line itself must not count as such an error: the
+    snapshots up to 2026.11.30 printed "Current top level object is
+    empty." bare, and 2026.12.05 prints it as "ERROR: Current top level
+    object is empty.", which failed every fit check whose parts mate.
+    """
+    lines = [line.strip() for line in stderr.splitlines()]
+    if not any(EMPTY_RESULT in line.lower() for line in lines):
+        return False
+    return not any(line.startswith("ERROR:") and EMPTY_RESULT not in line.lower() for line in lines)
+
+
 def render(
     recipe: str,
     roots: dict[str, Path],
@@ -368,13 +392,7 @@ def render(
             proc = subprocess.run(cmd, check=False, cwd=REPO_ROOT, capture_output=True, text=True, env=env)
         except OSError as exc:
             raise RefError(f"could not run {OPENSCAD_BIN!r}: {exc}") from exc
-        # An empty result is an error to openscad but a legitimate answer
-        # here: an intersection check *wants* the overlap to be empty. Only
-        # when that is the whole story, though — a recipe that fails to
-        # compile can also end up with nothing at top level, and that one
-        # is a broken check, not an empty overlap.
-        has_error = any(line.lstrip().startswith("ERROR:") for line in proc.stderr.splitlines())
-        empty = "top level object is empty" in proc.stderr.lower() and not has_error
+        empty = rendered_nothing(proc.stderr)
         if proc.returncode != 0 and not empty:
             raise RefError(f"openscad failed rendering {tag}:\n{proc.stderr.strip()}")
         if not tmp.exists():
