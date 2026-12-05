@@ -23,6 +23,7 @@ import { useWebMcpTab } from "./hooks/useWebMcp.js";
 import { builtin, linkActions, partCommand } from "./lib/commandCatalog.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
+import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { recordLibrary, redoLibrary, subscribeLibraryRequest, undoLibrary } from "./lib/librarySession.js";
 import { meshBounds, meshExtents } from "./lib/meshExtents.js";
 import { outsideDimensions } from "./lib/outsideDimensions.js";
@@ -468,6 +469,12 @@ export default function Library({
     layerling.copy([{ name: selected.name, stlBuffer }]);
   }
 
+  const solidcraft = useSolidCraftSend(preview.setError);
+  function sendToSolidCraft() {
+    if (!canDownload) return;
+    solidcraft.send([{ name: selected.name, stlBuffer }], `${slugify(selected.id)}.3mf`);
+  }
+
   // The palette's Library commands: every part (search-only — picking
   // one is what the sidebar's list does, an undo step like it), and what
   // the header's buttons do for the part on show.
@@ -508,6 +515,12 @@ export default function Library({
           run: () => setPrintOpen(true),
         }),
       selected && builtin("library.layerling", { disabled: waiting, run: copyToLayerling }),
+      selected &&
+        builtin("library.solidcraft", {
+          when: solidcraft.available,
+          disabled: waiting,
+          run: sendToSolidCraft,
+        }),
       selected &&
         drawer &&
         builtin("library.parameters", {
@@ -743,6 +756,17 @@ export default function Library({
                     >
                       {layerling.label}
                     </button>
+                    {solidcraft.available && (
+                      <button
+                        type="button"
+                        className="download-button layerling-button"
+                        onClick={sendToSolidCraft}
+                        disabled={!canDownload || solidcraft.sending}
+                        title={SOLIDCRAFT_SEND_TITLE}
+                      >
+                        {solidcraft.label}
+                      </button>
+                    )}
                     {slicer.available && (
                       <button
                         type="button"

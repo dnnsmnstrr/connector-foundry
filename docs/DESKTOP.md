@@ -127,6 +127,13 @@ says what each release changed.
   writes the model as a temporary `.3mf` file — on the Bench, every body in one file — and opens it
   straight in your default slicer (or an installed copy of OrcaSlicer, Bambu Studio, PrusaSlicer,
   SuperSlicer or UltiMaker Cura), with no Save dialog.
+- **Send to SolidCraft.** Beside **Copy for Layerling**, every tab has a **Send to SolidCraft**
+  button (and a command palette entry). With the [SolidCraft](https://solidcraft.io/) desktop app
+  running, it inserts the model into the design you have open there as a new component: one mesh
+  body for a part, one per body for a bench. SolidCraft has to allow it: turn on Preferences >
+  Assistant > "Let AI agents connect" there. The two apps talk on your computer only; nothing is
+  uploaded. SolidCraft's browser version can't be reached this way: use **Download 3MF** and drop
+  the file on it.
 - **Native file dialogs.** **Import STL / STEP / 3MF…** and **Import config…** open your system's file
   picker, and every export (**Download STL**, **Download 3MF**, **Download .scad**, **Download config**) opens a Save
   dialog where you choose the name and the folder. The folder of the last export is offered again

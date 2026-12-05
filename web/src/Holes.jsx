@@ -37,6 +37,7 @@ import { chordText } from "./lib/shortcuts.js";
 import { downloadBlob } from "./lib/download.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
+import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
 import {
   NUDGE_OFF_MM,
@@ -1200,6 +1201,14 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     );
   }
 
+  const solidcraft = useSolidCraftSend(setRenderError);
+  function sendToSolidCraft() {
+    solidcraft.send(
+      holedBuffer().then((stlBuffer) => [{ name: exportName || "Holes", stlBuffer }]),
+      exportFilename(exportName, "holes", ".3mf"),
+    );
+  }
+
   const layerling = useLayerlingCopy(setRenderError);
   function copyToLayerling() {
     layerling.copy(holedBuffer().then((stlBuffer) => [{ name: exportName || "Holes", stlBuffer }]));
@@ -1437,6 +1446,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       builtin("holes.print", { run: openPrintSheet }),
       builtin("holes.downloadScad", { run: downloadScad }),
       builtin("holes.layerling", { run: copyToLayerling }),
+      builtin("holes.solidcraft", { when: solidcraft.available, run: sendToSolidCraft }),
       builtin("holes.retry", { when: Boolean(renderError) && status !== "rendering", run: preview.retry }),
       builtin("holes.pickAnother", { run: changeBase }),
       ...undoRedo,
@@ -1803,6 +1813,17 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         >
           {layerling.label}
         </button>
+        {solidcraft.available && (
+          <button
+            type="button"
+            className="download-button bench-export-button layerling-button"
+            onClick={sendToSolidCraft}
+            disabled={status === "error" || solidcraft.sending}
+            title={SOLIDCRAFT_SEND_TITLE}
+          >
+            {solidcraft.label}
+          </button>
+        )}
         <button
           type="button"
           className="download-button bench-export-button layerling-button print-button"

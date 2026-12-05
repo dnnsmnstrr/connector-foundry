@@ -65,7 +65,8 @@ The app has three tabs, at the top of the window (or the keys `1`, `2` and `3`):
    bodies in one file on the Bench). On a phone or tablet, **Print…** beside the part's name has
    the download. With
    [Layerling](https://layerling.com/), **Copy for Layerling** skips the file and pastes the part in
-   directly.
+   directly; in the desktop app, **Send to SolidCraft** does the same for a design open in
+   [SolidCraft](https://solidcraft.io/).
 
 Each part says how far to trust it. **exact** parts come from the standard's reference
 implementation or its published specification, and are checked against someone else's model of the

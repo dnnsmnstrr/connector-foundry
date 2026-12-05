@@ -55,6 +55,7 @@ import { useSystemOrder } from "./hooks/useSystemOrder.js";
 import { isFinishedEdit, partSections } from "./lib/catalogueUtils.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
+import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { CONFIG_EXTENSION, configToJson, parseBenchConfig, serializeBenchConfig } from "./lib/benchConfig.js";
 import {
   centeredToWorld,
@@ -1338,6 +1339,12 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     slicer.open(renderAllBodies(), exportFilename(name, null, ".3mf"));
   }
 
+  const solidcraft = useSolidCraftSend((message) => setRenderError(friendlyRenderError(message)));
+  function sendToSolidCraft() {
+    const name = benchName(assembly) ?? defaultBenchName(assembly, partsById);
+    solidcraft.send(renderAllBodies(), exportFilename(name, null, ".3mf"));
+  }
+
   // Every body in one copy, each its own mesh in Layerling, placed as on
   // the bench. Needs no bench name: nothing lands in a downloads folder.
   const layerling = useLayerlingCopy((message) => setRenderError(friendlyRenderError(message)));
@@ -1705,6 +1712,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       builtin("bench.downloadScad", { run: downloadScad }),
       builtin("bench.downloadConfig", { run: downloadConfig }),
       builtin("bench.layerling", { run: copyToLayerling }),
+      builtin("bench.solidcraft", { when: solidcraft.available, run: sendToSolidCraft }),
       builtin("bench.retry", {
         when: Boolean(renderError) && status !== "rendering",
         run: () => {
@@ -2111,6 +2119,17 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
               >
                 {layerling.label}
               </button>
+              {solidcraft.available && (
+                <button
+                  type="button"
+                  className="download-button bench-export-button layerling-button"
+                  onClick={sendToSolidCraft}
+                  disabled={solidcraft.sending}
+                  title={SOLIDCRAFT_SEND_TITLE}
+                >
+                  {solidcraft.label}
+                </button>
+              )}
               <button
                 type="button"
                 className="download-button bench-export-button layerling-button print-button"

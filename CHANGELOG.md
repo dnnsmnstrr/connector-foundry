@@ -70,6 +70,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ### App
 
+- **Send to SolidCraft.** With [SolidCraft](https://solidcraft.io/)'s desktop app running, the
+  desktop app's **Send to SolidCraft** (in the Library, Bench and Holes, and in the command palette)
+  inserts the model into the design you have open there, each body of a bench as a mesh body of its
+  own, with no file to save and drag over. It needs SolidCraft's Preferences > Assistant > "Let AI
+  agents connect" on.
 - **Open in Slicer and direct 3MF export.** The desktop app now has **Open in Slicer** in the Library,
   Bench and Holes (and in the command palette), writing a temporary 3MF — with every body in one file
   on the Bench — and opening it directly in your default or installed slicer without a Save dialog.

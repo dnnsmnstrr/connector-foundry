@@ -210,6 +210,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["clipboard", "slicer"],
     action: "Copy",
   },
+  "library.solidcraft": {
+    title: "Send to SolidCraft",
+    section: "Library",
+    keywords: ["cad", "insert", "mesh", "3mf", "export"],
+    action: "Send",
+  },
   "library.parameters": {
     title: "Show the parameters",
     section: "Library",
@@ -341,6 +347,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["clipboard", "slicer"],
     action: "Copy",
   },
+  "bench.solidcraft": {
+    title: "Send to SolidCraft",
+    section: "Bench",
+    keywords: ["cad", "insert", "mesh", "3mf", "export", "bodies"],
+    action: "Send",
+  },
   "bench.importConfig": {
     title: "Import config…",
     section: "Bench",
@@ -446,6 +458,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Holes",
     keywords: ["clipboard", "slicer"],
     action: "Copy",
+  },
+  "holes.solidcraft": {
+    title: "Send to SolidCraft",
+    section: "Holes",
+    keywords: ["cad", "insert", "mesh", "3mf", "export"],
+    action: "Send",
   },
   "holes.retry": { title: "Retry the preview", section: "Holes", keywords: ["render", "again"] },
   "holes.undo": { title: "Undo", section: "Holes", keywords: ["back"], keys: [["Mod", "Z"]] },

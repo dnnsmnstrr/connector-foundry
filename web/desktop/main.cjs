@@ -5,6 +5,7 @@ const { pathToFileURL } = require("node:url");
 const { setupMcp } = require("./mcp.cjs");
 const { APP_URL, assetPath, isAppURL } = require("./paths.cjs");
 const { openModelInSlicer } = require("./slicer.cjs");
+const { sendModelToSolidCraft } = require("./solidcraft.cjs");
 const { setupUpdates } = require("./updates.cjs");
 
 const isMac = process.platform === "darwin";
@@ -212,6 +213,16 @@ function start() {
       filename: payload?.filename,
       tempRoot: app.getPath("temp"),
       openPath: (filePath) => shell.openPath(filePath),
+    });
+  });
+  ipcMain.handle("solidcraft:send", (event, payload) => {
+    if (!window || event.sender !== window.webContents || !isAppURL(event.senderFrame?.url ?? "")) {
+      return { ok: false, error: "Not allowed." };
+    }
+    return sendModelToSolidCraft({
+      bytes: payload?.bytes,
+      filename: payload?.filename,
+      tempRoot: app.getPath("temp"),
     });
   });
   updates = setupUpdates({ getWindow: () => window ?? null, isAppURL });

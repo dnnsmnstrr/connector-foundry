@@ -1,4 +1,4 @@
-// What the desktop window's page may ask of the main process: three
+// What the desktop window's page may ask of the main process: five
 // things, two of them for coding agents (mcp-server.cjs). The page stays
 // sandboxed with no Node; this is the whole surface, exposed as
 // window.foundryDesktop.
@@ -23,6 +23,10 @@
 // `slicer` opens a rendered model (.3mf or .stl) directly in the user's
 // desktop slicer via a temporary file (slicer.cjs), skipping the Save
 // dialog.
+//
+// `solidcraft` inserts a rendered model (.3mf or .stl) into the design open
+// in a running SolidCraft, through that app's control channel
+// (solidcraft.cjs).
 
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -115,5 +119,8 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
   },
   slicer: {
     open: (bytes, filename) => ipcRenderer.invoke("slicer:open", { bytes, filename }),
+  },
+  solidcraft: {
+    send: (bytes, filename) => ipcRenderer.invoke("solidcraft:send", { bytes, filename }),
   },
 });
