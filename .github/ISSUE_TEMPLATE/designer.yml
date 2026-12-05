@@ -1,0 +1,27 @@
+name: I designed something that is used here
+description: A wrong credit or licence, or a design you would rather not see here.
+labels: ["licensing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Connector Foundry builds on other people's designs and tries to credit each one and follow its licence
+        ([how the licences are applied](https://connectorfoundry.org/docs/licences/)). If that went wrong for your work, say so here and it gets fixed or removed.
+  - type: input
+    id: design
+    attributes:
+      label: Which design or part?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: The credit, the link, the licence, how the part is described, or its removal.
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: Where can we see that the design is yours?
+      description: Your page on Printables, MakerWorld, GitHub or your own site.

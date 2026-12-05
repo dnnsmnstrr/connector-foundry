@@ -1,0 +1,54 @@
+name: Something is broken
+description: A part that renders wrong, a fit that is off, an error, a crash.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. A bench link or the part's parameters usually let the problem be reproduced in a minute.
+        A security problem does not belong here: report it privately, as [SECURITY.md](https://github.com/dnnsmnstrr/connector-foundry/blob/main/SECURITY.md) says.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Web app (connectorfoundry.org)
+        - Desktop app, macOS
+        - Desktop app, Windows
+        - iOS app
+        - Android app
+        - Command line
+        - A printed part (fit or strength)
+        - The website or the guides
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Paste any error message as text. Screenshots are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to see it
+      description: >-
+        The part and the parameters you set, or a bench link (Bench, Share), or the CLI command. Mind that a
+        bench link contains the whole bench, and this issue is public.
+      placeholder: |
+        1. Library, gridfinity/bin, gx 3, gy 2, divx 4
+        2. Export STL
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, browser and system
+      description: The app's version is in Settings. For the web app, the browser and its version.
+      placeholder: Web app in Firefox 133 on Windows 11, or desktop app 0.6.0 on macOS 15
+  - type: textarea
+    id: print
+    attributes:
+      label: For a printed part
+      description: Printer, material, the measurement that is off and what you measured it with.

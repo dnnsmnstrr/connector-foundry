@@ -262,6 +262,9 @@ to WebAssembly and loaded as a separate file only when a STEP file is imported.
 
 ## Contributing
 
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem, ask for a part and send a change;
+security reports go through [SECURITY.md](SECURITY.md).
+
 Start with [AGENTS.md](AGENTS.md): how the pieces fit together, which command proves which kind of
 change (`make check` is the minimum before every commit), and the rules that are easy to break.
 

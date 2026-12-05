@@ -1,0 +1,33 @@
+name: Ask for a part or a system
+description: A mounting system that is missing, or a part of one that is.
+labels: ["part request"]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: Which system or part?
+      placeholder: Multiboard, a threaded snap
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Where is it defined?
+      description: >-
+        The designer's own page, a specification, a model on Printables or MakerWorld, an existing OpenSCAD
+        library. Dimensions if you have measured them.
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Its licence, if you know it
+      description: >-
+        This decides whether its files or code can be used here or the part has to be modelled from
+        measurements. "Unknown" is a fine answer.
+      placeholder: CC BY-NC-SA 4.0
+  - type: textarea
+    id: use
+    attributes:
+      label: What would you connect it to?
+      description: What you want to mount where. It helps decide which part of a system to build first.
