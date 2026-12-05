@@ -7,6 +7,13 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **A [Licences](https://connectorfoundry.org/docs/licences/) guide.** Each licence in the
+  catalogue in plain words: whether you may sell prints or files, when to credit the designer,
+  what ShareAlike asks of a changed part, and which licence a part combined on the Bench carries.
+- **A [Legal and privacy](https://connectorfoundry.org/docs/legal/) page.** That Connector
+  Foundry is independent of the companies and designers whose systems its parts fit, that printed
+  parts are not load rated, and what the site and the apps store: nothing leaves your device, and
+  there are no cookies, accounts or analytics. The footer links to both.
 - **The website moved to [connectorfoundry.org](https://connectorfoundry.org/).** Its pages and
   navigation were broken there at first: the build still pointed every asset and link at the old
   GitHub Pages path, `/connector-foundry/`. Old `dnnsmnstrr.github.io/connector-foundry/` links

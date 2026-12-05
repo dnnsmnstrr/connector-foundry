@@ -50,11 +50,18 @@ export const DOC_GROUPS = [
   },
   {
     title: "Reference",
-    docs: [{ file: "SYSTEMS.md", slug: "systems", label: "Systems" }],
+    docs: [
+      { file: "SYSTEMS.md", slug: "systems", label: "Systems" },
+      { file: "LICENCES.md", slug: "licences", label: "Licences" },
+    ],
   },
   {
     title: "Under the hood",
     docs: [{ file: "ACCURACY.md", slug: "accuracy", label: "Accuracy" }],
+  },
+  {
+    title: "About",
+    docs: [{ file: "LEGAL.md", slug: "legal", label: "Legal and privacy" }],
   },
 ];
 
