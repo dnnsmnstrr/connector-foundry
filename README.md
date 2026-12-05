@@ -227,7 +227,10 @@ measure: [docs/ACCURACY.md](docs/ACCURACY.md).
 
 ## Licensing
 
-This repository's own files are MIT. Twenty-nine parts are not, and each catalogue entry says so:
+This repository's own files are MIT. Twenty-nine parts are not, and each catalogue entry says so.
+[Licences](docs/LICENCES.md) explains each licence in plain words: whether you may sell prints, when
+to credit the designer, and what happens when parts are combined. The table below says why each
+part carries the licence it does:
 
 | Parts | Licence | Why |
 | --- | --- | --- |
@@ -258,6 +261,9 @@ reader, `occt-import-js`, is Open CASCADE Technology (LGPL-2.1 with the OCCT exc
 to WebAssembly and loaded as a separate file only when a STEP file is imported.
 
 ## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem, ask for a part and send a change;
+security reports go through [SECURITY.md](SECURITY.md).
 
 Start with [AGENTS.md](AGENTS.md): how the pieces fit together, which command proves which kind of
 change (`make check` is the minimum before every commit), and the rules that are easy to break.

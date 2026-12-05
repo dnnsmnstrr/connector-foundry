@@ -678,7 +678,17 @@ export const GUIDES = Object.freeze([
     name: "systems",
     keywords: ["gridfinity", "opengrid", "skadis", "bitbeam", "lego", "community", "links", "pitch"],
   },
+  {
+    slug: "licences",
+    name: "licences",
+    keywords: ["license", "commercial", "sell", "attribution", "creative commons", "cc", "mit"],
+  },
   { slug: "accuracy", name: "accuracy", keywords: ["references", "verify", "exact", "fit"] },
+  {
+    slug: "legal",
+    name: "legal and privacy",
+    keywords: ["trademark", "disclaimer", "warranty", "data", "cookies", "affiliation"],
+  },
 ]);
 
 /**

@@ -1,0 +1,28 @@
+name: Suggest an improvement
+description: Something the app, the command line or the guides should do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, rather than the feature. What gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      multiple: true
+      options:
+        - Library
+        - Bench
+        - Holes
+        - Desktop app
+        - Mobile apps
+        - Command line
+        - Website and guides

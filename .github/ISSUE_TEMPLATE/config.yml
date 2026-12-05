@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/dnnsmnstrr/connector-foundry/security/advisories/new
+    about: Privately, so that it can be fixed before it is public. Please do not open an issue for it.
+  - name: Ask a question or show what you made
+    url: https://github.com/dnnsmnstrr/connector-foundry/discussions
+    about: How to do something, print settings that worked, a mount you built. Issues are for bugs and requests.
+  - name: Read the guides
+    url: https://connectorfoundry.org/docs/
+    about: Getting started, the Bench, Holes, joints, the desktop app and the command line.
+  - name: What may I do with a part?
+    url: https://connectorfoundry.org/docs/licences/
+    about: Selling prints, crediting designers and combining parts, licence by licence.

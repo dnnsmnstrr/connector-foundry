@@ -29,8 +29,13 @@
 // - apple-touch-icon (180 px): iOS composites a transparent icon onto
 //   black and rounds the corners itself, so the master at full size on
 //   the #17181b square.
+// - favicon.ico, at the site's root (public/favicon.ico): the pages link
+//   the SVG master, but feed readers, link-preview fetchers, some search
+//   engines and older browsers ask for /favicon.ico without reading the
+//   page, and got a 404. 16, 32 and 48 px, the master as is.
 import { Resvg } from "@resvg/resvg-js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { buildIco } from "./ico.mjs";
 
 const BACKGROUND = "#17181b";
 // The master's viewBox is 0 0 SIZE SIZE.
@@ -65,4 +70,10 @@ const files = {
 };
 await mkdir(directory, { recursive: true });
 for (const [name, bytes] of Object.entries(files)) await writeFile(new URL(name, directory), bytes);
-console.log(`Generated ${Object.keys(files).join(", ")} in public/icons/ from desktop/icon.svg`);
+await writeFile(
+  new URL("../favicon.ico", directory),
+  buildIco([16, 32, 48].map((size) => png(master, size))),
+);
+console.log(
+  `Generated ${Object.keys(files).join(", ")} in public/icons/ and public/favicon.ico from desktop/icon.svg`,
+);
