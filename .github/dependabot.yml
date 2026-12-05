@@ -14,6 +14,22 @@ updates:
       web:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # A major version is a migration, not an update: Vite's plugins API,
+      # Capacitor's native projects (web/ios, web/android, which have to
+      # move together with every @capacitor/* package), and @types/node,
+      # which should match the Node the build runs on (package.json's
+      # engines), not the newest one. Those are done by hand when wanted.
+      # Security updates still arrive: `ignore` does not apply to them.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # three.js is 0.x and breaks in its "minor" releases: 0.169 to 0.187
+      # changed how mergeVertices welds, and two tests in
+      # tests/unit/mesh-weld.test.js fail. Its types move with it.
+      - dependency-name: "three"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@types/three"
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
