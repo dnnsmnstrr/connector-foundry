@@ -79,18 +79,12 @@ If you have a question about any of this, please
 
 ## Impressum
 
-Legal notice under German law (Angaben gemäß § 5 DDG).
+Connector Foundry is run by Dennis Muensterer, a private individual in Germany.
 
-Dennis Muensterer<br>
-[Street and house number, or c/o address service]<br>
-[Postcode and city]<br>
-Germany
-
-**Contact:** [email address], or
+**Contact:** [contact@connectorfoundry.org](mailto:contact@connectorfoundry.org), or
 [open an issue](https://github.com/dnnsmnstrr/connector-foundry/issues/new/choose).
 
-**Responsible for the content** (Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV): Dennis
-Muensterer, address as above.
+**Responsible for the content** (Verantwortlich für den Inhalt): Dennis Muensterer.
 
 Connector Foundry is a private, non-commercial project. It sells nothing, shows no advertising
 and takes no payments.
