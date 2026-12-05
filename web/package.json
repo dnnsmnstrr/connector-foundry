@@ -37,7 +37,7 @@
     "@capacitor/android": "8.5.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.5.3",
-    "@capacitor/filesystem": "8.1.4",
+    "@capacitor/filesystem": "9.0.0",
     "@capacitor/ios": "8.5.3",
     "occt-import-js": "^0.0.23",
     "openscad-wasm": "0.0.4",
