@@ -14,6 +14,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   Foundry is independent of the companies and designers whose systems its parts fit, that printed
   parts are not load rated, and what the site and the apps store: nothing leaves your device, and
   there are no cookies, accounts or analytics. The footer links to both.
+- **The website has a `favicon.ico`**, for the browsers, feed readers and link previews that ask
+  for one at the site's root instead of reading the page's SVG icon.
 - **The website moved to [connectorfoundry.org](https://connectorfoundry.org/).** Its pages and
   navigation were broken there at first: the build still pointed every asset and link at the old
   GitHub Pages path, `/connector-foundry/`. Old `dnnsmnstrr.github.io/connector-foundry/` links
