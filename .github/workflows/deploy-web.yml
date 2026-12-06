@@ -51,6 +51,12 @@ jobs:
       # Served at the root of connectorfoundry.org (the Pages custom domain), so
       # the build keeps Vite's default base of "/".
       - run: npm run build
+      # Files only the website serves (web/site-only/, laid out as it is
+      # served: the intro videos at /video/). They join dist/ here and not
+      # through public/, because the desktop installers, their interface
+      # updates and the store apps all package the build whole and would
+      # each carry them.
+      - run: cp -R site-only/. dist/
 
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -333,6 +333,12 @@ before.
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
   change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
+- Files that only the website serves live in `site-only/`, laid out as they are served: the
+  intro videos are `site-only/video/intro-short.mp4` (1920×1080, 22 s) and `intro-vertical.mp4`
+  (1080×1920), at `/video/` on the site. They are not in `public/`, because the build is also
+  what the desktop installers, their interface updates and the store apps package, and each
+  would carry them: `deploy-web.yml` copies the folder into `dist/` after the build. A local
+  build or `npm run dev` does not have them.
 
 The landing page's demos run the app's own code rather than imitations of it: the Library demo
 drives a real catalogue entry through `lib/resize.js` (its width, depth and height handles,
