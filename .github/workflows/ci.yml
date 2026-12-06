@@ -8,7 +8,53 @@ on:
   workflow_dispatch:
 
 jobs:
+  # What the pull request touches decides which of the jobs below run
+  # (tools/ci_scope.py has the rules, and fails towards running): a change
+  # to the web app does not wait 18 minutes for the render suite, nor a
+  # change to a Python test for the browsers. A push to main, which every
+  # merge is, and a run started by hand run all of them.
+  #
+  # The jobs keep their names and are skipped by their own `if`, not by a
+  # `paths:` filter on the workflow: main requires `test`, `web` and
+  # `web-windows`, a skipped job satisfies that, and a workflow that never
+  # started would leave the pull request waiting for them for good.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      test: ${{ steps.scope.outputs.test }}
+      web: ${{ steps.scope.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          # The pull request's merge commit and its parents: the first
+          # parent is main as it is now, so the diff below is exactly what
+          # merging would change.
+          fetch-depth: 2
+
+      - name: Which jobs the changes need
+        id: scope
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            printf 'test=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            echo "Not a pull request: every job runs."
+            exit 0
+          fi
+          # --no-renames: a file moved from one side to the other counts
+          # for the side it left as well. Into a file first, so a diff
+          # that fails stops the step rather than feeding the script an
+          # empty list through a pipe.
+          git diff --name-only --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+          python3 tools/ci_scope.py < "$RUNNER_TEMP/changed" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    # Unless the scope said no: `!= 'false'`, with !cancelled() so the job
+    # is considered at all when `changes` failed. A `changes` job that
+    # broke has said nothing, and that must run the suite, not skip it
+    # (a skipped job counts as passed for the required check).
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
     # Pinned, not ubuntu-latest: ubuntu-latest becomes Ubuntu 26.04 on
     # 2026-10-19, and the apt list below names 24.04's package names for
     # the graphics stack the OpenSCAD AppImage links against. Before
@@ -123,6 +169,9 @@ jobs:
         run: python tools/verify.py
 
   web:
+    needs: changes
+    # As for `test`: runs unless the scope said no.
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -155,10 +204,13 @@ jobs:
           retention-days: 7
 
   # The desktop tests had never run on Windows before a release tag until
-  # v0.2.0's first tag failed there. This runs them on every push and PR,
-  # without the packaging desktop.yml does: the Electron test launches the
-  # development entry (desktop/main.cjs), which serves the built dist/.
+  # v0.2.0's first tag failed there. This runs them on every push to main
+  # and every PR that touches what the web jobs read, without the
+  # packaging desktop.yml does: the Electron test launches the development
+  # entry (desktop/main.cjs), which serves the built dist/.
   web-windows:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
     runs-on: windows-latest
     defaults:
       run:

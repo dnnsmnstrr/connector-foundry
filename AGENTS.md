@@ -68,7 +68,12 @@ and the one real-WASM browser test fails for a reason that looks like a code reg
 ## Proving a change
 
 Run the narrowest check that covers the change while working, and `make check` before calling
-it done. CI (`.github/workflows/ci.yml`) runs all of the rows below.
+it done. CI (`.github/workflows/ci.yml`) runs all of the rows below on every push to `main`, which
+each merge is. On a pull request it runs only the jobs the changed files can reach: nothing under
+`web/` or `docs/` starts the render suite, and nothing Python-only starts the web jobs
+(`tools/ci_scope.py` has the lists; a path on neither list runs everything). A job that starts
+reading a folder it did not before comes off that job's list there. To run all of it on a branch
+anyway, start the CI workflow by hand.
 
 | Command | What it covers | Needs |
 | --- | --- | --- |
