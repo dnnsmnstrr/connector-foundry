@@ -64,7 +64,7 @@ function PresetPicker({ value, onPick }) {
             }
           }}
         />
-        {query && (
+        {query ? (
           <button
             type="button"
             className="holes-preset-search-clear"
@@ -80,6 +80,16 @@ function PresetPicker({ value, onPick }) {
           >
             ✕
           </button>
+        ) : (
+          // The key that gets here (Holes.jsx's focusTypeSearch), where
+          // the Library's part search shows its own.
+          <kbd
+            className="shortcut-hint holes-preset-search-hint"
+            aria-hidden="true"
+            title="Press / to search hole types"
+          >
+            /
+          </kbd>
         )}
       </div>
       {shown.length === 0 && (

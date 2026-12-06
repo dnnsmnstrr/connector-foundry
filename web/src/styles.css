@@ -490,7 +490,8 @@ textarea {
   padding-right: 2.4rem;
 }
 
-.part-search-hint {
+.part-search-hint,
+.holes-preset-search-hint {
   position: absolute;
   top: 50%;
   right: 0.55rem;

@@ -1332,7 +1332,11 @@ test("/ in Holes focuses the hole type search, opening the sidebar for it", asyn
   await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
   await expect.poll(async () => (await jobs(page)).length).toBe(1);
   const search = page.getByRole("searchbox", { name: "Search hole types" });
+  // The empty box says which key gets there; text takes the hint's place.
+  const hint = page.locator(".holes-preset-search-hint");
+  await expect(hint).toHaveText("/");
   await search.fill("magnet");
+  await expect(hint).toHaveCount(0);
   await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
   await expect(search).not.toBeFocused();
   await page.keyboard.press("/");
