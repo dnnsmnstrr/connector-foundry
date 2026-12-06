@@ -11,7 +11,7 @@
 // moves the version on and records the new fingerprint. Not in the hash
 // itself, so recording it doesn't change it.
 
-const SHELL_VERSION = 4;
-const SHELL_HASH = "61d35ae10e516bbb60e1379fe539775fbcb9d11a04e14aeef0b2716ad1210e28";
+const SHELL_VERSION = 5;
+const SHELL_HASH = "b493a5dc09103912e8882a07e018273be21b94288851b24dd5bd4cf7cedb86c2";
 
 module.exports = { SHELL_HASH, SHELL_VERSION };

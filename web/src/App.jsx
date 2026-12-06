@@ -81,6 +81,13 @@ import { cancelRenders, getRenderActivity } from "./lib/openscad-client.js";
 import { SETTINGS_EXTENSION, downloadSettings, importSettingsFile } from "./lib/settingsBackup.js";
 import { chordText } from "./lib/shortcuts.js";
 import { isNativeApp, onNativeBack } from "./lib/nativeApp.js";
+import {
+  SHARE_ENTRY,
+  SHARE_PARAM,
+  launchFileKind,
+  takeSharedFile,
+  watchLaunchFiles,
+} from "./lib/launchFiles.js";
 import { promptInstall } from "./lib/webApp.js";
 import { tabBridge } from "./lib/webmcp.js";
 import {
@@ -483,6 +490,68 @@ export default function App() {
     }
     setMode("bench");
   }
+
+  // A file from outside the app (lib/launchFiles.js): opened with the
+  // installed app from the file manager, or shared to it. It goes where a
+  // file dropped on the window goes, the mounted tab's drop target: a
+  // model to Holes when that is the open tab and to the Bench otherwise, a
+  // bench file to the Bench. Held here until the workspace is restored and
+  // that tab has mounted.
+  const [launchFile, setLaunchFile] = useState(/** @type {File | null} */ (null));
+  useEffect(() => {
+    let stale = false;
+    watchLaunchFiles(
+      (file) => !stale && setLaunchFile(file),
+      window,
+      (message) => !stale && showCommandHud(message),
+    );
+    takeSharedFile({
+      search: window.location.search,
+      caches: globalThis.caches,
+      entryUrl: new URL(SHARE_ENTRY, window.location.href).href,
+    }).then((file) => {
+      if (stale) return;
+      // The query has done its work: a reload must not look again, and a
+      // copied link must not carry it.
+      const url = new URL(window.location.href);
+      if (url.searchParams.has(SHARE_PARAM)) {
+        url.searchParams.delete(SHARE_PARAM);
+        window.history.replaceState(window.history.state, "", url);
+      }
+      if (file) setLaunchFile(file);
+    });
+    return () => {
+      stale = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!launchFile || !restored) return undefined;
+    const kind = launchFileKind(launchFile.name);
+    if (!kind) {
+      setLaunchFile(null);
+      showCommandHud(`Can't open "${launchFile.name}": not an STL, STEP, 3MF or bench file`);
+      return undefined;
+    }
+    const wanted = kind === "model" && mode === "holes" ? "holes" : "bench";
+    if (mode !== wanted) {
+      setMode(wanted);
+      return undefined;
+    }
+    // The tab sets its drop target in an effect of its own, which has run
+    // by now unless the tab is still loading: look again until it has.
+    const deliver = () => {
+      const target = commandRegistry.dropTarget();
+      if (!target) return false;
+      setLaunchFile(null);
+      // Never two dialogs at once: the import flow opens next.
+      setPalette(null);
+      target.onFile(launchFile);
+      return true;
+    };
+    if (deliver()) return undefined;
+    const timer = window.setInterval(() => deliver() && window.clearInterval(timer), 100);
+    return () => window.clearInterval(timer);
+  }, [launchFile, restored, mode]);
 
   function toggleSidebar() {
     setSidebarCollapsedState((collapsed) => {

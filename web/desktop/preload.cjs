@@ -1,4 +1,4 @@
-// What the desktop window's page may ask of the main process: five
+// What the desktop window's page may ask of the main process: six
 // things, two of them for coding agents (mcp-server.cjs). The page stays
 // sandboxed with no Node; this is the whole surface, exposed as
 // window.foundryDesktop.
@@ -27,6 +27,10 @@
 // `solidcraft` inserts a rendered model (.3mf or .stl) into the design open
 // in a running SolidCraft, through that app's control channel
 // (solidcraft.cjs).
+//
+// `launchFiles` is a model or bench file the app was opened with
+// (launch-files.cjs): take() hands over the one that is waiting, if any,
+// and onFile() says when another has come in.
 
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -122,5 +126,14 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
   },
   solidcraft: {
     send: (bytes, filename) => ipcRenderer.invoke("solidcraft:send", { bytes, filename }),
+  },
+  launchFiles: {
+    take: () => ipcRenderer.invoke("launch:take"),
+    /** Calls `listener` when a file has come in to take; returns the unsubscribe. */
+    onFile(listener) {
+      const handler = () => listener();
+      ipcRenderer.on("launch:file", handler);
+      return () => ipcRenderer.removeListener("launch:file", handler);
+    },
   },
 });

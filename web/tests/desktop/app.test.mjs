@@ -159,7 +159,7 @@ test(
         imports: [],
       };
       const chooser = page.waitForEvent("filechooser");
-      await page.getByRole("option", { name: "Import config…", exact: true }).click();
+      await page.getByRole("option", { name: "Import bench file…", exact: true }).click();
       await (
         await chooser
       ).setFiles({
@@ -168,7 +168,7 @@ test(
         buffer: Buffer.from(JSON.stringify(doc)),
       });
       const config = JSON.parse(
-        await exportFile(page.getByRole("button", { name: "Download config", exact: true })),
+        await exportFile(page.getByRole("button", { name: "Download bench file", exact: true })),
       );
       assert.equal(config.root.params.w, 43);
       const body = await exportFile(
@@ -200,7 +200,7 @@ test(
         // A fresh bench has no name yet and would ask for one before exporting.
         await page.getByRole("textbox", { name: "Name", exact: true }).fill("imported plate");
         const importedConfig = JSON.parse(
-          await exportFile(page.getByRole("button", { name: "Download config", exact: true })),
+          await exportFile(page.getByRole("button", { name: "Download bench file", exact: true })),
         );
         assert.equal(importedConfig.imports.length, 1);
         assert.ok(importedConfig.imports[0].stl.length > 0);
@@ -293,6 +293,58 @@ test(
     }
   },
 );
+
+// "Open with": a model named on the command line (desktop/launch-files.cjs;
+// Finder's open-file event ends in the same place) is read by the main
+// process and imported by the page as a dropped file is. Where a launch
+// starts a new process, a second launch's file goes to the running app.
+test("a model the app is opened with is imported on the Bench", { timeout: 180_000 }, async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "foundry-desktop-"));
+  const profile = await newProfile(directory);
+  const { BoxGeometry, Mesh } = await import("three");
+  const { STLExporter } = await import("three/examples/jsm/exporters/STLExporter.js");
+  const cube = new STLExporter().parse(new Mesh(new BoxGeometry(10, 10, 4)), { binary: true });
+  const model = path.join(directory, "opened bracket.stl");
+  const later = path.join(directory, "second bracket.stl");
+  await writeFile(model, new Uint8Array(cube.buffer, cube.byteOffset, cube.byteLength));
+  await writeFile(later, new Uint8Array(cube.buffer, cube.byteOffset, cube.byteLength));
+  const args = (extra) => [...(executable ? [] : ["."]), `--user-data-dir=${profile}`, ...extra];
+  let app;
+  let child;
+  try {
+    app = await electron.launch({
+      ...(executable ? { executablePath: executable } : {}),
+      args: args([model]),
+    });
+    const page = await app.firstWindow();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Import a model as the base part" })).toBeVisible({
+      timeout: 90_000,
+    });
+    await expect(page.locator(".mode-tab.active")).toContainText("Bench");
+    await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible({
+      timeout: 30_000,
+    });
+    // Taken once: nothing waits in the main process for a reload to import again.
+    assert.equal(await page.evaluate(() => window.foundryDesktop.launchFiles.take()), null);
+
+    if (process.platform !== "darwin") {
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog.getByText("Clean — watertight")).toHaveCount(0);
+      const { spawn } = await import("node:child_process");
+      child = spawn(executable ?? (await import("electron")).default, args([later]), {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      await expect(page.getByRole("dialog").getByText("Clean — watertight")).toBeVisible({ timeout: 60_000 });
+      assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+    }
+  } finally {
+    if (child && child.exitCode === null) child.kill();
+    await app?.close();
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
 
 // A port nothing listens on now, for the MCP server to take.
 function freePort() {

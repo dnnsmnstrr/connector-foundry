@@ -50,6 +50,7 @@ import { useUndoShortcuts } from "./hooks/useUndoShortcuts.js";
 import { useCommandDrop, useCommandHome, useCommands } from "./hooks/useCommands.js";
 import { useWebMcpTab } from "./hooks/useWebMcp.js";
 import { useFileDrop } from "./hooks/useFileDrop.js";
+import { launchFileKind } from "./lib/launchFiles.js";
 import { useHiddenLibrary } from "./hooks/useHiddenLibrary.js";
 import { useSystemOrder } from "./hooks/useSystemOrder.js";
 import { isFinishedEdit, partSections } from "./lib/catalogueUtils.js";
@@ -1638,10 +1639,16 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // bench on it, as the picker's own drop does; one dropped on the global
   // palette starts a new bench on it over a running one — after asking,
   // and undoably, as Open in Bench replaces one.
-  const emptyDrop = useFileDrop(!assembly && !importMode ? (file) => startImport("root", file) : null);
+  const emptyDrop = useFileDrop(
+    !assembly && !importMode
+      ? (file) => (launchFileKind(file.name) === "bench" ? importConfigFile(file) : startImport("root", file))
+      : null,
+  );
   useCommandDrop({
     label: assembly ? "Drop to start a new bench on this model" : "Drop to import it as the base part",
     onFile: async (file) => {
+      // A bench file loads as Import bench file… does (one undo step).
+      if (launchFileKind(file.name) === "bench") return importConfigFile(file);
       if (
         assembly &&
         !(await askConfirm(`Replace the current bench with a new one on "${file.name}"?`, {
