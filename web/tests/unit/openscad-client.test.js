@@ -385,12 +385,12 @@ test("a cached result outlives a long pause: the cache is bounded by bytes, not 
 
 test("a render's shape ignores its numbers but not its identifiers or its parts", () => {
   const source = (t, extra = "") =>
-    `include <../parts/gopro/male2.scad>\nplate(w=40, t=${t}, r=-0.5e-1);\n${extra}translate([0,0,${t}]) m3();\n`;
+    `include <../parts/gopro/double2.scad>\nplate(w=40, t=${t}, r=-0.5e-1);\n${extra}translate([0,0,${t}]) m3();\n`;
   assert.equal(
     client.renderShape({ scadSource: source(4) }),
     client.renderShape({ scadSource: source(6.25) }),
   );
-  assert.match(client.renderShape({ scadSource: source(4) }), /male2\.scad/);
+  assert.match(client.renderShape({ scadSource: source(4) }), /double2\.scad/);
   assert.match(client.renderShape({ scadSource: source(4) }), /m3\(\)/);
   assert.notEqual(
     client.renderShape({ scadSource: source(4) }),

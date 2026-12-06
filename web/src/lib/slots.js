@@ -18,7 +18,7 @@
 // `offset` is the catalogue's `mount_offset` (default none, see
 // mountOffset()): a part whose module puts "mount" and "bot" somewhere
 // other than the face center — the DeckMate parts put both at their
-// screw pattern's reference point, the GoPro female puts "mount" over
+// screw pattern's reference point, the GoPro triple buckle puts "mount" over
 // its middle prong — declares it so the markers land on the real
 // anchors. tests/test_anchors.py holds the declaration to the geometry.
 const FACE_ANCHOR_LOCAL = {
@@ -32,7 +32,7 @@ const FACE_ANCHOR_LOCAL = {
 
 // The catalogue's `mount_offset` as [x, y] mm for this instance: a fixed
 // pair, or a per-axis `{param, offset, scale, unless}` evaluated against
-// the node's params over the catalogue defaults — the GoPro female's
+// the node's params over the catalogue defaults — the GoPro triple buckle's
 // "mount" is half of what its far leg has over a standard one off the
 // plate's center, and back at the center when the buckle is symmetric. The same rule as cli/foundry.py's
 // mount_offset(); catalogue.yaml's schema comment is the definition.

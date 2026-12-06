@@ -200,17 +200,17 @@ def test_resize_handles_cover_the_catalogue_values():
 
 
 def test_check_minimums_rejects_a_value_under_the_floor():
-    female = next(p for p in _parts() if p["id"] == "gopro/female")
-    foundry.check_minimums(female, {"outer_w": 3})
+    triple = next(p for p in _parts() if p["id"] == "gopro/triple")
+    foundry.check_minimums(triple, {"outer_w": 3})
     with pytest.raises(typer.BadParameter, match=r"outer_w=2\.5 is under its minimum of 3"):
-        foundry.check_minimums(female, {"outer_w": 2.5})
+        foundry.check_minimums(triple, {"outer_w": 2.5})
 
 
 def test_check_minimums_rejects_a_value_over_the_ceiling():
-    male = next(p for p in _parts() if p["id"] == "gopro/male")
-    foundry.check_minimums(male, {"leg_dia": 20})
+    double = next(p for p in _parts() if p["id"] == "gopro/double")
+    foundry.check_minimums(double, {"leg_dia": 20})
     with pytest.raises(typer.BadParameter, match=r"leg_dia=20\.5 is over its maximum of 20"):
-        foundry.check_minimums(male, {"leg_dia": 20.5})
+        foundry.check_minimums(double, {"leg_dia": 20.5})
 
 
 def test_slot_count_params_are_real_defaults():
@@ -344,15 +344,15 @@ def test_screw_pattern_and_mount_offset_are_well_formed():
 
 
 def test_mount_offset_evaluates_as_documented():
-    """The GoPro female's offset is the worked example of the parameter
+    """The GoPro triple buckle's offset is the worked example of the parameter
     form: half of what the far leg has over a standard 3mm one, gone when
     the buckle is symmetric.
     Pins cli/foundry.py's mount_offset() to the schema comment's meaning."""
-    female = next(p for p in _parts() if p["id"] == "gopro/female")
-    assert foundry.mount_offset(female) == (0.0, 1.5)
-    assert foundry.mount_offset(female, {"outer_w": 3}) == (0.0, 0.0)
-    assert foundry.mount_offset(female, {"outer_w": 7}) == (0.0, 2.0)
-    assert foundry.mount_offset(female, {"symmetric": True}) == (0.0, 0.0)
+    triple = next(p for p in _parts() if p["id"] == "gopro/triple")
+    assert foundry.mount_offset(triple) == (0.0, 1.5)
+    assert foundry.mount_offset(triple, {"outer_w": 3}) == (0.0, 0.0)
+    assert foundry.mount_offset(triple, {"outer_w": 7}) == (0.0, 2.0)
+    assert foundry.mount_offset(triple, {"symmetric": True}) == (0.0, 0.0)
     fixed = next(p for p in _parts() if isinstance(p.get("mount_offset"), list))
     assert foundry.mount_offset(fixed, {"anything": 1}) == tuple(float(v) for v in fixed["mount_offset"])
     assert foundry.mount_offset({"id": "x"}) == (0.0, 0.0)

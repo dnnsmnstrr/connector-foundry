@@ -14,7 +14,10 @@ const parts = new Map([
       anchors: ["bot", "xpos"],
     },
   ],
-  ["gopro/male", { id: "gopro/male", name: "GoPro", file: "parts/gopro/male.scad", module: "gopro_male" }],
+  [
+    "gopro/double",
+    { id: "gopro/double", name: "GoPro", file: "parts/gopro/double.scad", module: "gopro_double" },
+  ],
 ]);
 
 // Built by hand rather than through addChild(), so the ids don't depend
@@ -36,7 +39,14 @@ function smallTree() {
         overlap: -0.5,
         spin: 90,
       }),
-      node({ id: "c2", parentId: "c1", partId: "gopro/male", slotName: "bot", joint: "bolted", spin: -1e-9 }),
+      node({
+        id: "c2",
+        parentId: "c1",
+        partId: "gopro/double",
+        slotName: "bot",
+        joint: "bolted",
+        spin: -1e-9,
+      }),
     ],
     cropTo: "root",
   };
@@ -46,7 +56,7 @@ test("a fused + bolted tree with a crop, spin and offset compiles to the expecte
   const expected = `include <../vendor/BOSL2/std.scad>
 include <../lib/joints.scad>
 include <../parts/basics/plate.scad>
-include <../parts/gopro/male.scad>
+include <../parts/gopro/double.scad>
 
 
 part = "all"; // ["root","c2"]
@@ -60,12 +70,12 @@ intersection() {
                 if (part == "all" || part == "c2")
                     {
                         attach("bot", "mount", overlap=-4) bolted_flange_b();
-                        attach("bot", "mount", overlap=-8) gopro_male();
+                        attach("bot", "mount", overlap=-8) gopro_double();
                     }
                 else
                     {
                         attach("bot", "mount", overlap=-4) hide_this() bolted_flange_b();
-                        attach("bot", "mount", overlap=-8) hide_this() gopro_male();
+                        attach("bot", "mount", overlap=-8) hide_this() gopro_double();
                     }
             }
         }
@@ -76,12 +86,12 @@ intersection() {
                 if (part == "all" || part == "c2")
                     {
                         attach("bot", "mount", overlap=-4) bolted_flange_b();
-                        attach("bot", "mount", overlap=-8) gopro_male();
+                        attach("bot", "mount", overlap=-8) gopro_double();
                     }
                 else
                     {
                         attach("bot", "mount", overlap=-4) hide_this() bolted_flange_b();
-                        attach("bot", "mount", overlap=-8) hide_this() gopro_male();
+                        attach("bot", "mount", overlap=-8) hide_this() gopro_double();
                     }
             }
         }
@@ -92,7 +102,7 @@ intersection() {
                         attach("bot", "mount") bolted_flange_a();
                         {
                                 attach("bot", "mount", overlap=-4) bolted_flange_b();
-                                attach("bot", "mount", overlap=-8) gopro_male();
+                                attach("bot", "mount", overlap=-8) gopro_double();
                             }
                     }
                 }

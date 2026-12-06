@@ -951,7 +951,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   center — catalogue `mount_offset`, which `slots.js` applies to those two markers. The field is
   either a fixed `[x, y]` or, for an offset that depends on the part's parameters, a per-axis
   `{param, offset, scale, unless}` that `slots.js`'s `mountOffset(part, params)` evaluates against
-  the node's params over the catalogue defaults — the GoPro female's `mount` sits over its middle
+  the node's params over the catalogue defaults — the GoPro triple buckle's `mount` sits over its middle
   prong, `(outer_w - 3) / 2` off the plate's center, and back at the center when `symmetric` pads the
   other leg to match. `cli/foundry.py`'s `mount_offset()` is the same rule, and
   `tests/test_anchors.py` renders every variant of such a part to hold both to the geometry.
@@ -998,7 +998,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   named and otherwise parks it (`pendingExport`) behind `components/bench/NameBenchModal.jsx`,
   which proposes `defaultBenchName()` — each distinct part in tree order, catalogue ids with the
   slash turned into a dash, imported meshes by file stem, joined with `_`
-  (`gridfinity-base_gopro-female`) — and, on confirm, names the bench and lets the export go. The
+  (`gridfinity-base_gopro-triple`) — and, on confirm, names the bench and lets the export go. The
   sidebar's Name field edits the same thing; it is kept as typed (trimming on every keystroke
   would eat the space between two words) and read trimmed everywhere.
 - Selection is `Bench.jsx`'s `selectedNodeId`, the root included. A click on the rendered mesh goes
@@ -1043,7 +1043,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   origin doesn't move with the part's own size, so a box predicted in the frame stays right
   until the render lands. The frames were checked against openscad-wasm renders of
   Bench-generated sources — top, side and `bot` slots, spins, shifts, a bolted joint, a stack on
-  a side-mounted part, the GoPro female's offset — and those measurements are the unit test.
+  a side-mounted part, the GoPro triple buckle's offset — and those measurements are the unit test.
   No handles for: an imported mesh (no size parameters); a part attached through an anchor
   other than its "mount" (an imported part's picked face), whose rotation the model doesn't
   cover; and a part whose `mount_offset` follows a parameter a handle drives

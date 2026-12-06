@@ -25,7 +25,7 @@ const OUT = path.join(WEB, "public", "social-card.png");
 // "mounts across systems" without words.
 const PARTS = [
   "gridfinity_bin",
-  "gopro_female",
+  "gopro_triple",
   "opengrid_board",
   "skadis_peg",
   "camera_arca_plate",

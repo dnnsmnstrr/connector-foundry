@@ -28,7 +28,7 @@ include <../vendor/BOSL2/std.scad>
 // Standard top-mount anchor, at height `h` above the part's local origin
 // (which is itself centered per attachable() convention). `xy` moves it
 // off the face center for a part whose mating feature isn't centered in
-// its own bounding box (the GoPro female's middle prong, a DeckMate
+// its own bounding box (the GoPro triple buckle's middle prong, a DeckMate
 // screw pattern) — catalogue.yaml's `mount_offset` restates the same
 // offset for the web editor, and tests/test_anchors.py holds the two
 // together.

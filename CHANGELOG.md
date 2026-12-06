@@ -7,6 +7,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The GoPro buckles are the Double-prong and the Triple-prong buckle.** `gopro/male` and
+  `gopro/female` are now `gopro/double` and `gopro/triple` (files `parts/gopro/double.scad` and
+  `triple.scad`, modules `gopro_double()` and `gopro_triple()`); searching for "male", "female",
+  "two-prong" or "three-prong" still finds them. A saved bench, link or script that names an old
+  id has to be changed to the new one.
 - **Slice, in the Holes tab.** A preset in the Plain group that cuts off everything on one side
   of a plane: square to the face you click, through the point you click, the side the arrow
   points to. A button on its label swaps the side that goes; turn it for a cut at an angle.

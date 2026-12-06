@@ -310,14 +310,14 @@ const basicsPlate = {
   defaults: { w: 42, d: 42, t: 4, r: 4 },
   resize: { x: { param: "w", min: 8 }, y: { param: "d", min: 8 }, z: { param: "t" } },
 };
-const goproFemale = {
-  id: "gopro/female",
+const goproTriple = {
+  id: "gopro/triple",
   defaults: { outer_w: 6, symmetric: false },
   mount_offset: { y: { param: "outer_w", offset: -3, scale: 0.5, unless: "symmetric" } },
 };
 const framePartsById = new Map([
   ["basics/plate", basicsPlate],
-  ["gopro/female", goproFemale],
+  ["gopro/triple", goproTriple],
   ["bitbeam/plate", plate],
 ]);
 const ROOT_PLATE = { w: 60, d: 40, t: 6, r: 0 };
@@ -328,10 +328,10 @@ const onRoot = (a, o) =>
   addChild(a, { parentId: ROOT_ID, partId: "basics/plate", params: CHILD_PLATE, slotName: "mount", ...o });
 
 // Each node's own extents, as the Bench measures them: the parameters'
-// sizes for a basics plate, the measured box for the GoPro female.
+// sizes for a basics plate, the measured box for the GoPro triple buckle.
 function extentsOf(a) {
   const own = (node) =>
-    node.partId === "gopro/female"
+    node.partId === "gopro/triple"
       ? [20, 23, 20]
       : node.partId === "bitbeam/plate"
         ? [node.params.grid_x * 8, node.params.grid_y * 8, 8]
@@ -401,15 +401,15 @@ const MEASURED_POSES = [
     [40, 16.88, 18.16],
   ],
   [
-    "GoPro female (mount offset) on xpos, spin 30",
+    "GoPro triple buckle (mount offset) on xpos, spin 30",
     () =>
-      onRoot(platedRoot(), { slotName: "xpos", spin: 30, partId: "gopro/female", params: { outer_w: 10 } }),
+      onRoot(platedRoot(), { slotName: "xpos", spin: 30, partId: "gopro/triple", params: { outer_w: 10 } }),
     [30, -17.99, -13.16],
     [50, 11.93, 15.66],
   ],
   [
-    "GoPro female on top, shifted",
-    () => onRoot(platedRoot(), { shift: [2, 3], partId: "gopro/female", params: { outer_w: 10 } }),
+    "GoPro triple buckle on top, shifted",
+    () => onRoot(platedRoot(), { shift: [2, 3], partId: "gopro/triple", params: { outer_w: 10 } }),
     [-8, -12, 6],
     [12, 11, 26],
   ],
@@ -525,9 +525,9 @@ test("toFrame undoes toWorld; the world frame leaves handles and ghosts alone", 
 
 test("an attached part whose resize moves its mount anchor gets no handles", () => {
   assert.equal(attachedResizeAxes(basicsPlate, CHILD_PLATE).length, 3);
-  assert.deepEqual(attachedResizeAxes(goproFemale, goproFemale.defaults), []);
+  assert.deepEqual(attachedResizeAxes(goproTriple, goproTriple.defaults), []);
   const widened = {
-    ...goproFemale,
+    ...goproTriple,
     resize: { x: { param: "outer_w" } },
     defaults: { outer_w: 6, symmetric: false },
   };

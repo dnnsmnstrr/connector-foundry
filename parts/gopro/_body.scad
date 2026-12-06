@@ -11,7 +11,7 @@
 // number lifted to a `leg_dia` parameter — a slightly larger end leaves
 // more material around the bolt, a slightly smaller one clears a tight
 // spot. Everything else is upstream's code, unchanged. references.yaml's
-// gopro/male and gopro/female shape checks render these at the default
+// gopro/double and gopro/triple shape checks render these at the default
 // Ø15 against upstream's own modules, so the copies can't drift.
 //
 // (The previous hand-written version in this repo hung rectangular
@@ -32,33 +32,33 @@ include <../../lib/slots.scad>
 // its leg width and slit width are private (__gopro_*), so the depths
 // below come from its own documented base_depth formulas.
 //
-// A symmetric female (see female.scad) pads the near leg out by the
+// A symmetric triple (see triple.scad) pads the near leg out by the
 // same nut_depth the far leg already carries, so it is one nut_depth
 // deeper again.
-function _gopro_male_depth()   = GP_LEG_T * 2 + GP_SLIT_W;
-function _gopro_female_depth(nut_depth, symmetric = false) =
+function _gopro_double_depth()   = GP_LEG_T * 2 + GP_SLIT_W;
+function _gopro_triple_depth(nut_depth, symmetric = false) =
     GP_SLIT_W * 2 + GP_LEG_T * 3 + nut_depth * (symmetric ? 2 : 1);
 
 // Upstream's center=true centres each buckle on its *mounting axis* —
-// the centre of the male's slit, the centre of the female's middle leg
-// — not on its geometric centre. For the male those coincide; for the
-// female the nut boss makes the far leg nut_depth thicker than the near
+// the centre of the double's slit, the centre of the triple's middle leg
+// — not on its geometric centre. For the double those coincide; for the
+// triple the nut boss makes the far leg nut_depth thicker than the near
 // one, leaving the body nut_depth/2 off (1.5mm at the default 3mm
 // pocket). A BOSL2 attachable() envelope has to wrap geometry that
 // really is centred in the declared size, or every anchor on the part is
 // wrong by that offset, so the difference is corrected here. The
-// symmetric female pads the near leg to match, so its two centres
+// symmetric triple pads the near leg to match, so its two centres
 // coincide again.
 function _gopro_center_offset(kind, nut_depth, symmetric) =
-    kind == "male" || symmetric ? 0 : nut_depth / 2;
+    kind == "double" || symmetric ? 0 : nut_depth / 2;
 
 // The M5 pivot axis, in a buckle's own (centred) frame.
 //
 // z: the axis runs along Y through the centre of the O15 leg ends.
-// y: the axis is not on the buckle's centreline for a plain female — it
+// y: the axis is not on the buckle's centreline for a plain triple — it
 //    is _gopro_center_offset away from the geometric centre the
 //    attachable envelope has to use. Putting the "pivot" anchor there is
-//    what makes the male's legs land in the female's slits rather than
+//    what makes the double's legs land in the triple's slits rather than
 //    1.5mm into its nut boss.
 function gopro_pivot_z(base_h = GP_BASE_T, leg_h = GP_LEG_H, leg_dia = GP_LEG_DIA) =
     leg_dia / 2 - (base_h + leg_h) / 2;
@@ -123,13 +123,13 @@ module _gopro_mount_m(base_height, base_width, leg_height, leg_dia, center = fal
 _GOPRO_NO_POCKET_D = 5;
 _GOPRO_BORE_D = 5.5;
 
-// Upstream's female, plus — when symmetric — the same buckle mirrored
+// Upstream's three-prong mount, plus — when symmetric — the same buckle mirrored
 // about its pivot axis to pad the near leg out to the far leg's
 // thickness. The mirror image would bring a second nut pocket with it,
 // so its pocket is shrunk inside the bore (see _GOPRO_NO_POCKET_D): the
 // one real pocket stays on the far leg, and the near leg becomes a plain
 // through-hole in a leg as thick as the far one.
-module _gopro_female_body(base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides, symmetric, leg_dia) {
+module _gopro_triple_body(base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides, symmetric, leg_dia) {
     _gopro_mount_f(base_height = base_h, base_width = base_w, leg_height = leg_h,
                    nut_diameter = nut_dia, nut_sides = nut_sides, nut_depth = nut_depth,
                    leg_dia = leg_dia, center = true);
@@ -152,15 +152,15 @@ module _gopro_buckle(kind, base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides,
            str("leg_dia must be between ", GP_LEG_DIA_MIN, " and ", GP_LEG_DIA_MAX, "mm"));
     assert(leg_h >= leg_dia,
            str("leg_dia ", leg_dia, " needs leg_h of at least ", leg_dia, "mm, or the mating buckle's legs hit this plate"));
-    depth   = kind == "male" ? _gopro_male_depth() : _gopro_female_depth(nut_depth, symmetric);
+    depth   = kind == "double" ? _gopro_double_depth() : _gopro_triple_depth(nut_depth, symmetric);
     total_h = base_h + leg_h;
     size    = [base_w, depth, total_h];
     axis_y  = _gopro_center_offset(kind, nut_depth, symmetric);
 
-    // "mount" sits over the pivot axis — the middle leg of a female, the
-    // slit of a male — rather than at the centre of the plate, so a part
+    // "mount" sits over the pivot axis — the middle leg of a triple, the
+    // slit of a double — rather than at the centre of the plate, so a part
     // attached through it is centred on the prongs it mates with, even
-    // when the plate itself runs further to one side (the plain female's
+    // when the plate itself runs further to one side (the plain triple's
     // nut boss). catalogue.yaml's mount_offset says the same thing to
     // the web editor.
     anchors = [mount_anchor(size.z / 2, [0, axis_y]),
@@ -169,11 +169,11 @@ module _gopro_buckle(kind, base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides,
     attachable(anchor, spin, orient, size = size, anchors = anchors) {
         // Flip upstream: legs down (functional face), base plate up.
         up(total_h / 2) xrot(180) fwd(axis_y)
-            if (kind == "male")
+            if (kind == "double")
                 _gopro_mount_m(base_height = base_h, base_width = base_w,
                                leg_height = leg_h, leg_dia = leg_dia, center = true);
             else
-                _gopro_female_body(base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides, symmetric, leg_dia);
+                _gopro_triple_body(base_h, base_w, leg_h, nut_depth, nut_dia, nut_sides, symmetric, leg_dia);
         children();
     }
 }

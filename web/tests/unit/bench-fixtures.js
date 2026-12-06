@@ -8,7 +8,10 @@ export const catalogue = new Map([
     "basics/plate",
     { id: "basics/plate", name: "Plate", file: "parts/basics/plate.scad", module: "basic_plate" },
   ],
-  ["gopro/male", { id: "gopro/male", name: "GoPro", file: "parts/gopro/male.scad", module: "gopro_male" }],
+  [
+    "gopro/double",
+    { id: "gopro/double", name: "GoPro", file: "parts/gopro/double.scad", module: "gopro_double" },
+  ],
 ]);
 
 // A 10 mm cube as a binary STL: 12 outward-wound triangles.
@@ -77,7 +80,7 @@ export function sampleAssembly() {
       {
         id: "c901",
         parentId: "c900",
-        partId: "gopro/male",
+        partId: "gopro/double",
         params: { $fn: 32 },
         slotName: "slot1",
         joint: "bolted",
