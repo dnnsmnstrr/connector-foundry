@@ -119,7 +119,7 @@ export default function UpdateNotice() {
         className="mode-tab update-tab"
         onClick={reloadWebApp}
         aria-label="Reload to update"
-        title="Load the new version: the tab, bench and Holes document come back"
+        title="Load the new version. Your tab, bench and holes are kept."
       >
         <span className="update-label">Reload to update</span>
         <span className="update-label-short" aria-hidden="true">
@@ -162,7 +162,7 @@ export default function UpdateNotice() {
           setShellNoticeSeen((n) => n + 1);
           openLink(releaseUrl);
         }}
-        title={`Version ${latest} changes the app itself, which this copy can't install on its own: download it from the release page. Until then the interface stays at ${status.web}.`}
+        title={`Version ${latest} needs a fresh download from the release page. Until then you stay on ${status.web}.`}
       >
         Update the app
       </button>

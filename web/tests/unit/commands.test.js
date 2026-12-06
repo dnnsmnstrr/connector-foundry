@@ -85,10 +85,10 @@ test("an exact alias wins outright", () => {
 });
 
 test("recently run commands win near-ties, never a clearly better match", () => {
-  const commands = [command("a", "Download STL"), command("b", "Download config")];
-  assert.deepEqual(titles(rankCommands(commands, "download")), ["Download STL", "Download config"]);
+  const commands = [command("a", "Download STL"), command("b", "Download bench file")];
+  assert.deepEqual(titles(rankCommands(commands, "download")), ["Download STL", "Download bench file"]);
   assert.deepEqual(titles(rankCommands(commands, "download", { recents: ["b"] })), [
-    "Download config",
+    "Download bench file",
     "Download STL",
   ]);
   // A prefix match isn't overtaken by a recent scattered one.

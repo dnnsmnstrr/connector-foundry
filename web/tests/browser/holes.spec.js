@@ -187,7 +187,7 @@ test("the Library's Add Holes opens the part, with its parameters, in the Holes 
   await page.goto("/app/");
   await expect.poll(async () => (await jobs(page)).length).toBe(1);
   await page.getByRole("spinbutton", { name: "Width", exact: true }).fill("55");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.getByRole("heading", { name: "Flat plate", exact: true })).toBeVisible();
   await expect.poll(async () => (await jobs(page)).at(-1)?.params?.w).toBe(55);
@@ -198,7 +198,7 @@ test("the Library's Add Holes opens the part, with its parameters, in the Holes 
   );
   // Nothing drilled yet, so a second hand-over replaces the base without asking.
   await page.keyboard.press("1");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -217,7 +217,7 @@ test("Add Holes over drilled holes asks in the app's own dialog, and Cancel keep
   await expect(page.locator(".holes-sidebar")).toContainText("Holes (1)");
 
   await page.keyboard.press("1");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   const question = page.getByRole("dialog", { name: /^Replace the holes you've placed/ });
   await expect(question).toBeVisible();
   await expect(question).toContainText("Undo brings them back.");
@@ -227,7 +227,7 @@ test("Add Holes over drilled holes asks in the app's own dialog, and Cancel keep
   await expect(question).toHaveCount(0);
   await expect(page).not.toHaveURL(/mode=holes/);
 
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.locator(".holes-sidebar")).not.toContainText("Holes (1)");
@@ -397,7 +397,7 @@ test("a click on a face drills a snapped hole and the render carries it", async 
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Delete");
   await expect(page.locator(".holes-row")).toHaveCount(0);
-  await expect(page.getByText("None yet. Click a face in the scene to add one.")).toBeVisible();
+  await expect(page.getByText("None yet. Click a face in the 3D view to add one.")).toBeVisible();
 });
 
 test("a MagSafe pocket takes a charger puck with its cable channel, or a ring", async ({ page }) => {
@@ -507,7 +507,7 @@ test("deleting a hole while the guide lines are on the holed mesh doesn't crash 
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Delete");
   await expect(page.locator(".holes-row")).toHaveCount(0);
-  await expect(page.getByText("None yet. Click a face in the scene to add one.")).toBeVisible();
+  await expect(page.getByText("None yet. Click a face in the 3D view to add one.")).toBeVisible();
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
   await expect(page.getByRole("heading", { name: "Holes", exact: true })).toBeVisible();
@@ -525,7 +525,7 @@ test("an imported mesh is drilled through import() with its bytes mounted alongs
   ).setFiles({ name: "bracket.stl", mimeType: "model/stl", buffer: Buffer.from(cubeBytes) });
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await dialog.getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "bracket.stl", exact: true })).toBeVisible();
   // No render for a mesh with no holes: the bytes are shown as they are.
   expect((await jobs(page)).length).toBe(0);
@@ -562,7 +562,7 @@ test("a 3MF is unpacked, scaled by its unit and grounded on the grid", async ({ 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible();
   await expect(dialog.getByText("lid.3mf: 10 × 10 × 4 mm.")).toBeVisible(); // centimetres → millimetres
-  await dialog.getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await dialog.getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "lid.3mf", exact: true })).toBeVisible();
   await expect(page.getByText("Outside: W 10 × H 4 × D 10 mm")).toBeVisible();
   test.skip(!(await hasWebgl(page)), "placing a hole needs a WebGL click on the preview");
@@ -1323,4 +1323,103 @@ test("the snapping bar over the viewer sets the guides, its fields off with Snap
   await page.keyboard.press("Enter");
   await expect(snap).toHaveAttribute("aria-pressed", "true");
   await expect(inset).toBeEnabled();
+});
+
+test("/ in Holes focuses the hole type search, opening the sidebar for it", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  // The empty box says which key gets there; text takes the hint's place.
+  const hint = page.locator(".holes-preset-search-hint");
+  await expect(hint).toHaveText("/");
+  await search.fill("magnet");
+  await expect(hint).toHaveCount(0);
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await expect(search).not.toBeFocused();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/mode=holes/);
+  // Its text is selected, to type over; in the box, "/" is a character.
+  expect(await search.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 6]);
+  await search.press("ArrowRight");
+  await search.press("/");
+  await expect(search).toHaveValue("magnet/");
+
+  // With the sidebar collapsed the box is not there: "/" opens it first.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("[");
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+
+  // The palette has it too.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("search the hole types");
+  await page.keyboard.press("Enter");
+  await expect(search).toBeFocused();
+});
+
+test("the hole types stand under four categories, and a search keeps only those with a match", async ({
+  page,
+}) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const titles = page.locator(".holes-preset-category-title");
+  await expect(titles).toHaveText(["Drill & Cut", "Tap & Thread", "Standards & Systems", "Things"]);
+  // A group is found under its category, and opens there as before.
+  const things = page.getByRole("region", { name: "Things" });
+  await things.getByRole("button", { name: /^Batteries/ }).click();
+  await expect(things.getByRole("option", { name: /^AA cell/ })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("skådis");
+  await expect(titles).toHaveText(["Standards & Systems"]);
+  // A category's own name finds everything under it.
+  await search.fill("things");
+  await expect(titles).toHaveText(["Things"]);
+  await expect(page.getByRole("option", { name: /^USB-C port/ })).toBeVisible();
+});
+
+test("a slice from the plain group cuts one side of the model off, and turns", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  test.skip(!(await hasWebgl(page)), "a face is picked in a WebGL preview");
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("slice");
+  await expect(page.locator(".holes-preset-category-title")).toHaveText(["Drill & Cut"]);
+  await page.getByRole("option", { name: /^Slice/ }).click();
+  await search.fill("");
+  await drillAtFaceCenter(page);
+  await expect.poll(async () => (await jobs(page)).length).toBe(2);
+  // The cutter is a block from the plane on, not a hole.
+  expect((await jobs(page))[1].scadSource).toMatch(/translate\(\[-[\d.]+, 0, -[\d.]+\]\) cube\(/);
+  // It has a direction and nothing else to set; a quarter turn re-renders.
+  const direction = page.getByRole("spinbutton", { name: /Direction/ });
+  await expect(direction).toHaveValue("0");
+  await direction.fill("90");
+  await direction.press("Enter");
+  await expect.poll(async () => (await jobs(page)).length).toBe(3);
+  expect((await jobs(page))[2].scadSource).toContain("multmatrix([[0, -1, 0,");
+  // The pill's button keeps the other side: half a turn on.
+  await page.locator(".holes-pill");
+  await page.getByRole("button", { name: "Cut off the other side" }).click();
+  await expect(direction).toHaveValue("270");
+  await expect.poll(async () => (await jobs(page)).length).toBe(4);
+  expect((await jobs(page))[3].scadSource).toContain("multmatrix([[0, 1, 0,");
+  // A hole that is no slice has no such button.
+  await page.getByRole("option", { name: "Plain 3 mm hole" }).click();
+  await expect(page.getByRole("button", { name: "Cut off the other side" })).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

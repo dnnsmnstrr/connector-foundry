@@ -137,7 +137,7 @@ test("a deploy reaches an app left open: it offers to reload, and says it update
     fs.writeFileSync(SW_FILE, original.replace(`"${id}"`, `"${"z".repeat(id.length)}"`));
     // What coming back to the foreground does by itself, asked for by
     // hand: the palette's Check for updates.
-    await page.getByRole("button", { name: "Command palette" }).click();
+    await page.getByRole("button", { name: "Search commands and parts" }).click();
     await page.keyboard.type("check for updates");
     await page.keyboard.press("Enter");
     await expect(reload).toBeVisible({ timeout: 15_000 });

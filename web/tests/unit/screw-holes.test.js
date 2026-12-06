@@ -11,6 +11,7 @@ import {
   frameMatrix,
   holeAtSpot,
   holeFootprintRadius,
+  hasDirection,
   holeLabel,
   holeMeta,
   holesToScad,
@@ -32,8 +33,12 @@ import {
   updateHole,
 } from "../../src/lib/screwHoles.js";
 import {
+  PRESET_CATEGORIES,
   SCREW_PRESETS,
+  categoryOfGroup,
   getPreset,
+  presetCategories,
+  presetGroups,
   presetSpacingId,
   presetSpecFor,
   specMatchesPreset,
@@ -227,6 +232,7 @@ test("every preset has a usable spec and a drawable screw", () => {
           "klippt",
           "deckmate",
           "magsafe",
+          "slice",
         ].includes(preset.spec.kind),
         `${preset.id} kind`,
       );
@@ -267,6 +273,102 @@ test("USB and memory card openings clear what they are named for", () => {
   assert.equal(getPreset("sd-slot").spec.depth, 0);
   assert.equal(getPreset("sd-stand").spec.depth, 16);
   assert.equal(getPreset("microsd-stand").spec.depth, 7.5);
+});
+
+test("every group of hole types stands under exactly one category, in the categories' order", () => {
+  const groups = new Set(SCREW_PRESETS.map((preset) => preset.group));
+  const listed = PRESET_CATEGORIES.flatMap((category) => category.groups);
+  // Listed once, and nothing listed that no preset has: a group renamed
+  // in one place and not the other would otherwise drop to the end.
+  assert.equal(new Set(listed).size, listed.length);
+  assert.deepEqual([...groups].sort(), [...listed].sort());
+  // Every list of hole types reads in that order.
+  assert.deepEqual(
+    presetGroups().map((entry) => entry.group),
+    listed,
+  );
+  const sections = presetCategories();
+  assert.deepEqual(
+    sections.map((section) => section.title),
+    ["Drill & Cut", "Tap & Thread", "Standards & Systems", "Things"],
+  );
+  assert.equal(sections.flatMap((s) => s.groups).flatMap((g) => g.presets).length, SCREW_PRESETS.length);
+  assert.equal(categoryOfGroup("Heat-set insert").id, "tap");
+  assert.equal(categoryOfGroup("Skådis").id, "systems");
+  assert.equal(categoryOfGroup("Batteries").id, "things");
+  // A group nobody listed still shows, at the end.
+  assert.equal(categoryOfGroup("Something new").id, "things");
+});
+
+test("a slice cuts off the side its arrow points to, right through the model", () => {
+  const { spec } = getPreset("slice");
+  assert.deepEqual(normalizeSpec(spec), spec);
+  assert.deepEqual(normalizeSpec({ kind: "slice", spin: "x", depth: 3 }), { kind: "slice", spin: 0 });
+  let { doc, hole: made } = addHole(plateDoc(), {
+    point: [5, -3, 4],
+    normal: [0, 0, 1],
+    spec,
+    presetId: "slice",
+  });
+  let scad = holesToScad(doc, partsById, { throughLength: 50 });
+  // On a top face the frame is the part's own: the block starts at the
+  // plane through the point (y = -3) and reaches 100 past it in +Y, and
+  // 100 either way across and through — further than any model `through`
+  // was measured for.
+  assert.match(scad, /multmatrix\(\[\[1, 0, 0, 5\], \[0, 1, 0, -3\], \[0, 0, 1, 4\], \[0, 0, 0, 1\]\]\)/);
+  assert.match(scad, /translate\(\[-100, 0, -100\]\) cube\(\[200, 100, 200\]\);/);
+  assert.doesNotMatch(scad, /use </);
+  // Turned a quarter, it is the -X side that goes.
+  doc = updateHole(doc, made.id, { spec: { ...spec, spin: 90 } });
+  scad = holesToScad(doc, partsById, { throughLength: 50 });
+  assert.match(scad, /multmatrix\(\[\[0, -1, 0, 5\], \[1, 0, 0, -3\], \[0, 0, 1, 4\], \[0, 0, 0, 1\]\]\)/);
+  // Its mark on the face: a line along the plane, an arrow into the cut.
+  const hole = doc.holes[0];
+  assert.ok(hasDirection(hole.spec));
+  const outline = slotOutline(hole);
+  assert.ok(outline.length > 0);
+  // Every point of the line is on the plane x = 5; the arrow's tip is 7 mm into -X.
+  assert.ok(outline.some((s) => Math.abs(s.b[0] - (5 - 7)) < 1e-9 && Math.abs(s.b[1] + 3) < 1e-9));
+  assert.ok(outline.filter((s) => s.dashed).every((s) => Math.abs(s.a[0] - 5) < 1e-9));
+  assert.equal(holeLabel(hole), "Slice, 90°");
+});
+
+test("battery holes clear the largest cell of their size", () => {
+  // [preset, the cell's largest diameter, its length or height]
+  const cells = [
+    ["battery-aaa", 10.5, 44.5],
+    ["battery-aa", 14.5, 50.5],
+    ["battery-c", 26.2, 50],
+    ["battery-d", 34.2, 61.5],
+    ["battery-cr123a", 17, 34.5],
+    ["battery-18650", 18.6, 65.2],
+    ["battery-21700", 21.7, 70.2],
+  ];
+  for (const [id, d, l] of cells) {
+    const { spec } = getPreset(id);
+    assert.equal(spec.kind, "cylinder", id);
+    assert.ok(spec.diameter > d && spec.diameter - d <= 0.6, `${id} diameter ${spec.diameter} for ${d}`);
+    // Half in: enough to stand, enough out to grip.
+    assert.ok(Math.abs(spec.depth - l / 2) < 0.06, `${id} depth ${spec.depth} for ${l}`);
+  }
+  const coins = [
+    ["battery-cr2032", 20, 3.2],
+    ["battery-cr2025", 20, 2.5],
+    ["battery-cr2016", 20, 1.6],
+    ["battery-cr2450", 24.5, 5],
+    ["battery-lr44", 11.6, 5.4],
+  ];
+  for (const [id, d, h] of coins) {
+    const { spec } = getPreset(id);
+    assert.ok(spec.diameter > d && spec.diameter - d <= 0.6, `${id} diameter ${spec.diameter} for ${d}`);
+    // The whole cell goes in, and no deeper than a fingernail still reaches.
+    assert.ok(spec.depth >= h && spec.depth - h <= 0.3, `${id} depth ${spec.depth} for ${h}`);
+  }
+  const block = getPreset("battery-9v").spec;
+  assert.equal(block.kind, "rectangle");
+  assert.ok(block.width > 26.5 && block.height > 17.5 && block.depth < 48.5);
+  // None of them belongs to a system's spacing.
+  assert.equal(presetSpacingId("battery-aa"), null);
 });
 
 test("a connector slot is cut by the repo's own library in a frame whose +Y is the face's up", () => {

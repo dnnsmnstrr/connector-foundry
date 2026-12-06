@@ -70,7 +70,13 @@ and a **BitBeam / LEGO Technic pin hole** — a beam's own hole (Ø4.8 with the 
 checked against bitbeam-lib's beam), one beam (8 mm) deep with a groove at its bottom too, or through. Clearances are ISO 273 medium;
 treat every one as a starting point for your printer and measure the first print. The presets are
 grouped by kind under headings that open and close (closed but for the group of the preset in use,
-and remembered), with a search box over them that matches names and groups; the command palette
+and remembered), and the groups stand under four categories: **Drill & Cut** (plain holes, the generic
+shapes and the slice), **Tap & Thread** (screws, inserts and nuts), **Standards & Systems** (a system's own slot, thread
+or pattern: openGrid, Multiboard, Skådis, MOLLE, 2020, VESA and the rest) and **Things** (room for
+a device or a part: USB ports, memory cards, batteries, magnets, MagSafe). A search box over them
+matches names, groups and categories (`/` puts the cursor in
+it, opening the sidebar if it was closed; with no model yet, `/` is the Library's part search as
+in the other tabs); the command palette
 (Cmd/Ctrl+K) finds them too — "m4 counter" and `Enter` — and so does its "Hole type…". A selected hole
 can be edited on its own, and whatever screw was picked or edited last is what the next holes get.
 Shift-click holes — in the list, or their rings in the scene — to select several: the editor then
@@ -109,11 +115,12 @@ or deleted, a field typed (one step per field), a Repeat, a new model and "Pick 
 too — and Shift+Cmd+Z (Shift+Ctrl+Z or Ctrl+Y) redoes; so do the Undo and Redo buttons in the
 viewer's toolbar, which say what they would undo. After "Pick another model" the start picker
 offers Undo, and Cmd/Ctrl+Z works in its search straight away. The history keeps the last 100 steps and
-lasts until the page reloads, through switches to the other tabs. `?` lists every shortcut. The
+lasts until the page reloads, through switches to the other tabs. `A` selects every hole and `D`
+downloads the STL; `?` lists every shortcut. The
 model and its holes come back after a reload or a relaunch (the app keeps the workspace in this
 browser), but the undo history does not: the first undo after reopening stays within this session.
 
-**Repeat…** turns the selected hole into a pattern of the same hole on its face: a row (count,
+**Repeat…** (or `R`) turns the selected hole into a pattern of the same hole on its face: a row (count,
 spacing, across or up the face), a grid (holes and spacing both ways, every other row optionally
 staggered half a step, or set to a **standard spacing** — the systems Measure shows, above;
 Gridfinity's lays out a cell's 2 × 2 magnet or screw holes) or a circle (count and radius round the hole's spot, the hole itself moving
@@ -194,6 +201,14 @@ Multiboard's own bolts screw into the part: "Big" (Ø22.5 mm, 2.5 mm pitch) for 
 on past a tile's 6.4 mm; depth and clearance are editable. The numbers are the community's
 measurements, not yet checked against a printed tile ([Systems](SYSTEMS.md#multiboard)).
 
+The **Slice** preset, in the Plain group, cuts no hole: it cuts the model in two on a plane and
+keeps one side. The plane stands square on the face you click, through the point you click, and
+everything the way the arrow points is cut off, right through the model — to shorten a part, take
+a corner off (turn it 45°), or open up one side. The viewer draws the plane's line on the face
+and the arrow. The button with the two arrows on the selected cut's label keeps the other side
+instead ("Cut off the other side" in the command palette); turn it in the sidebar for a cut at
+an angle, and move it by its handle, where it snaps to the face's points and lines as a hole does.
+
 The **Generic shapes** cut a plain cutout of any size instead of a fastener's hole: a **round** one
 (a diameter and a depth, or through) and a **rectangle** (width, height, depth, and a corner radius
 — half the narrower side, or the "Pill" tick, makes it a pill with round ends). A rectangle has a
@@ -246,6 +261,14 @@ as the magnet pockets are. The **Insert** menu switches a pocket between puck an
 that insert's usual size along; a ring's inner diameter of 0 cuts the whole disc, for a steel
 disc. Magnet rings come in the same outlines, 1.5 or 2.5 mm thick: set the depth to match.
 `magsafe/mount` is the same pocket on a round plate of its own.
+
+The **Batteries** presets make room for cells, for a battery tray or a caddy. A round cell stands
+in a hole half its length deep: AAA, AA, C, D, CR123A, and the lithium-ion 18650 and 21700. The
+9 V block stands the same way in a rounded rectangle. Coin cells lie flat in a pocket their own
+height: CR2032, CR2025, CR2016, CR2450 and the LR44 button cell. Each is 0.5 mm over the largest
+cell its standard allows, so a cell drops in and tips out again; set the depth to the cell's whole
+length for one that should sit flush, or tick through for a tube. They cut the room only: contacts
+and springs are the part's own business. Repeat a row or a grid of them for a tray.
 
 Two print options go on the holes they make sense for. **Chamfer** (round, rectangle and 2020
 cutouts) bevels the opening at 45°, as a lead-in and to absorb the flared first layers of a hole

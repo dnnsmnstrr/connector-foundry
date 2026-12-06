@@ -168,3 +168,26 @@ test("recents still work for the session when storage throws", async (t) => {
   prefs.recordCommandRecent("app.settings");
   assert.deepEqual([...prefs.getCommandRecents()], ["app.settings"]);
 });
+
+test("the front page's own script reads the key the app's setting writes", async () => {
+  const { OPEN_APP_DIRECTLY_KEY, getOpenAppDirectly, setOpenAppDirectly } =
+    await import("../../src/lib/uiPrefs.js");
+  const fs = await import("node:fs");
+  const page = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.ok(page.includes(`localStorage.getItem(${JSON.stringify(OPEN_APP_DIRECTLY_KEY)}) === "1"`));
+  // Off unless it was turned on; with no storage (Node) it stays off and setting it is harmless.
+  assert.equal(getOpenAppDirectly(), false);
+  setOpenAppDirectly(true);
+});
+
+test("only the website has a front page to skip", async () => {
+  const { hasFrontPage } = await import("../../src/lib/uiPrefs.js");
+  assert.equal(hasFrontPage({ location: { protocol: "https:" } }), true);
+  assert.equal(hasFrontPage({ location: { protocol: "http:" } }), true);
+  assert.equal(hasFrontPage({ location: { protocol: "foundry:" } }), false);
+  assert.equal(
+    hasFrontPage({ location: { protocol: "https:" }, Capacitor: { isNativePlatform: () => true } }),
+    false,
+  );
+  assert.equal(hasFrontPage({}), false);
+});

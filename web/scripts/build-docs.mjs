@@ -46,6 +46,7 @@ export const DOC_GROUPS = [
       { file: "HOLES.md", slug: "holes", label: "Holes" },
       { file: "JOINTS.md", slug: "joints", label: "Joints" },
       { file: "OVERRIDES.md", slug: "overrides", label: "User overrides" },
+      { file: "INTEROP.md", slug: "interop", label: "Other tools" },
     ],
   },
   {

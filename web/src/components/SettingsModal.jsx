@@ -8,6 +8,9 @@ import {
   GRID_SNAP_DEFAULT,
   GRID_SNAP_OPTIONS,
   getBenchFollowsLibrary,
+  getOpenAppDirectly,
+  hasFrontPage,
+  setOpenAppDirectly,
   getSystemOrder,
   setBenchFollowsLibrary,
   setGridSnap,
@@ -57,6 +60,7 @@ import UpdateSettings from "./UpdateSettings.jsx";
 export default function SettingsModal({ parts, globalDefaults, onClose, onShowShortcuts, onInstall }) {
   const [saved, setSaved] = useState(() => getGlobalOverrides());
   const [benchFollows, setBenchFollows] = useState(getBenchFollowsLibrary);
+  const [openDirectly, setOpenDirectly] = useState(getOpenAppDirectly);
   // Read live, not copied into state: the viewer's Grid select sets the
   // same value, and the two must never disagree.
   const gridSnap = useGridSnap();
@@ -119,7 +123,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${defaultValue} mm`}
+              aria-label={`Differs from the default ${defaultValue} mm`}
               title={`Catalogue default: ${defaultValue} mm`}
             />
           )}
@@ -129,8 +133,8 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <button
               type="button"
               className="field-reset"
-              aria-label={`Reset ${label.toLowerCase()} to catalogue default`}
-              title="Reset to catalogue default"
+              aria-label={`Reset ${label.toLowerCase()} to the default`}
+              title="Reset to the default"
               onClick={() => {
                 clearGlobalOverrides([key]);
                 setSaved(getGlobalOverrides());
@@ -154,6 +158,11 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
   function applyDetail(value) {
     setCircleDetail(value, detailDefault);
     setSaved(getGlobalOverrides());
+  }
+
+  function toggleOpenDirectly(on) {
+    setOpenAppDirectly(on);
+    setOpenDirectly(on);
   }
 
   function toggleBenchFollows(on) {
@@ -240,7 +249,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${catalogueDefault}`}
+              aria-label={`Differs from the default ${catalogueDefault}`}
               title={`Catalogue default: ${catalogueDefault}`}
             />
           )}
@@ -253,8 +262,8 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <button
               type="button"
               className="field-reset"
-              aria-label="Reset to catalogue default"
-              title="Reset to catalogue default"
+              aria-label="Reset to the default"
+              title="Reset to the default"
               onClick={reset}
             >
               ↺
@@ -269,7 +278,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${detailDefault}`}
+              aria-label={`Differs from the default ${detailDefault}`}
               title={`Catalogue default: ${detailDefault}`}
             />
           )}
@@ -350,6 +359,22 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
           />
         </span>
       </label>
+      {hasFrontPage() && (
+        <label className="field field-checkbox has-info-tip">
+          <input
+            type="checkbox"
+            checked={openDirectly}
+            onChange={(e) => toggleOpenDirectly(e.target.checked)}
+          />
+          <span className="field-label">
+            Open the app directly
+            <InfoTip
+              label="About opening the app directly"
+              text="Opening the website goes straight to the app instead of its front page, in this browser. The front page is still there: follow a link to it from a guide, or add ?home to its address."
+            />
+          </span>
+        </label>
+      )}
 
       <h4 className="settings-section has-info-tip">
         Part list

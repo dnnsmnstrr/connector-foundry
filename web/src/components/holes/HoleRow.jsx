@@ -80,8 +80,8 @@ function HoleRow({ hole, number, selected, onPick, onRemove }) {
       <button
         type="button"
         className="bench-remove"
-        aria-label={`Remove hole ${number}`}
-        title="Remove this hole"
+        aria-label={`Delete hole ${number}`}
+        title="Delete this hole"
         onClick={() => onRemove(hole.id)}
       >
         ✕

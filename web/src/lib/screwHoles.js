@@ -137,6 +137,12 @@
 //   cableLength    how far the channel runs on past the pocket's rim
 //   spin           which way the cable channel runs (a puck's only)
 //
+// "slice" — no hole at all: everything on one side of a plane is cut
+// off. The plane stands square on the face, through the point clicked,
+// and what lies the way the arrow points goes — the whole model's depth
+// of it, whatever is behind the face:
+//   spin   which way the side that is cut off lies, as for a slot
+//
 // The slots and the thread are the openGrid connector cuts
 // (isConnector()): all three come from this repo's libraries and have a
 // direction on their face. A rectangle and a 2020 socket have a
@@ -176,7 +182,12 @@ export const HOLE_KINDS = [
   "klippt",
   "deckmate",
   "magsafe",
+  "slice",
 ];
+// How a slice is drawn on its face (slotOutline()), mm: the ring it is
+// picked by, the solid and dashed lengths of its line either side of the
+// point, and its arrow. Drawing only; the cut is the whole plane.
+export const SLICE_MARK = Object.freeze({ ring: 2, line: 12, run: 8, arrow: 7 });
 export const MAGSAFE_INSERTS = ["puck", "ring"];
 export const LOCK_SIDES = ["left", "right", "both", "none"];
 
@@ -351,7 +362,7 @@ export function isConnector(spec) {
 export function hasDirection(spec) {
   return (
     isConnector(spec) ||
-    ["rectangle", "octagon", "extrusion", "klippt", "deckmate"].includes(spec?.kind) ||
+    ["rectangle", "octagon", "extrusion", "klippt", "deckmate", "slice"].includes(spec?.kind) ||
     isMagSafePuck(spec)
   );
 }
@@ -486,6 +497,7 @@ export function normalizeSpec(spec) {
       spin: normalizeSpin(spec?.spin),
     };
   }
+  if (kind === "slice") return { kind, spin: normalizeSpin(spec?.spin) };
   if (kind === "octagon") {
     return {
       kind,
@@ -1023,6 +1035,9 @@ export function holeFootprintRadius(spec) {
   // cavity rather than anywhere within its half-diagonal.
   if (spec.kind === "rectangle") return Math.min(spec.width, spec.height) / 2;
   if (spec.kind === "pinhole") return PINHOLE.grooveDiameter / 2;
+  // A cut has no footprint: a ring to pick it by, and its line and arrow
+  // (slotOutline()) say the rest.
+  if (spec.kind === "slice") return SLICE_MARK.ring;
   // The seated base's neck: the outline shows the rest.
   if (spec.kind === "klippt") return 9;
   if (spec.kind === "deckmate") return DECKMATE.half;
@@ -1172,6 +1187,7 @@ export function holeLabel(hole, presetName = null) {
   if (s.kind === "thread") {
     return `${threadOf(s).label} ${s.depth > 0 ? `${fmt(s.depth)} deep` : "through"}${s.spin ? `, ${fmt(s.spin)}°` : ""}`;
   }
+  if (s.kind === "slice") return `Slice${s.spin ? `, ${fmt(s.spin)}°` : ""}`;
   const depth = s.depth > 0 ? `${fmt(s.depth)} deep` : "through";
   if (s.kind === "cylinder") return `Round Ø${fmt(s.diameter)} ${depth}`;
   if (s.kind === "octagon") return `Octagonal socket ${fmt(s.acrossFlats)} mm across flats, ${depth}`;
@@ -1233,6 +1249,7 @@ export function holeMeta(hole) {
   if (s.kind === "thread" || s.kind === "rectangle" || s.kind === "octagon" || s.kind === "extrusion")
     return `${s.depth > 0 ? `${fmt(s.depth)} mm deep` : "through"}, turned ${fmt(s.spin)}°`;
   if (isSlot(s) || s.kind === "klippt" || s.kind === "deckmate") return `turned ${fmt(s.spin)}°`;
+  if (s.kind === "slice") return `cuts off the side at ${fmt(s.spin)}°`;
   if (isMagSafePuck(s)) return `${fmt(s.depth)} mm deep, turned ${fmt(s.spin)}°`;
   return s.depth > 0 ? `${fmt(s.depth)} mm deep` : "through";
 }
@@ -1283,6 +1300,16 @@ export function cutterLines(hole, throughLength, extents = null) {
     const chamfer = s.chamfer > 0 ? `, chamfer = ${fmt(s.chamfer)}` : "";
     body.push(
       `ex_socket(depth = ${fmt(depth)}, clearance = ${fmt(s.clearance)}, keys = ${s.keys}${bolt}${chamfer}, overshoot = ${fmt(OVERSHOOT_MM)});`,
+    );
+    m = slotFrameMatrix(hole);
+  } else if (s.kind === "slice") {
+    // A block from the plane (y = 0 in the slot's frame) out past the
+    // model the way the arrow points, and past it across, above and
+    // below: `throughLength` is further than the model reaches from any
+    // point on it, so twice that each way is everything on that side.
+    const reach = 2 * throughLength;
+    body.push(
+      `translate([${fmt(-reach)}, 0, ${fmt(-reach)}]) cube([${fmt(2 * reach)}, ${fmt(reach)}, ${fmt(2 * reach)}]);`,
     );
     m = slotFrameMatrix(hole);
   } else if (s.kind === "klippt") {
@@ -1552,6 +1579,34 @@ export function slotOutline(hole) {
         [a, b],
         [-a, b],
       ]);
+    return segments;
+  }
+  if (s.kind === "slice") {
+    // The line the plane makes on the face (it runs on to the face's
+    // edges; this much of it marks where), dashed on to either side, and
+    // an arrow into the side that goes.
+    const k = SLICE_MARK;
+    polyline([
+      [-k.line, 0],
+      [k.line, 0],
+    ]);
+    for (const side of [-1, 1])
+      polyline(
+        [
+          [side * k.line, 0],
+          [side * (k.line + k.run), 0],
+        ],
+        true,
+      );
+    polyline([
+      [0, 0],
+      [0, k.arrow],
+    ]);
+    polyline([
+      [-1.8, k.arrow - 1.8],
+      [0, k.arrow],
+      [1.8, k.arrow - 1.8],
+    ]);
     return segments;
   }
   if (s.kind === "octagon") {

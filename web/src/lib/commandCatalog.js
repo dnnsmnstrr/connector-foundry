@@ -112,6 +112,13 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["bench follows library"],
     action: "Toggle",
   },
+  "app.openAppDirectly": {
+    // Not "website" in the title: a search for that is for Open the website.
+    title: "Open the app directly",
+    section: "Settings",
+    keywords: ["launch", "start", "front page", "landing page", "home page", "skip", "startup"],
+    action: "Toggle",
+  },
   "app.exportSettings": {
     title: "Export settings…",
     section: "Settings",
@@ -176,7 +183,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     action: "Open",
   },
   "library.render": {
-    title: "Render again",
+    title: "Retry the preview",
     section: "Library",
     keywords: ["preview", "refresh", "retry", "render"],
   },
@@ -185,6 +192,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Library",
     keywords: ["export", "save", "print"],
     action: "Download",
+    keys: [["D"]],
   },
   "library.download3mf": {
     title: "Download 3MF",
@@ -192,8 +200,14 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["export", "save", "print", "slicer"],
     action: "Download",
   },
+  "library.downloadProject": {
+    title: "Download OpenSCAD project",
+    section: "Library",
+    keywords: ["openscad", "scad", "zip", "source", "export", "cad", "edit", "standalone"],
+    action: "Download",
+  },
   "library.openInSlicer": {
-    title: "Open in Slicer",
+    title: "Open in slicer",
     section: "Library",
     keywords: ["slice", "prusaslicer", "orcaslicer", "bambu", "cura", "3mf", "print"],
     action: "Open",
@@ -209,6 +223,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Library",
     keywords: ["clipboard", "slicer"],
     action: "Copy",
+  },
+  "library.solidcraft": {
+    title: "Send to SolidCraft",
+    section: "Library",
+    keywords: ["cad", "insert", "mesh", "3mf", "export"],
+    action: "Send",
   },
   "library.parameters": {
     title: "Show the parameters",
@@ -236,6 +256,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Bench",
     keywords: ["root", "handles", "resize"],
     action: "Select",
+    keys: [["B"]],
   },
   "bench.deselect": { title: "Deselect", section: "Bench", keywords: ["clear selection"], keys: [["Esc"]] },
   "bench.move": {
@@ -257,12 +278,14 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Bench",
     keywords: ["rotate", "spin", "90"],
     action: "Turn",
+    keys: [["Shift", "R"]],
   },
   "bench.turnRight": {
     title: "Turn the selected part clockwise",
     section: "Bench",
     keywords: ["rotate", "spin", "90"],
     action: "Turn",
+    keys: [["R"]],
   },
   "bench.crop": {
     title: "Crop to the selected part",
@@ -298,6 +321,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Bench",
     keywords: ["export", "save", "print", "body"],
     action: "Download",
+    keys: [["D"]],
   },
   "bench.download3mf": {
     title: "Download 3MF",
@@ -306,7 +330,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     action: "Download",
   },
   "bench.openInSlicer": {
-    title: "Open in Slicer",
+    title: "Open in slicer",
     section: "Bench",
     keywords: ["slice", "prusaslicer", "orcaslicer", "bambu", "cura", "3mf", "print", "bodies"],
     action: "Open",
@@ -317,10 +341,16 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["openscad", "source", "export"],
     action: "Download",
   },
-  "bench.downloadConfig": {
-    title: "Download config",
+  "bench.downloadProject": {
+    title: "Download OpenSCAD project",
     section: "Bench",
-    keywords: ["bench.json", "save", "export", "share"],
+    keywords: ["openscad", "scad", "zip", "source", "export", "cad", "edit", "standalone"],
+    action: "Download",
+  },
+  "bench.downloadConfig": {
+    title: "Download bench file",
+    section: "Bench",
+    keywords: ["config", "bench.json", "save", "export", "share"],
     action: "Download",
   },
   "bench.print": {
@@ -341,10 +371,16 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["clipboard", "slicer"],
     action: "Copy",
   },
-  "bench.importConfig": {
-    title: "Import config…",
+  "bench.solidcraft": {
+    title: "Send to SolidCraft",
     section: "Bench",
-    keywords: ["load", "open", "bench.json"],
+    keywords: ["cad", "insert", "mesh", "3mf", "export", "bodies"],
+    action: "Send",
+  },
+  "bench.importConfig": {
+    title: "Import bench file…",
+    section: "Bench",
+    keywords: ["config", "load", "open", "bench.json"],
     action: "Choose a file",
   },
   "bench.loadPreset": { title: "Load a saved preset…", section: "Bench", keywords: ["preset", "saved"] },
@@ -357,7 +393,13 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Holes",
     keywords: ["preset", "screw", "insert", "nut", "magnet", "slot"],
   },
-  "holes.selectAll": { title: "Select all holes", section: "Holes", keywords: ["every"], action: "Select" },
+  "holes.selectAll": {
+    title: "Select all holes",
+    section: "Holes",
+    keywords: ["every"],
+    action: "Select",
+    keys: [["A"]],
+  },
   "holes.deselect": { title: "Deselect", section: "Holes", keywords: ["clear selection"], keys: [["Esc"]] },
   "holes.delete": {
     title: "Delete the selected holes",
@@ -366,11 +408,23 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keys: [["Delete"]],
     action: "Delete",
   },
+  "holes.searchTypes": {
+    title: "Search the hole types",
+    section: "Holes",
+    keywords: ["find", "preset", "screw", "filter"],
+    keys: [["/"]],
+  },
+  "holes.invertSlice": {
+    title: "Cut off the other side",
+    section: "Holes",
+    keywords: ["slice", "invert", "flip", "swap", "plane", "keep"],
+  },
   "holes.repeat": {
     title: "Repeat the selected hole…",
     section: "Holes",
     keywords: ["pattern", "array", "row", "grid", "circle", "copies"],
     action: "Open",
+    keys: [["R"]],
   },
   "holes.snap": {
     title: "Snap to the face's points and lines",
@@ -401,7 +455,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     ],
   },
   "holes.flip": {
-    title: "Flip the mesh upside down",
+    title: "Flip the model upside down",
     section: "Holes",
     keywords: ["turn over", "invert"],
     action: "Toggle",
@@ -416,6 +470,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Holes",
     keywords: ["export", "save", "print"],
     action: "Download",
+    keys: [["D"]],
   },
   "holes.download3mf": {
     title: "Download 3MF",
@@ -424,7 +479,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
     action: "Download",
   },
   "holes.openInSlicer": {
-    title: "Open in Slicer",
+    title: "Open in slicer",
     section: "Holes",
     keywords: ["slice", "prusaslicer", "orcaslicer", "bambu", "cura", "3mf", "print"],
     action: "Open",
@@ -433,6 +488,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     title: "Download .scad",
     section: "Holes",
     keywords: ["openscad", "source", "export"],
+    action: "Download",
+  },
+  "holes.downloadProject": {
+    title: "Download OpenSCAD project",
+    section: "Holes",
+    keywords: ["openscad", "scad", "zip", "source", "export", "cad", "edit", "standalone"],
     action: "Download",
   },
   "holes.print": {
@@ -446,6 +507,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Holes",
     keywords: ["clipboard", "slicer"],
     action: "Copy",
+  },
+  "holes.solidcraft": {
+    title: "Send to SolidCraft",
+    section: "Holes",
+    keywords: ["cad", "insert", "mesh", "3mf", "export"],
+    action: "Send",
   },
   "holes.retry": { title: "Retry the preview", section: "Holes", keywords: ["render", "again"] },
   "holes.undo": { title: "Undo", section: "Holes", keywords: ["back"], keys: [["Mod", "Z"]] },
@@ -673,6 +740,11 @@ export const GUIDES = Object.freeze([
   { slug: "holes", name: "Holes", keywords: ["drill", "screw holes", "magnets"] },
   { slug: "joints", name: "joints", keywords: ["flange", "fused", "bolted", "connection"] },
   { slug: "overrides", name: "user overrides", keywords: ["saved defaults", "parameters"] },
+  {
+    slug: "interop",
+    name: "other tools",
+    keywords: ["slicer", "cad", "openscad", "fusion", "freecad", "step", "3mf", "stl", "export", "import"],
+  },
   {
     slug: "systems",
     name: "systems",

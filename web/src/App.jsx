@@ -75,17 +75,28 @@ import { getCommandHud, showCommandHud, subscribeCommandHud } from "./lib/comman
 import { EASYPRINT_URL } from "./lib/share.js";
 import { claudeCodeCommand, mcpJsonConfig } from "./lib/desktopBridge.js";
 import { commandRegistry } from "./lib/commands.js";
+import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { isDrawerLayout, setDrawerTab } from "./lib/drawer.js";
 import { hasCommandModifier, ignoresShortcut, isEditableTarget } from "./lib/isEditableTarget.js";
 import { cancelRenders, getRenderActivity } from "./lib/openscad-client.js";
 import { SETTINGS_EXTENSION, downloadSettings, importSettingsFile } from "./lib/settingsBackup.js";
 import { chordText } from "./lib/shortcuts.js";
 import { isNativeApp, onNativeBack } from "./lib/nativeApp.js";
+import {
+  SHARE_ENTRY,
+  SHARE_PARAM,
+  launchFileKind,
+  takeSharedFile,
+  watchLaunchFiles,
+} from "./lib/launchFiles.js";
 import { promptInstall } from "./lib/webApp.js";
 import { tabBridge } from "./lib/webmcp.js";
 import {
   GRID_SNAP_OPTIONS,
   getBenchFollowsLibrary,
+  getOpenAppDirectly,
+  hasFrontPage,
+  setOpenAppDirectly,
   getGridSnap,
   getHiddenLibrary,
   getSidebarCollapsed,
@@ -484,6 +495,68 @@ export default function App() {
     setMode("bench");
   }
 
+  // A file from outside the app (lib/launchFiles.js): opened with the
+  // installed app from the file manager, or shared to it. It goes where a
+  // file dropped on the window goes, the mounted tab's drop target: a
+  // model to Holes when that is the open tab and to the Bench otherwise, a
+  // bench file to the Bench. Held here until the workspace is restored and
+  // that tab has mounted.
+  const [launchFile, setLaunchFile] = useState(/** @type {File | null} */ (null));
+  useEffect(() => {
+    let stale = false;
+    watchLaunchFiles(
+      (file) => !stale && setLaunchFile(file),
+      window,
+      (message) => !stale && showCommandHud(message),
+    );
+    takeSharedFile({
+      search: window.location.search,
+      caches: globalThis.caches,
+      entryUrl: new URL(SHARE_ENTRY, window.location.href).href,
+    }).then((file) => {
+      if (stale) return;
+      // The query has done its work: a reload must not look again, and a
+      // copied link must not carry it.
+      const url = new URL(window.location.href);
+      if (url.searchParams.has(SHARE_PARAM)) {
+        url.searchParams.delete(SHARE_PARAM);
+        window.history.replaceState(window.history.state, "", url);
+      }
+      if (file) setLaunchFile(file);
+    });
+    return () => {
+      stale = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!launchFile || !restored) return undefined;
+    const kind = launchFileKind(launchFile.name);
+    if (!kind) {
+      setLaunchFile(null);
+      showCommandHud(`Can't open "${launchFile.name}": not an STL, STEP, 3MF or bench file`);
+      return undefined;
+    }
+    const wanted = kind === "model" && mode === "holes" ? "holes" : "bench";
+    if (mode !== wanted) {
+      setMode(wanted);
+      return undefined;
+    }
+    // The tab sets its drop target in an effect of its own, which has run
+    // by now unless the tab is still loading: look again until it has.
+    const deliver = () => {
+      const target = commandRegistry.dropTarget();
+      if (!target) return false;
+      setLaunchFile(null);
+      // Never two dialogs at once: the import flow opens next.
+      setPalette(null);
+      target.onFile(launchFile);
+      return true;
+    };
+    if (deliver()) return undefined;
+    const timer = window.setInterval(() => deliver() && window.clearInterval(timer), 100);
+    return () => window.clearInterval(timer);
+  }, [launchFile, restored, mode]);
+
   function toggleSidebar() {
     setSidebarCollapsedState((collapsed) => {
       const next = !collapsed;
@@ -542,8 +615,9 @@ export default function App() {
   }
 
   // Global shortcuts: 1/2/3 switch mode, s opens Settings, [ toggles the
-  // sidebar, / jumps to the Library's part search, ? opens the shortcuts
-  // sheet, Escape closes Settings or the sheet. Bench's own modals
+  // sidebar, / jumps to the Library's part search (in Holes, to the hole
+  // types' search), ? opens the shortcuts sheet, Escape closes Settings or
+  // the sheet. Bench's own modals
   // (attach-a-part, STL import) and the Holes tab's import close on Escape
   // too, but that's handled locally in Bench.jsx / Holes.jsx — they own
   // that state, App doesn't need to reach into it.
@@ -592,7 +666,10 @@ export default function App() {
           toggleSidebar();
           break;
         case "/":
-          jumpToLibrarySearch();
+          // In Holes with a model open, the search is the hole types'
+          // (Holes.jsx takes the event); anywhere else, the Library's.
+          if (mode !== "holes" || window.dispatchEvent(new Event(HOLES_SEARCH_EVENT, { cancelable: true })))
+            jumpToLibrarySearch();
           break;
         case "?":
           setShortcutsOpen(true);
@@ -779,7 +856,7 @@ export default function App() {
   function installApp() {
     if (webApp.install === "prompt") {
       promptInstall().then((installed) => {
-        if (installed) showCommandHud("Installed: open it from your home screen");
+        if (installed) showCommandHud("Installed. Open it from its own icon.");
       });
     } else if (webApp.install) setInstallSheet(webApp.install);
   }
@@ -792,6 +869,7 @@ export default function App() {
     const detail = () => getGlobalOverrides().CIRCLE_DETAIL ?? detailDefault;
     const gridLabel = (mm) => (mm === 0 ? "Off" : `${mm} mm`);
     const benchFollows = getBenchFollowsLibrary();
+    const openDirectly = getOpenAppDirectly();
     return [
       builtin("app.library", { when: mode !== "library", run: () => setMode("library") }),
       builtin("app.bench", { when: mode !== "bench", run: switchToBench }),
@@ -848,6 +926,12 @@ export default function App() {
         subtitle: benchFollows ? "On" : "Off",
         run: () => setBenchFollowsLibrary(!benchFollows),
       }),
+      builtin("app.openAppDirectly", {
+        when: hasFrontPage(),
+        checked: openDirectly,
+        subtitle: openDirectly ? "On" : "Off",
+        run: () => setOpenAppDirectly(!openDirectly),
+      }),
       builtin("app.exportSettings", { run: (save) => report(downloadSettings(save)) }),
       builtin("app.importSettings", {
         actions: [
@@ -865,7 +949,9 @@ export default function App() {
       builtin("app.shortcuts", { run: () => setShortcutsOpen(true) }),
       // Links: Enter opens them, Mod+Enter copies them.
       builtin("app.guides", { actions: linkActions(GUIDES_URL) }),
-      builtin("app.website", { actions: linkActions(SITE_URL) }),
+      // With Open the app directly on, the front page would send this
+      // visit back to the app: ?home asks for the page itself.
+      builtin("app.website", { actions: linkActions(openDirectly ? `${SITE_URL}?home` : SITE_URL) }),
       builtin("app.github", { actions: linkActions(REPO_URL) }),
       builtin("app.issue", { actions: linkActions(ISSUES_URL) }),
       builtin("app.layerling", { subtitle: "layerling.com", actions: linkActions(LAYERLING_URL) }),
@@ -899,7 +985,7 @@ export default function App() {
   // The same, for the browser's AI agent where it has WebMCP
   // (lib/webmcp.js): the palette's commands, and what the palette has no
   // rows for — parts with parameters, the state of each tab, a bench
-  // config loaded whole (an undo step, as Import config… is).
+  // config loaded whole (an undo step, as Import bench file… is).
   useWebMcp({
     registry: commandRegistry,
     parts,
@@ -964,7 +1050,7 @@ export default function App() {
             type="button"
             className="mode-tab palette-tab"
             onClick={openPalette}
-            aria-label="Command palette"
+            aria-label="Search commands and parts"
             aria-haspopup="dialog"
             title={`Command palette (${PALETTE_KEYS})`}
           >
@@ -990,7 +1076,7 @@ export default function App() {
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             aria-haspopup="dialog"
-            title="Settings (s)"
+            title="Settings (S)"
           >
             <SettingsIcon />
             <span className="settings-label"> Settings</span>

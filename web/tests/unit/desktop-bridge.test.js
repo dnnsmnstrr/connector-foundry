@@ -5,8 +5,10 @@ import {
   claudeCodeCommand,
   desktopBridge,
   hasDesktopSlicer,
+  hasDesktopSolidCraft,
   mcpJsonConfig,
   openInDesktopSlicer,
+  sendToDesktopSolidCraft,
 } from "../../src/lib/desktopBridge.js";
 
 const status = {
@@ -71,4 +73,34 @@ test("openInDesktopSlicer hands bytes and filename to the preload's slicer bridg
   assert.equal(calls.length, 1);
   assert.equal(calls[0].filename, "part.3mf");
   await assert.rejects(() => openInDesktopSlicer(new Uint8Array([1]), "fail.3mf"), /No slicer installed/);
+});
+
+test("sendToDesktopSolidCraft hands bytes and filename to the preload's bridge, where there is one", async (t) => {
+  assert.equal(hasDesktopSolidCraft(), false);
+  await assert.rejects(() => sendToDesktopSolidCraft(new Uint8Array([1]), "part.3mf"), /only available/);
+
+  const calls = [];
+  globalThis.foundryDesktop = {
+    // An interface update on a shell from before the hand-off has no `solidcraft`.
+    slicer: { open: async () => ({ ok: true }) },
+  };
+  t.after(() => {
+    delete globalThis.foundryDesktop;
+  });
+  assert.equal(hasDesktopSolidCraft(), false);
+
+  globalThis.foundryDesktop.solidcraft = {
+    send: async (bytes, filename) => {
+      calls.push({ bytes, filename });
+      return filename === "fail.3mf"
+        ? { ok: false, error: "Couldn't reach SolidCraft." }
+        : { ok: true, path: `/tmp/${filename}`, component: "part" };
+    },
+  };
+  assert.equal(hasDesktopSolidCraft(), true);
+  const result = await sendToDesktopSolidCraft(new Uint8Array([1, 2, 3]), "part.3mf");
+  assert.deepEqual(result, { ok: true, path: "/tmp/part.3mf", component: "part" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].filename, "part.3mf");
+  await assert.rejects(() => sendToDesktopSolidCraft(new Uint8Array([1]), "fail.3mf"), /reach SolidCraft/);
 });

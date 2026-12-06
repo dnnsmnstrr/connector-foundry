@@ -45,6 +45,7 @@ Deeper reading, by topic:
 | Web app internals, module-by-module table, the WASM limits, the website | `web/README.md` |
 | The systems: designers, links, communities, shared units | `docs/SYSTEMS.md` (keep it in step when adding a system) |
 | Joints, Bench, Holes, overrides, accuracy checks | `docs/JOINTS.md`, `docs/BENCH.md`, `docs/HOLES.md`, `docs/OVERRIDES.md`, `docs/ACCURACY.md` |
+| Slicers, CAD programs, file formats in and out, opening files with the app | `docs/INTEROP.md` (a new export or import format gets its row there) |
 | Desktop packaging | `docs/MACOS.md`, `docs/WINDOWS.md` |
 | iOS and Android apps (Capacitor) | `docs/MOBILE.md` |
 | Deferred work | `docs/IMPROVEMENTS.md` |
@@ -184,6 +185,14 @@ Record an undo step from the event handler that makes the change, never inside a
 updater: StrictMode runs updaters twice in development, and the step would be recorded twice.
 Dispose what three.js allocates. `web/eslint.config.js` switches off
 four React-Compiler rules on purpose and says why; don't "fix" those patterns.
+
+**The stylesheet's values are tokens.** `web/src/styles.css` starts with its design tokens:
+surfaces, lines, text, the accent and status colours, six radii, eight type sizes, four shadows. A
+rule takes its colour, `border-radius`, `font-size` and `box-shadow` from them (`var(--surface-2)`,
+`var(--radius)`, `var(--fs-sm)`), never a literal: two greys a shade apart is how the file got 80
+colours. A look that exists already (a keycap, a pill over the 3D view, an error box, a section
+label) is a selector added to that rule's list, not a copy of its declarations. The landing page
+and the guides have their own tokens in `web/src/site/site.css`.
 
 **`vendor/` is upstream.** Don't edit it; wrap or re-express in `lib/` (see `lib/opengrid.scad`
 and `lib/ogthread.scad` for how and why). Mind each upstream's licence: README "Licensing".

@@ -13,7 +13,7 @@
 // attached to a slot in one call (the palette's attach ends in a picker
 // for a person), the state of each tab with how its preview render went,
 // and a bench config loaded as a whole (benchConfig.js's format, so the
-// agent edits the same document "Download config" saves).
+// agent edits the same document "Download bench file" saves).
 //
 // What only the mounted tab knows — its render's status, the Bench's open
 // slots and attach — it hands over through tabBridge while mounted

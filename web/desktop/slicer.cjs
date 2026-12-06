@@ -36,7 +36,7 @@ const MAC_SLICERS = Object.freeze([
   { name: "OrcaSlicer", rel: "OrcaSlicer.app" },
   { name: "Bambu Studio", rel: "BambuStudio.app" },
   { name: "PrusaSlicer", rel: "PrusaSlicer.app" },
-  { name: "PrusaSlicer", rel: path.join("Original Prusa Drivers", "PrusaSlicer.app") },
+  { name: "PrusaSlicer", rel: path.posix.join("Original Prusa Drivers", "PrusaSlicer.app") },
   { name: "SuperSlicer", rel: "SuperSlicer.app" },
   { name: "UltiMaker Cura", rel: "UltiMaker-Cura.app" },
   { name: "UltiMaker Cura", rel: "UltiMaker Cura.app" },
@@ -125,10 +125,16 @@ function findInstalledSlicer({
   existsSync = fs.existsSync,
 } = {}) {
   if (platform === "darwin") {
-    const roots = ["/Applications", homedir ? path.join(homedir, "Applications") : null].filter(Boolean);
+    // The paths of the platform asked about, not of the one this runs on
+    // (the Windows branch does the same): the unit tests ask about every
+    // platform from each, and on Windows path.join() wrote these with
+    // backslashes.
+    const roots = ["/Applications", homedir ? path.posix.join(homedir, "Applications") : null].filter(
+      Boolean,
+    );
     for (const { name, rel } of MAC_SLICERS) {
       for (const root of roots) {
-        const candidate = path.join(root, rel);
+        const candidate = path.posix.join(root, rel);
         if (existsSync(candidate)) return { name, target: candidate, kind: "mac-app" };
       }
     }

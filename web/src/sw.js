@@ -38,6 +38,10 @@
 // - Thumbnails, icons, the manifest and gate.js are unhashed and rarely
 //   change: STALE-WHILE-REVALIDATE serves the cache and refreshes it
 //   behind the response.
+// - A POST to <base>app/share is a file another app shared to the
+//   installed app (the manifest's share_target, Android): the worker keeps
+//   it in a cache of its own and sends the browser to the app's page,
+//   which takes it from there (lib/launchFiles.js) and imports it.
 // - Everything else (another page's navigation, an unversioned bundle
 //   request from an old build, api.github.com, any other origin, anything
 //   but a GET) passes through untouched, as does a request that asked for
@@ -181,7 +185,43 @@ async function staleWhileRevalidate(event) {
   return cached;
 }
 
+// A shared file (lib/launchFiles.js names the cache, the entry and the
+// query; a classic worker cannot import them). One file at a time: a new
+// share replaces one the page never took. Whatever goes wrong, the app
+// still opens, without a file.
+const SHARE_CACHE = "foundry-shared-file";
+
+function isShare(request) {
+  return request.method === "POST" && request.url.split("?")[0] === `${base()}app/share`;
+}
+
+async function receiveShare(request) {
+  const app = `${base()}app/`;
+  try {
+    const form = await request.formData();
+    const file = form.getAll("model").find((value) => value instanceof File && value.size > 0);
+    if (!file) return Response.redirect(app, 303);
+    const cache = await caches.open(SHARE_CACHE);
+    await cache.put(
+      `${app}shared-file`,
+      new Response(file, {
+        headers: {
+          "content-type": file.type || "application/octet-stream",
+          "x-file-name": encodeURIComponent(file.name),
+        },
+      }),
+    );
+    return Response.redirect(`${app}?shared=1`, 303);
+  } catch {
+    return Response.redirect(app, 303);
+  }
+}
+
 self.addEventListener("fetch", (event) => {
+  if (isShare(event.request)) {
+    event.respondWith(receiveShare(event.request));
+    return;
+  }
   const kind = route(event.request);
   if (kind === "network") event.respondWith(networkFirst(event));
   else if (kind === "immutable") event.respondWith(cacheFirst(event));

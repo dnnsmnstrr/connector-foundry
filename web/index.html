@@ -17,6 +17,21 @@
       // Forward them before anything paints. The landing page's own
       // anchors (#parts, #download) have no "=".
       if (location.hash.indexOf("=") !== -1) location.replace("app/" + location.search + location.hash);
+      // "Open the app directly" in the app's Settings (src/lib/uiPrefs.js):
+      // a visit from outside goes on to the app. Not one that asks for this
+      // page: a link to one of its sections, ?home, or a click from the app
+      // or a guide (a referrer on this site). Storage may be off: stay here.
+      else
+        try {
+          var here = location.origin + location.pathname;
+          if (
+            localStorage.getItem("connector-foundry.openAppDirectly") === "1" &&
+            !location.hash &&
+            !/[?&]home\b/.test(location.search) &&
+            document.referrer.indexOf(here) !== 0
+          )
+            location.replace("app/");
+        } catch (e) {}
     </script>
     <script type="module" src="/src/site/landing.js"></script>
   </head>

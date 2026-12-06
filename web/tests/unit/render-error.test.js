@@ -23,8 +23,8 @@ test("every known stack-limit symptom becomes the explanation", () => {
   for (const message of SYMPTOMS) {
     assert.ok(WASM_STACK_SYMPTOMS.test(message), message);
     const friendly = friendlyRenderError(message);
-    assert.match(friendly, /nests too deep/, message);
-    assert.match(friendly, /native OpenSCAD/, message);
+    assert.match(friendly, /too deeply nested/, message);
+    assert.match(friendly, /OpenSCAD desktop app/, message);
   }
 });
 
@@ -44,7 +44,7 @@ test("an allocation failure says it was memory, in every engine's words", () => 
     assert.match(friendlyRenderError(message), /ran out of memory/, message);
   }
   // The stack symptoms keep their own explanation, "memory" in the text or not.
-  assert.match(friendlyRenderError("memory access out of bounds"), /nests too deep/);
+  assert.match(friendlyRenderError("memory access out of bounds"), /too deeply nested/);
 });
 
 // openscad-client.js renders these again on the main thread; the WASM

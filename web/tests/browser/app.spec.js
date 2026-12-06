@@ -92,8 +92,8 @@ async function importConfig(page, config) {
   const chooser = page.waitForEvent("filechooser");
   // The start picker's row over an empty bench, the sidebar's button on one.
   await page
-    .getByRole("option", { name: "Import config…", exact: true })
-    .or(page.getByRole("button", { name: "Import config…", exact: true }))
+    .getByRole("option", { name: "Import bench file…", exact: true })
+    .or(page.getByRole("button", { name: "Import bench file…", exact: true }))
     .click();
   await (
     await chooser
@@ -190,7 +190,7 @@ test("the sidebar's edge resizes it, within limits, and the width sticks", async
   await catalogue(page);
   await mockWorker(page, true);
   await page.goto("/app/");
-  const handle = page.getByRole("separator", { name: "Resize sidebar" });
+  const handle = page.getByRole("separator", { name: "Resize the sidebar" });
   const sidebarWidth = () =>
     page.locator("aside.sidebar").evaluate((el) => Math.round(el.getBoundingClientRect().width));
   // A loaded page first: under a busy parallel run the app can take
@@ -257,7 +257,7 @@ test("selection changes and failed renders cannot download a previous part", asy
   await finish(page, 1, "Deliberate render failure");
   await expect(page.getByRole("alert")).toHaveText("Deliberate render failure");
   await expect(download).toBeDisabled();
-  await page.getByRole("button", { name: "Retry preview", exact: true }).click();
+  await page.getByRole("button", { name: "Retry the preview", exact: true }).click();
   await expect.poll(() => jobCount(page)).toBe(3);
   await finish(page, 2);
   await expect(download).toBeEnabled();
@@ -404,11 +404,11 @@ test("worker failure and user cancellation allow another render", async ({ page 
   await expect.poll(() => jobCount(page)).toBe(1);
   await page.evaluate(() => window.__renders.jobs[0].worker.onerror({ message: "test crash" }));
   await expect(page.getByRole("alert")).toContainText("worker failed: test crash");
-  await page.getByRole("button", { name: "Retry preview", exact: true }).click();
+  await page.getByRole("button", { name: "Retry the preview", exact: true }).click();
   await expect.poll(() => jobCount(page)).toBe(2);
   await page.getByRole("button", { name: "Cancel renders", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cancel renders", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Retry preview", exact: true }).click();
+  await page.getByRole("button", { name: "Retry the preview", exact: true }).click();
   await expect.poll(() => jobCount(page)).toBe(3);
   await finish(page, 2);
   await expect(page.getByRole("button", { name: "Download STL", exact: true })).toBeEnabled();
@@ -534,7 +534,7 @@ test("Bench state survives mode switches and URL reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("kept");
   const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download config", exact: true }).click();
+  await page.getByRole("button", { name: "Download bench file", exact: true }).click();
   const download = await saved;
   expect(download.suggestedFilename()).toBe("kept.bench.json");
   const doc = JSON.parse((await downloadBytes(download)).toString());
@@ -558,16 +558,16 @@ test("embedded imported meshes survive config export and reload", async ({ page 
   await importConfig(page, doc);
   await expect(page).toHaveURL(/bench=/);
   const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download config", exact: true }).click();
+  await page.getByRole("button", { name: "Download bench file", exact: true }).click();
   const exported = JSON.parse((await downloadBytes(await saved)).toString());
   expect(exported.imports).toHaveLength(1);
   expect(exported.imports[0].anchors).toEqual(doc.imports[0].anchors);
   await page.reload();
-  await expect(page.getByRole("button", { name: "Download config", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download bench file", exact: true })).toBeVisible();
   await acceptReplace(page);
   await importConfig(page, exported);
   const again = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download config", exact: true }).click();
+  await page.getByRole("button", { name: "Download bench file", exact: true }).click();
   const restored = JSON.parse((await downloadBytes(await again)).toString());
   expect(restored.imports[0].stl).toBe(exported.imports[0].stl);
 });
@@ -753,7 +753,7 @@ test("a STEP file is tessellated in the browser and offered for slot placement",
     // An unnamed bench asks for a name before its first export.
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("cube");
     const exported = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download config", exact: true }).click();
+    await page.getByRole("button", { name: "Download bench file", exact: true }).click();
     const config = JSON.parse((await downloadBytes(await exported)).toString());
     expect(config.imports).toHaveLength(1);
     expect(config.imports[0].name).toBe("rounded-cube.step");
@@ -954,4 +954,49 @@ test("? opens the shortcuts sheet and puts it away again; in a field it is a cha
   await expect(sheet).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(settings).toHaveCount(0);
+});
+
+// components/InfoTip.jsx: a "?" tip opens under its field, but the last
+// field a scrolling dialog shows has no room there, and the tip was cut
+// off at the dialog's edge.
+test("a ? tip opens above its field when it would not fit below, inside the dialog", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  // A window short enough that Settings has to scroll.
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const button = dialog.getByRole("button", { name: "About the grid" });
+  const tip = dialog.locator(".info-tip", { has: page.getByRole("button", { name: "About the grid" }) });
+  const text = tip.locator(".info-tip-text");
+  // Where the tip and the "?" sit in the box that scrolls, and so clips
+  // the tip: the nearest ancestor with a scrolling overflow.
+  const measure = (locator, scrollTo) =>
+    locator.evaluate((element, edge) => {
+      let frame = element.parentElement;
+      while (frame && !/auto|scroll/.test(getComputedStyle(frame).overflowY)) frame = frame.parentElement;
+      const bounds = frame.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      // Scrolled so the element is the last thing in view, or the first.
+      if (edge === "bottom") frame.scrollTop += box.bottom - bounds.bottom + 12;
+      if (edge === "top") frame.scrollTop += box.top - bounds.top - 40;
+      return box.top >= bounds.top && box.bottom <= bounds.bottom;
+    }, scrollTo);
+  const fits = () => measure(text);
+  const toEdge = (edge) => measure(button, edge);
+
+  await toEdge("bottom");
+  await button.hover();
+  await expect(text).toBeVisible();
+  await expect(tip).toHaveClass(/opens-up/);
+  expect(await fits()).toBe(true);
+
+  // With room below, it opens below as before.
+  await page.mouse.move(0, 0);
+  await toEdge("top");
+  await button.hover();
+  await expect(text).toBeVisible();
+  await expect(tip).not.toHaveClass(/opens-up/);
+  expect(await fits()).toBe(true);
 });

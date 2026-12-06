@@ -25,6 +25,7 @@ export default function ScrewIcon({ spec, screw, title, className }) {
   if (spec.kind === "thread") return <ThreadIcon spec={spec} title={title} className={className} />;
   if (spec.kind === "cylinder" || spec.kind === "rectangle" || spec.kind === "octagon")
     return <ShapeIcon spec={spec} title={title} className={className} />;
+  if (spec.kind === "slice") return <SliceIcon spec={spec} title={title} className={className} />;
   if (spec.kind === "extrusion") return <ExtrusionIcon spec={spec} title={title} className={className} />;
   if (spec.kind === "pinhole") return <PinholeIcon spec={spec} title={title} className={className} />;
   if (spec.kind === "klippt") return <KlipptIcon title={title} className={className} />;
@@ -502,6 +503,39 @@ function ShapeIcon({ spec, title, className }) {
             transform={plan.spin ? `rotate(${-plan.spin} ${CX} ${cy})` : undefined}
           />
         )}
+      </g>
+    </svg>
+  );
+}
+
+// A slice from above: the material with the side that goes cut away — the
+// top third at spin 0, turned as the cut is.
+/** @param {{ spec: Record<string, any>, title?: string, className?: string }} props */
+function SliceIcon({ spec, title, className }) {
+  const cy = SIZE / 2;
+  return (
+    <svg
+      className={className ? `screw-icon ${className}` : "screw-icon"}
+      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      width={SIZE}
+      height={SIZE}
+      role={title ? "img" : undefined}
+      aria-hidden={title ? undefined : "true"}
+      focusable="false"
+    >
+      {title && <title>{title}</title>}
+      <g className="screw-icon-material">
+        <rect x="4" y="4" width={SIZE - 8} height={SIZE - 8} rx="1.5" />
+      </g>
+      {/* Wider than the material, so a cut turned 45° still reaches its corners. */}
+      <g className="screw-icon-cut" clipPath="inset(4px)">
+        <rect
+          x={-SIZE}
+          y={-SIZE}
+          width={3 * SIZE}
+          height={SIZE + 18}
+          transform={spec.spin ? `rotate(${-spec.spin} ${CX} ${cy})` : undefined}
+        />
       </g>
     </svg>
   );

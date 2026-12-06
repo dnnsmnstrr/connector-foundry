@@ -2,7 +2,8 @@
 // page registers its tools for coding agents (lib/webmcp.js), the
 // Settings switch for the MCP server that serves them (desktop/mcp.cjs),
 // the updater (desktop/updates.cjs, read through lib/desktopUpdates.js),
-// and the direct slicer hand-off (desktop/slicer.cjs).
+// the direct slicer hand-off (desktop/slicer.cjs) and the hand-off to a
+// running SolidCraft (desktop/solidcraft.cjs).
 // Absent in a browser.
 
 /**
@@ -64,11 +65,23 @@
  * @property {(bytes: ArrayBuffer | Uint8Array, filename: string) => Promise<DesktopSlicerResult>} open
  */
 /**
+ * @typedef {object} DesktopSolidCraftResult
+ * @property {boolean} ok
+ * @property {string} [path] the temporary file SolidCraft read
+ * @property {string} [component] the name of the component SolidCraft made of it
+ * @property {string} [error]
+ */
+/**
+ * @typedef {object} DesktopSolidCraft
+ * @property {(bytes: ArrayBuffer | Uint8Array, filename: string) => Promise<DesktopSolidCraftResult>} send
+ */
+/**
  * @typedef {object} DesktopBridge
  * @property {{ registerTool: (tool: object) => { unregister: () => void } }} modelContext
  * @property {DesktopMcp} mcp
  * @property {DesktopUpdates} updates
  * @property {DesktopSlicer} [slicer]
+ * @property {DesktopSolidCraft} [solidcraft] absent in an app from before it could (an interface update on an older shell)
  */
 
 /**
@@ -103,6 +116,33 @@ export async function openInDesktopSlicer(bytes, filename) {
   const result = await open(bytes, filename);
   if (!result?.ok) {
     throw new Error(result?.error || "Couldn't open the model in a slicer.");
+  }
+  return result;
+}
+
+/**
+ * Whether the desktop app can hand a model to a running SolidCraft.
+ * @returns {boolean}
+ */
+export function hasDesktopSolidCraft() {
+  return typeof desktopBridge()?.solidcraft?.send === "function";
+}
+
+/**
+ * Writes `bytes` to a temporary file named `filename` (.3mf or .stl) and
+ * has the running SolidCraft insert it into its active design.
+ * @param {ArrayBuffer | Uint8Array} bytes
+ * @param {string} filename
+ * @returns {Promise<DesktopSolidCraftResult>}
+ */
+export async function sendToDesktopSolidCraft(bytes, filename) {
+  const send = desktopBridge()?.solidcraft?.send;
+  if (typeof send !== "function") {
+    throw new Error("Sending to SolidCraft is only available in the desktop app.");
+  }
+  const result = await send(bytes, filename);
+  if (!result?.ok) {
+    throw new Error(result?.error || "Couldn't send the model to SolidCraft.");
   }
   return result;
 }

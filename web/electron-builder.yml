@@ -26,6 +26,23 @@ mac:
   # when producing a signed release.
   identity: "-"
   category: public.app-category.graphics-design
+  # "Open With" in Finder, and a file dropped on the Dock icon
+  # (desktop/launch-files.cjs). Alternate: the app is offered for these
+  # types and never becomes their default, which stays the user's slicer.
+  # Not for Windows: NSIS would make the app the default for .stl.
+  fileAssociations:
+    - ext: stl
+      name: STL model
+      role: Viewer
+      rank: Alternate
+    - ext: 3mf
+      name: 3MF model
+      role: Viewer
+      rank: Alternate
+    - ext: [step, stp]
+      name: STEP model
+      role: Viewer
+      rank: Alternate
   target:
     - target: dmg
     - target: zip

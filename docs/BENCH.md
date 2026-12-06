@@ -1,6 +1,6 @@
 # Bench
 
-The web app's Bench tab: attaching parts with joints, importing meshes, exporting, configs and presets. Back to the [README](../README.md).
+The web app's Bench tab: attaching parts with joints, importing meshes, exporting, bench files and presets. Back to the [README](../README.md).
 
 The web app's Bench tab is a visual editor. Pick a base part, click a slot marker, attach a part
 with a joint, repeat. Both pickers float over the workspace — "Start a bench" over an empty tab,
@@ -31,7 +31,8 @@ attached part has:
   a free anchor on a different one — taking its joint, rotation, and anything stacked on it along.
   The arrow keys step it straight to the next open slot in that direction on the base part, no
   arming needed. The trash button, `Delete`, or `Backspace` removes it (and anything attached to
-  it); `Esc` cancels a move or drops the selection.
+  it); `Esc` cancels a move or drops the selection. `R` turns the selected part a quarter turn
+  clockwise on its slot, and `Shift+R` counter-clockwise.
 - **Crop** — trim everything else to this part's vertical outline. A plate a few millimetres wider
   than the base it sits on, a bracket whose corner pokes past the rail: turn on Crop for the base
   (the "Crop attached parts to this outline" box under the base part in the sidebar, or the Crop button
@@ -65,7 +66,7 @@ attached part has:
   hangs on a wall (the catalogue's `attached_up`); the Rotation field turns it from there.
 
 **Resizing the base part.** Click the base part in the scene, away from the parts on it (its
-parameters open in the sidebar), or **Select base** beside its name in the sidebar: its name,
+parameters open in the sidebar), or **Select base part** beside its name (or `B`) in the sidebar: its name,
 **Crop** and Deselect appear in the viewer's toolbar. Delete, Backspace, `M` and the arrow keys
 leave a selected base alone — removing it would remove everything. A base part whose size the
 catalogue knows (the Gridfinity parts, openGrid and Skådis boards, HSW walls, MOLLE panels,
@@ -138,9 +139,11 @@ millimetres whatever unit the file declares); a 3MF is unpacked and scaled by it
 one that holds several bodies asks which to use. Meshes are validated and repaired on
 the way in (welded, winding fixed) and refused with an explanation if they have real holes. Imports
 live in this browser's storage only; nothing is fetched or committed. (One too large for that
-storage isn't kept between launches; export a config to keep it.)
+storage isn't kept between launches; download a bench file to keep it.)
 
-Export walks the whole tree: one STL per body, or the generated `.scad`. **Print with EasyPrint…**
+Export walks the whole tree: one STL per body (`D` downloads it; a bench of several bodies gets one
+3MF with all of them), the generated `.scad`, or **Download OpenSCAD project**, a zip that opens in
+OpenSCAD without this repository ([Other tools](INTEROP.md#openscad)). **Print with EasyPrint…**
 renders every body and offers each as an STL, or all of them in one 3MF, to share or save and print
 from a phone with Prusa's EasyPrint ([Getting started](GETTING_STARTED.md#print-from-a-phone-with-easyprint));
 on a phone it is the **Print…** button over the 3D view. Every exported file is
@@ -149,12 +152,12 @@ folder full of them says what each one is. The **Name** field at the top of the 
 a bench exported without one is asked first, with a name built from its parts proposed
 (`gridfinity-base_gopro-female`).
 
-**Configs and presets** keep a bench setup itself: "Download config" writes a `.bench.json` (parts,
+**Bench files and presets** keep a bench setup itself: "Download bench file" writes a `.bench.json` (parts,
 parameters, joints, offsets, rotations, and any imported meshes embedded, so the file stands alone),
-"Import config…" loads one back, and "Presets" saves the same document under a name in your browser
+"Import bench file…" loads one back, and "Presets" saves the same document under a name in your browser
 to reopen later — from the sidebar of a running bench, the start picker, or the command palette's
 "Load a saved preset…". The bench also
 stays put when you switch to the Library and back, and lives in the page URL, so a reload (or the
 link, pasted elsewhere) brings it back. The app also keeps it — imported meshes included — in this
-browser, so closing and reopening the app (the desktop app included) comes back to it; a config
+browser, so closing and reopening the app (the desktop app included) comes back to it; a bench
 file still moves it to another device.

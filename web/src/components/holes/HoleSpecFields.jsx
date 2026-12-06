@@ -84,23 +84,25 @@ export default function HoleSpecFields({ spec, mixed = NOTHING_MIXED, onChange, 
   // The same field and quarter-turn buttons as a Bench part's rotation
   // (components/RotationInput.jsx).
   const spinTitle =
-    spec.kind === "magsafe"
-      ? "Which way the cable channel runs out of the pocket — towards the edge the cable should leave by. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
-      : spec.kind === "deckmate"
-        ? "Which way the Outie slides to seat once it is pushed in. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
-        : spec.kind === "klippt"
-          ? "Which way the base slides in to seat. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
-          : spec.kind === "extrusion"
-            ? "Which way the socket's square is turned: at 0 its sides run up and across — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 45°."
-            : spec.kind === "rectangle"
-              ? "Which way the rectangle is turned: at 0 its height runs up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 45°."
-              : spec.kind === "thread" && threadOf(spec) !== THREAD
-                ? "Where the thread starts, so which way a bolt's head ends up turned once it is screwed in. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
-                : spec.kind === "thread"
-                  ? "Which way the head of a screw points once it is screwed in — up, for an openConnect head, the way a slotted item slides on. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
-                  : spec.kind === "octagon"
-                    ? "Which way the socket's octagon is turned: at 0 its flats face up and across — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 22.5°, corners where the flats were."
-                    : "Which way the head travels to seat — up on the wall. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°.";
+    spec.kind === "slice"
+      ? "Which side of the cut goes: the arrow points into it. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 45°."
+      : spec.kind === "magsafe"
+        ? "Which way the cable channel runs out of the pocket — towards the edge the cable should leave by. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
+        : spec.kind === "deckmate"
+          ? "Which way the Outie slides to seat once it is pushed in. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
+          : spec.kind === "klippt"
+            ? "Which way the base slides in to seat. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
+            : spec.kind === "extrusion"
+              ? "Which way the socket's square is turned: at 0 its sides run up and across — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 45°."
+              : spec.kind === "rectangle"
+                ? "Which way the rectangle is turned: at 0 its height runs up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 45°."
+                : spec.kind === "thread" && threadOf(spec) !== THREAD
+                  ? "Where the thread starts, so which way a bolt's head ends up turned once it is screwed in. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
+                  : spec.kind === "thread"
+                    ? "Which way the head of a screw points once it is screwed in — up, for an openConnect head, the way a slotted item slides on. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°."
+                    : spec.kind === "octagon"
+                      ? "Which way the socket's octagon is turned: at 0 its flats face up and across — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 22.5°, corners where the flats were."
+                      : "Which way the head travels to seat — up on the wall. 0 is up — straight up on a vertical face, the part's Y on a face lying flat — turned counter-clockwise as seen from outside the face; the arrows step by 90°.";
   const spinField = (
     <label className="field holes-direction-field" htmlFor={`${id}-spin`} title={spinTitle}>
       <span className="field-label">
@@ -118,7 +120,7 @@ export default function HoleSpecFields({ spec, mixed = NOTHING_MIXED, onChange, 
         // An octagon turned 45° is the same octagon: the one turn that shows
         // is the half of it, corners where the flats were.
         step={
-          spec.kind === "octagon" ? 22.5 : spec.kind === "rectangle" || spec.kind === "extrusion" ? 45 : 90
+          spec.kind === "octagon" ? 22.5 : ["rectangle", "extrusion", "slice"].includes(spec.kind) ? 45 : 90
         }
       />
     </label>
@@ -170,7 +172,7 @@ export default function HoleSpecFields({ spec, mixed = NOTHING_MIXED, onChange, 
       ? `How deep the thread runs. A full-size screw's thread is ${THREAD.fullLength} mm long, a lite one's ${THREAD.liteLength} mm; a little more lets it seat on its head.`
       : `How deep the thread runs. A tile's is ${thread.fullLength} mm; a bolt's thread is longer, so through is usual.`;
     const clearanceHint = openGrid
-      ? `Added to the thread's ${THREAD.diameter} mm diameter. ${THREAD.clearance} mm is upstream's; more if the screw is hard to turn.`
+      ? `Added to the thread's ${THREAD.diameter} mm diameter. ${THREAD.clearance} mm is the original design's value; use more if the screw is hard to turn.`
       : `Added to the thread's ${thread.diameter} mm diameter. 0 cuts it as a tile does; more if the bolt is hard to turn.`;
     return (
       <div className="holes-spec">
@@ -438,6 +440,20 @@ export default function HoleSpecFields({ spec, mixed = NOTHING_MIXED, onChange, 
           A KLIPPT clip's own channel, cut from FH's clip (CC BY-SA 4.0): the part slides onto a KLIPPT base
           like a clip. The point you click is where the seated base's centre goes; the arrow is the way it
           slides in. It needs about 4 mm of material under the surface.
+        </p>
+      </div>
+    );
+  }
+
+  if (spec.kind === "slice") {
+    return (
+      <div className="holes-spec">
+        {spinField}
+        <p className="muted holes-params-note">
+          Cuts the model in two on a plane and keeps one side. The plane stands square on the face, through
+          the point you click; everything the way the arrow points is cut off, right through the model. The
+          two-arrow button on its label in the 3D view keeps the other side; move it by its handle to set
+          where it cuts.
         </p>
       </div>
     );
@@ -803,6 +819,7 @@ function directionName(kind, count) {
     extrusion: ["socket", "sockets"],
     klippt: ["channel", "channels"],
     deckmate: ["socket", "sockets"],
+    slice: ["cut", "cuts"],
     magsafe: ["cable channel", "cable channels"],
   }[kind] ?? ["slot", "slots"];
   return count > 1 ? `the ${count} ${many}` : `the ${one}`;

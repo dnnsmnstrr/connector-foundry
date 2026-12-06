@@ -7,6 +7,84 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Slice, in the Holes tab.** A preset in the Plain group that cuts off everything on one side
+  of a plane: square to the face you click, through the point you click, the side the arrow
+  points to. A button on its label swaps the side that goes; turn it for a cut at an angle.
+- **The hole types are sorted into four categories.** Drill & Cut, Tap & Thread, Standards &
+  Systems and Things head the Holes tab's groups, which were one list of 27; the palette's
+  "Hole type…" follows the same order, and a category's name finds everything under it.
+- **`/` in the Holes tab searches the hole types.** With a model open it focuses the search over
+  the presets (opening the sidebar if needed) instead of leaving for the Library's part search;
+  "Search the hole types" in the command palette does the same, and the empty box shows the key.
+- **Holes for batteries.** A Batteries group in the Holes tab: holes that stand an AAA, AA, C, D,
+  CR123A, 18650 or 21700 cell or a 9 V block half in, and pockets for CR2032, CR2025, CR2016,
+  CR2450 and LR44 coin cells, each 0.5 mm over the largest cell of its size.
+- **A Picatinny rail and a clip for it.** The slotted accessory rail of MIL-STD-1913, any number
+  of slots long, for lights and other clamp-on accessories, and a clip that snaps onto the rail
+  from above, held in a recoil slot by a rib (or sliding, without one). Parametric: not yet tried
+  on a real rail or in a real clamp.
+- **More camera parts.** A cold shoe and the foot that slides into one (ISO 518), a ball joint in
+  the usual ball sizes (a ball stud, a socket and the threaded collar that closes it), an
+  Arca-style clamp for the plate the catalogue already had, a clamp for one Ø15 rig rod or a pair
+  60 mm apart, and a 5/8" light-stand spigot with its receiver. The clamps lock with an M5 screw
+  and nut. All are marked parametric: none has been checked against bought gear yet.
+- **Bike parts.** A new Bike system: a two-piece clamp for a handlebar, a seatpost or any round
+  tube, a plate that bolts onto a frame's bottle cage bosses, a clamp across a saddle's rails, and
+  both halves of the quarter-turn mount bike computers twist into. Fuse a GoPro buckle, a ball stud
+  or a cold shoe onto one on the Bench. Also parametric, and not yet checked on a bike.
+- **A VESA plate and a DIN rail clip.** A plate with a monitor's 75 mm or 100 mm hole pattern (or
+  both), and a clip that snaps onto a 35 mm top-hat rail. Both parametric, neither tried on the
+  real thing yet.
+- **Download OpenSCAD project.** Every tab can now save the model as a zip that opens in OpenSCAD
+  on its own: the model's source, every file it includes (and only those), the meshes it imports,
+  any models you imported, and your printer and grid settings, with a README that says which file
+  to open and what each part's licence is. **Download .scad** alone only ever worked inside a
+  checkout of the repository. A bench too deeply nested to preview in the browser renders from its
+  project in the OpenSCAD desktop app, and the error now says so.
+- **An [Other tools](https://connectorfoundry.org/docs/interop/) guide.** Which file to use for
+  which slicer or CAD program (PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, Fusion, FreeCAD,
+  Onshape, Tinkercad, Blender, OpenSCAD, SolidCraft, Layerling), what each import format does, how
+  a bench moves between devices, and why there is no STEP export.
+- **Tips that stay in view.** The explanation behind a **?** opens above its field when there is
+  no room for it below, instead of running out of the bottom of the dialog.
+- **Open the app directly.** A new setting (Settings, under Editing, and in the command palette)
+  sends you from the website's front page straight to the app when you open it again, in that
+  browser. The front page stays reachable: from a guide, from a link to one of its sections, or
+  with `?home` after its address.
+- **Open a model with the app.** The desktop app takes an STL, STEP or 3MF file from Finder's
+  **Open With** menu, a drop on its Dock icon, Windows' **Open with** or the command line, and a
+  `.bench.json` the same way. The installed web app is offered for those model files by the file
+  manager on a computer (Chrome, Edge) and in Android's share sheet. The model opens in the Bench's
+  import, or in Holes's when that is the open tab. Neither app makes itself the default for these
+  types. A bench file dropped on the Bench now loads too. See
+  [Other tools](https://connectorfoundry.org/docs/interop/#open-a-file-with-the-app).
+- **One Export section, the same in every tab.** The Bench's and the Holes tab's stack of buttons
+  is now one filled **Download STL** with two short lists under it, **Other formats** and **Send
+  to**; the Library has the same section under its parameters, which gives it **Download 3MF** as a
+  button for the first time. "Download config" and "Import config…"
+  are now **Download bench file** and **Import bench file…** (searching the palette for "config"
+  still finds them).
+- **More keys.** `D` downloads the model in every tab (a bench that prints as several bodies: one
+  3MF with all of them). On the Bench, `B` selects the base part and `R` / `Shift+R` turn the
+  selected part a quarter turn. In Holes, `A` selects every hole and `R` repeats the selected one.
+  All are on the `?` sheet and beside their commands in the palette.
+- **Clearer words.** Hints name the key your keyboard has (Alt on Windows and Linux, Option on a
+  Mac) instead of always "Option". An imported file is a "model" and a Library part a "Library
+  part" everywhere; holes are "deleted" and bench parts "removed", in buttons, tooltips and undo
+  alike. The "exact" and "parametric" badges say what they mean when you rest the pointer on them,
+  and the errors for a bench too complex for the browser say what to do next.
+- **A tidier look.** Every button now answers the pointer with a hover state, a disabled button
+  no longer shows the "busy" cursor, an empty tab has one filled button and one outlined one
+  instead of two filled, checkboxes use the app's blue, and section headings and the palette's
+  secondary text are light enough to read (they were under the 4.5:1 contrast WCAG asks for). The
+  command palette's field, the sidebar's resize handle and the collapsed sidebar's button show
+  keyboard focus, which they did not. Under it, the app's colours, corner radii, type sizes and
+  shadows are now one short list of design tokens instead of some 80 colours and 18 sizes written
+  out rule by rule, many a shade or a fraction of a pixel apart: keycaps, the pills over the 3D
+  view, error messages and section headings each look the same wherever they appear, and a
+  disabled control looks disabled the same way everywhere. **Open in Slicer** is now **Open in
+  slicer**, like the other buttons, and "catalogue default" is plainly "the default".
+
 - **A [Licences](https://connectorfoundry.org/docs/licences/) guide.** Each licence in the
   catalogue in plain words: whether you may sell prints or files, when to credit the designer,
   what ShareAlike asks of a changed part, and which licence a part combined on the Bench carries.
@@ -70,6 +148,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ### App
 
+- **Send to SolidCraft.** With [SolidCraft](https://solidcraft.io/)'s desktop app running, the
+  desktop app's **Send to SolidCraft** (in the Library, Bench and Holes, and in the command palette)
+  inserts the model into the design you have open there, each body of a bench as a mesh body of its
+  own, with no file to save and drag over. It needs SolidCraft's Preferences > Assistant > "Let AI
+  agents connect" on.
 - **Open in Slicer and direct 3MF export.** The desktop app now has **Open in Slicer** in the Library,
   Bench and Holes (and in the command palette), writing a temporary 3MF — with every body in one file
   on the Bench — and opening it directly in your default or installed slicer without a Save dialog.

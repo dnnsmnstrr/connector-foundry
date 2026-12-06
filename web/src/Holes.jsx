@@ -33,11 +33,14 @@ import { benchName, compileToScad } from "./lib/assembly.js";
 import { defaultBenchName, exportFilename } from "./lib/benchName.js";
 import { builtin, partCommand } from "./lib/commandCatalog.js";
 import PrintSheet from "./components/PrintSheet.jsx";
-import { chordText } from "./lib/shortcuts.js";
+import { altKeyName, chordText } from "./lib/shortcuts.js";
 import { downloadBlob } from "./lib/download.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
+import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportPanel from "./components/ExportPanel.jsx";
 import {
   NUDGE_OFF_MM,
   dragHoleResize,
@@ -57,6 +60,7 @@ import {
 } from "./lib/holeHandles.js";
 import { getHolesSession, redoHoles, setHolesDoc, undoHoles } from "./lib/holesSession.js";
 import { hasCoarsePointer, ignoresShortcut, isBehindOpenDialog } from "./lib/isEditableTarget.js";
+import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { meshExtents } from "./lib/meshExtents.js";
 import { weldVertices } from "./lib/meshWeld.js";
 import { renderPart } from "./lib/openscad-client.js";
@@ -103,6 +107,7 @@ import {
 } from "./lib/screwHoles.js";
 import {
   getPreset,
+  categoryOfGroup,
   presetGroups,
   presetSpacingId,
   presetSpecFor,
@@ -455,6 +460,8 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
   const snapDot = Math.max(0.6, 0.018 * maxExtent);
 
   // --- keys ----------------------------------------------------------
+  // downloadStl() is defined with the exports, further down.
+  const downloadShortcutRef = useRef(/** @type {(() => void) | null} */ (null));
   const keyHandlerRef = useRef(null);
   keyHandlerRef.current = (e) => {
     if (e.key === "Escape") {
@@ -471,10 +478,28 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       if (!e.repeat) toggleMeasure();
       return;
     }
+    // A selects every hole, D downloads the STL: selection or not.
+    const letter = e.key.length === 1 ? e.key.toLowerCase() : "";
+    if (letter === "a" || letter === "d") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (letter === "a") setSelectedIds(doc.holes.map((h) => h.id));
+      else downloadShortcutRef.current?.();
+      return;
+    }
     if (!selectedIds.length) return;
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       deleteHoles(selectedIds);
+      return;
+    }
+    // R: repeat the selected hole in a row, a grid or a circle (one hole
+    // only, as the sidebar's Repeat… button).
+    if (letter === "r") {
+      // Taken here: Repeat… opens a panel of fields, and the key's own
+      // character would be typed into the first.
+      e.preventDefault();
+      if (!e.repeat && selectedIds.length === 1) setRepeatOpen(true);
       return;
     }
     // A focused handle steps its own size and says so (preventDefault);
@@ -489,6 +514,45 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     const onKeyDown = (e) => keyHandlerRef.current?.(e);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // "/" here is the hole types' search, not the Library's: with a model
+  // open, what one looks for is the next hole. The box only exists with
+  // the sidebar open and, on a phone, on the drawer's "Hole types" tab, so
+  // keep looking for half a second after asking for those.
+  function focusTypeSearch() {
+    if (sidebarCollapsed) onToggleSidebar();
+    if (tabbed) {
+      setDrawerTab("types");
+      window.dispatchEvent(new Event("sidebar-drawer-full"));
+    }
+    let tries = 0;
+    const focus = () => {
+      const box = /** @type {HTMLInputElement | null} */ (
+        document.querySelector(".holes-preset-search-input")
+      );
+      if (box) {
+        box.focus();
+        box.select();
+      } else if (++tries < 30) {
+        setTimeout(focus, 16);
+      }
+    };
+    focus();
+  }
+  // The key itself is App's (it owns "/" in every tab, and which listener
+  // hears a key first is not ours to say): it asks with this event, and
+  // goes to the Library's search when nobody takes it — no model yet.
+  const typeSearchRef = useRef(/** @type {(() => void) | null} */ (null));
+  typeSearchRef.current = doc && !importOpen ? focusTypeSearch : null;
+  useEffect(() => {
+    const onAsk = (/** @type {Event} */ e) => {
+      if (!typeSearchRef.current) return;
+      e.preventDefault();
+      typeSearchRef.current();
+    };
+    window.addEventListener(HOLES_SEARCH_EVENT, onAsk);
+    return () => window.removeEventListener(HOLES_SEARCH_EVENT, onAsk);
   }, []);
 
   // Option (Alt) held → measurements. Tracked on the window so it works
@@ -600,7 +664,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     if (
       doc.holes.length &&
       !(await askConfirm("Pick another model?", {
-        detail: `The ${doc.holes.length} hole${doc.holes.length === 1 ? "" : "s"} on this one will be dropped. Undo brings them back.`,
+        detail: `The ${doc.holes.length} hole${doc.holes.length === 1 ? "" : "s"} on this one will be removed. Undo brings them back.`,
         confirmLabel: "Pick another",
       }))
     )
@@ -865,6 +929,11 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     if (multi) setDoc((d) => rotateHoles(d, selectedIds, delta), { label: "turn" });
     else applySpec({ ...editingSpec, spin: editingSpec.spin + delta }, editingPresetId, { label: "turn" });
   }
+  // A slice keeps the other side when it is turned half way round: the
+  // one change to a cut that is wanted often enough for a button of its
+  // own, on the selection's pill.
+  const slicesSelected = selectedHoles.length > 0 && selectedHoles.every((h) => h.spec.kind === "slice");
+  const invertSlices = () => rotateSelection(180);
 
   // --- undo ----------------------------------------------------------
   // The document's history (lib/holesSession.js; every setDoc() above
@@ -1182,6 +1251,10 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     }
   }
 
+  downloadShortcutRef.current = () => {
+    if (status !== "error") downloadStl();
+  };
+
   async function download3mf() {
     try {
       const stl = await holedBuffer();
@@ -1195,6 +1268,14 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
   const slicer = useSlicerOpen(setRenderError);
   function openInSlicer() {
     slicer.open(
+      holedBuffer().then((stlBuffer) => [{ name: exportName || "Holes", stlBuffer }]),
+      exportFilename(exportName, "holes", ".3mf"),
+    );
+  }
+
+  const solidcraft = useSolidCraftSend(setRenderError);
+  function sendToSolidCraft() {
+    solidcraft.send(
       holedBuffer().then((stlBuffer) => [{ name: exportName || "Holes", stlBuffer }]),
       exportFilename(exportName, "holes", ".3mf"),
     );
@@ -1217,6 +1298,33 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         exportFilename(exportName, "holes", ".scad"),
         "text/plain",
       );
+    } catch (err) {
+      setRenderError(err.message);
+    }
+  }
+
+  // The same source as an OpenSCAD project (lib/scadProject.js): zipped
+  // with every file it includes and an imported model's mesh, so it
+  // opens in OpenSCAD without a checkout of the repository.
+  /** @param {import("./lib/download.js").SaveFile} [save] */
+  async function downloadProject(save = downloadBlob) {
+    try {
+      const extents = meshExtents(await baseBuffer(doc.source, catalogueById, globalOverrides));
+      const importedFiles = new Map();
+      const mainSource = holesToScad(doc, catalogueById, {
+        throughLength: Math.hypot(...extents) + 2,
+        extents,
+        importedFiles,
+      });
+      const part = doc.source.kind === "catalogue" ? catalogueById.get(doc.source.partId) : null;
+      const { filename, bytes } = await buildScadProject({
+        name: exportFilename(exportName, "holes", ""),
+        mainSource,
+        importedFiles,
+        overrides: globalOverrides,
+        parts: [part ? projectPart(part) : { name: exportName || "Your model", license: "your own model" }],
+      });
+      save(bytes, filename, "application/zip");
     } catch (err) {
       setRenderError(err.message);
     }
@@ -1340,7 +1448,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       if (
         count &&
         !(await askConfirm(`Drill into "${file.name}" instead?`, {
-          detail: `The ${count} hole${count === 1 ? "" : "s"} on this model will be dropped. Undo brings them back.`,
+          detail: `The ${count} hole${count === 1 ? "" : "s"} on this model will be removed. Undo brings them back.`,
           confirmLabel: "Drill into it",
         }))
       )
@@ -1365,7 +1473,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       title: preset.name,
       subtitle: preset.group,
       section: "Hole types",
-      keywords: preset.short ? [preset.short, preset.group] : [preset.group],
+      keywords: [...(preset.short ? [preset.short] : []), preset.group, categoryOfGroup(preset.group).title],
       icon: <ScrewIcon spec={preset.spec} screw={preset.screw} />,
       checked: editingPresetId === preset.id,
       actions: [{ title: useFor, run: () => pickPreset(preset) }],
@@ -1383,6 +1491,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         }),
       }),
       ...presets.map((preset) => presetRow(preset, { searchOnly: true })),
+      builtin("holes.searchTypes", { run: focusTypeSearch }),
       builtin("holes.selectAll", {
         when: doc.holes.length > 0 && count < doc.holes.length,
         run: () => setSelectedIds(doc.holes.map((h) => h.id)),
@@ -1393,6 +1502,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         title: count > 1 ? `Delete the ${count} selected holes` : "Delete the selected hole",
         run: () => deleteHoles(selectedIds),
       }),
+      builtin("holes.invertSlice", { when: slicesSelected, run: invertSlices }),
       builtin("holes.repeat", { when: Boolean(selected), run: () => setRepeatOpen(true) }),
       builtin("holes.snap", {
         checked: snapOn,
@@ -1405,7 +1515,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
           id: "measure-spacing",
           title: "Measure spacing",
           searchLabel: "Search spacings",
-          note: "While measuring, the system's next holes round the selected one, as snap points.",
+          note: "While measuring, shows where a system's neighbouring holes would sit around the selected hole, as snap points.",
           items: () =>
             [null, ...systemSpacings].map((spacing) => ({
               id: `holes.pitch:${spacing?.id ?? "none"}`,
@@ -1420,7 +1530,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         checked: measureOn,
         // Holding Option shows the same while it is held; it is not this
         // toggle's key, so it is said here rather than as a key hint.
-        subtitle: `${measureOn ? "On" : "Off"}${coarse ? "" : " · or hold Option"}`,
+        subtitle: `${measureOn ? "On" : "Off"}${coarse ? "" : ` · or hold ${altKeyName()}`}`,
         run: toggleMeasure,
       }),
       builtin("holes.flip", {
@@ -1436,7 +1546,9 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       builtin("holes.download3mf", { run: download3mf }),
       builtin("holes.print", { run: openPrintSheet }),
       builtin("holes.downloadScad", { run: downloadScad }),
+      builtin("holes.downloadProject", { run: downloadProject }),
       builtin("holes.layerling", { run: copyToLayerling }),
+      builtin("holes.solidcraft", { when: solidcraft.available, run: sendToSolidCraft }),
       builtin("holes.retry", { when: Boolean(renderError) && status !== "rendering", run: preview.retry }),
       builtin("holes.pickAnother", { run: changeBase }),
       ...undoRedo,
@@ -1452,7 +1564,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       title: "Drill screw holes",
       searchLabel: "Search parts",
       placeholder: "Search parts and commands…",
-      note: 'Pick a model to add screw holes to: a catalogue part or your bench. Type "import" to use your own mesh.',
+      note: 'Pick a model to add screw holes to: a Library part or your bench. Type "import" to use your own model.',
       error: renderError,
       searchCommands: true,
       drop: () => ({ label: "Drop to drill holes in it", onFile: startImport }),
@@ -1515,14 +1627,14 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         <div className="bench-empty-card">
           <p className="bench-empty-lead">No model yet.</p>
           <p className="muted">
-            Pick a model to add screw holes to: a catalogue part, your own mesh, or your bench. Then click its
-            faces to drill. Holes snap to the face's center, its corners and the guide lines drawn across it.
+            Pick a model to add screw holes to: a Library part, your own model, or your bench. Then click its
+            faces to drill. Holes snap to the face's centre, its corners and the guide lines drawn across it.
           </p>
           <div className="bench-empty-actions">
             <button type="button" className="render-button" onClick={reopenStartPicker}>
               Choose a model… <kbd className="shortcut-hint">{chordText(["Mod", "K"])}</kbd>
             </button>
-            <button type="button" className="render-button" onClick={() => startImport()}>
+            <button type="button" className="render-button secondary-button" onClick={() => startImport()}>
               Import STL / STEP / 3MF…
             </button>
           </div>
@@ -1592,19 +1704,19 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
   const cataloguePart = doc.source.kind === "catalogue" ? catalogueById.get(doc.source.partId) : null;
   const selectedPreset = selected ? getPreset(selected.presetId) : null;
 
-  const nameHint = "What the exports are called — <name>_holes.stl and <name>_holes.scad";
+  const nameHint = "The name used for downloaded files";
   const flipHint =
-    "Turn the mesh over, for a file saved the way it prints rather than the way it's used. Holes already placed turn with it.";
+    "Turn the model over, for a file saved the way it prints rather than the way it's used. Holes already placed turn with it.";
   // The sidebar: the whole of it beside the view, the Holes tab's share in a
   // phone's drawer (the hole types are their own tab there).
   const holesPanel = (
     <>
       <h2>{label}</h2>
       <p className="muted">
-        {doc.source.kind === "catalogue" ? "Catalogue part." : "Imported mesh."}{" "}
+        {doc.source.kind === "catalogue" ? "Library part." : "Imported model."}{" "}
         {coarse
           ? "Tap a face to see its guides, then again to drill a hole."
-          : "Click a face in the scene to drill a hole."}
+          : "Click a face in the 3D view to drill a hole."}
       </p>
       <label className="field bench-name-field" title={nameHint}>
         <span className="field-label">
@@ -1655,7 +1767,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
               </span>
             </label>
             <p className="muted holes-params-note">
-              An imported mesh has no other parameters. To change it, edit the original file, or the bench it
+              An imported model has no other parameters. To change it, edit the original file, or the bench it
               came from.
             </p>
           </>
@@ -1750,7 +1862,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
           Select all
         </button>
       </div>
-      {doc.holes.length === 0 && <p className="muted">None yet. Click a face in the scene to add one.</p>}
+      {doc.holes.length === 0 && <p className="muted">None yet. Click a face in the 3D view to add one.</p>}
       <ul className="holes-list">
         {doc.holes.map((h, i) => (
           <HoleRow
@@ -1765,63 +1877,73 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       </ul>
 
       <h3>Export</h3>
-      <div className="bench-export">
-        {slicer.available && (
-          <button
-            type="button"
-            className="download-button bench-export-button"
-            onClick={openInSlicer}
-            disabled={status === "error" || slicer.opening}
-            title={SLICER_OPEN_TITLE}
-          >
-            {slicer.label}
-          </button>
-        )}
-        <button
-          type="button"
-          className="download-button bench-export-button"
-          onClick={() => downloadStl()}
-          disabled={status === "error"}
-        >
-          Download STL
-        </button>
-        <button
-          type="button"
-          className="download-button bench-export-button secondary-button"
-          onClick={download3mf}
-          disabled={status === "error"}
-          title="Save the model as a 3MF: a fifth of the size of the STL, with its units and name"
-        >
-          Download 3MF
-        </button>
-        <button
-          type="button"
-          className="download-button bench-export-button layerling-button"
-          onClick={copyToLayerling}
-          disabled={status === "error" || layerling.copying}
-          title={LAYERLING_COPY_TITLE}
-        >
-          {layerling.label}
-        </button>
-        <button
-          type="button"
-          className="download-button bench-export-button layerling-button print-button"
-          onClick={openPrintSheet}
-          disabled={status === "error"}
-          title="Send the file to Prusa's EasyPrint, which slices and prints from a phone"
-        >
-          Print with EasyPrint…
-        </button>
-        {/* Rarely wanted, so a link under the buttons rather than one of them. */}
-        <button
-          type="button"
-          className="bench-export-link"
-          onClick={() => downloadScad()}
-          title="The base and the holes as OpenSCAD source"
-        >
-          Download .scad
-        </button>
-      </div>
+      <ExportPanel
+        primary={[
+          { key: "stl", label: "Download STL", onClick: () => downloadStl(), disabled: status === "error" },
+        ]}
+        formats={[
+          {
+            key: "3mf",
+            label: "Download 3MF",
+            onClick: download3mf,
+            disabled: status === "error",
+            title: "The model as a 3MF: a fifth of the size of the STL, with its units and name",
+          },
+          {
+            key: "scad",
+            label: "Download .scad",
+            onClick: () => downloadScad(),
+            title:
+              "The model and its holes as one OpenSCAD file, for a checkout of the repository's assemblies folder",
+          },
+          {
+            key: "project",
+            label: "Download OpenSCAD project",
+            onClick: () => downloadProject(),
+            title: OPENSCAD_PROJECT_TITLE,
+          },
+        ]}
+        sendTo={[
+          ...(slicer.available
+            ? [
+                {
+                  key: "slicer",
+                  label: slicer.label,
+                  onClick: openInSlicer,
+                  disabled: status === "error" || slicer.opening,
+                  title: SLICER_OPEN_TITLE,
+                  className: "slicer-button",
+                },
+              ]
+            : []),
+          ...(solidcraft.available
+            ? [
+                {
+                  key: "solidcraft",
+                  label: solidcraft.label,
+                  onClick: sendToSolidCraft,
+                  disabled: status === "error" || solidcraft.sending,
+                  title: SOLIDCRAFT_SEND_TITLE,
+                },
+              ]
+            : []),
+          {
+            key: "layerling",
+            label: layerling.label,
+            onClick: copyToLayerling,
+            disabled: status === "error" || layerling.copying,
+            title: LAYERLING_COPY_TITLE,
+          },
+          {
+            key: "print",
+            label: "Print with EasyPrint…",
+            onClick: openPrintSheet,
+            disabled: status === "error",
+            title: "Send the file to Prusa's EasyPrint, which slices and prints from a phone",
+            className: "print-button",
+          },
+        ]}
+      />
     </>
   );
   return (
@@ -1902,12 +2024,12 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
               {multi ? (
                 <>
                   {selectedHoles.length} holes selected. Edit them together in the sidebar. Arrows nudge,
-                  Delete removes, Esc deselects.
+                  Delete deletes them, Esc deselects.
                 </>
               ) : selected ? (
                 <>
                   Hole {doc.holes.indexOf(selected) + 1} selected. Drag its handles or edit it in the sidebar.
-                  Arrows nudge, Delete removes, Esc deselects.
+                  Arrows nudge, Delete deletes, Esc deselects.
                 </>
               ) : doc.holes.length === 0 ? (
                 coarse ? (
@@ -1917,7 +2039,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                   </>
                 ) : (
                   <>
-                    Click a face to drill a hole. Hover for snap points, hold Option for distances,
+                    Click a face to drill a hole. Hover for snap points, hold {altKeyName()} for distances,
                     Shift-click to place freely.
                   </>
                 )
@@ -1928,8 +2050,8 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                 </>
               ) : (
                 <>
-                  {doc.holes.length} hole{doc.holes.length === 1 ? "" : "s"}. Hover for snap points, hold
-                  Option for distances. Shift-click places freely, or selects several holes.
+                  {doc.holes.length} hole{doc.holes.length === 1 ? "" : "s"}. Hover for snap points, hold{" "}
+                  {altKeyName()} for distances. Shift-click places freely, or selects several holes.
                 </>
               )}
               {status === "rendering" && " Rendering…"}
@@ -1988,7 +2110,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                     className="viewer-tool viewer-measure"
                     aria-pressed={measureOn}
                     aria-label="Measure distances"
-                    title="Show the pointed-at (or tapped) spot's distances to the face's edges and center — what holding Option does (M)"
+                    title={`Show distances from the pointer to the face's edges and centre (M${coarse ? "" : `, or hold ${altKeyName()}`})`}
                     onClick={toggleMeasure}
                   >
                     <RulerIcon />
@@ -1998,14 +2120,14 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                     <select
                       className="viewer-tool viewer-grid viewer-measure-spacing"
                       aria-label="Spacing"
-                      title="A system's next holes round the selected one, as snap points to drill them on pitch. Picked for you when the selected hole is one of that system's."
+                      title="Shows where a system's neighbouring holes would sit around the selected hole, as snap points. Chosen for you when the hole belongs to a system."
                       value={pitchId ?? ""}
                       onChange={(e) => {
                         setPitchId(e.target.value || null);
                         e.target.blur();
                       }}
                     >
-                      <option value="">Spacing: none</option>
+                      <option value="">Spacing: None</option>
                       {systemSpacings.map((spacing) => (
                         <option key={spacing.id} value={spacing.id}>
                           {spacing.short}
@@ -2037,6 +2159,27 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                       </>
                     )}
                   </span>
+                  {slicesSelected && (
+                    <button
+                      type="button"
+                      className="bench-rotate-flip"
+                      onClick={invertSlices}
+                      aria-label="Cut off the other side"
+                      title="Cut off the other side"
+                    >
+                      {/* The plane on edge, an arrow to either side of it. */}
+                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M8 1.5v13M5.5 8H1.8m1.9-2L1.8 8l1.9 2M10.5 8h3.7m-1.9-2 1.9 2-1.9 2"
+                        />
+                      </svg>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="bench-rotate-delete"
@@ -2044,9 +2187,9 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                     aria-label={
                       multi
                         ? `Remove the ${selectedHoles.length} selected holes`
-                        : `Remove hole ${doc.holes.indexOf(selected) + 1}`
+                        : `Delete hole ${doc.holes.indexOf(selected) + 1}`
                     }
-                    title="Remove (Delete)"
+                    title="Delete (Delete key)"
                   >
                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                       <path
@@ -2105,7 +2248,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
           )}
           {renderError && status !== "rendering" && (
             <button type="button" className="render-button" onClick={preview.retry}>
-              Retry preview
+              Retry the preview
             </button>
           )}
         </div>

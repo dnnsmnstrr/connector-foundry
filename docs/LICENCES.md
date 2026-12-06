@@ -64,9 +64,11 @@ Outie (CC BY-NC) is CC BY-NC as a whole.
 Do anything, including selling prints and files. Keep the copyright and licence notice when you
 pass on the source code. [Licence text](https://opensource.org/license/mit).
 
-Everything not listed below: Gridfinity, GoPro, Skådis, Multiboard, MOLLE, MagSafe, Flic, the
-Arca-style plate and tripod socket, the Honeycomb Storage Wall insert, the BitBeam axle, the 2020
-fittings, the plain plates, posts and dovetails, and Connector Foundry's own code.
+Everything not listed below: Gridfinity, GoPro, Skådis, Multiboard, MOLLE, MagSafe, Flic, the camera
+parts (Arca-style plate and clamp, tripod socket, cold shoe, ball joint, rod clamp, spigot), the
+bike parts, the VESA plate, the DIN rail clip, the Picatinny rail and clip, the Honeycomb Storage
+Wall insert, the BitBeam axle, the 2020 fittings, the plain plates, posts and dovetails, and Connector
+Foundry's own code.
 
 ### BSD 3-Clause
 

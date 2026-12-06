@@ -478,7 +478,7 @@ test("F, Fit and the View menu move the camera without errors", async ({ page })
   await openPlate(page);
   await page.locator(".part-header h2").click();
   await page.keyboard.press("f");
-  await page.getByRole("button", { name: "Fit view" }).click();
+  await page.getByRole("button", { name: "Fit the view" }).click();
   const view = page.getByRole("button", { name: /^View/ });
   await view.click();
   const menu = page.getByRole("menu", { name: "View" });
