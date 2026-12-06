@@ -28,14 +28,14 @@ export default function SnapBar({ snapOn, onSnapChange, inset, onInsetChange, ra
         className="holes-snap-toggle"
         aria-pressed={snapOn}
         aria-label="Snap to face features and guide lines"
-        title="Clicks land on the face center, quadrant centers, existing holes, corner insets and the guide lines when one is within reach. Shift-click places freely."
+        title="Clicks land on the face centre, quadrant centres, existing holes, corner insets and the guide lines when one is within reach. Shift-click places freely."
         onClick={() => onSnapChange(!snapOn)}
       >
         Snap
       </button>
       <label
         className="holes-snap-field"
-        title="How far in from each edge the corner snap points sit; a radial line runs from the face center through each of them"
+        title="How far in from each edge the corner snap points sit; a radial line runs from the face centre through each of them"
       >
         <span className="holes-snap-field-label">Inset</span>
         <DecimalInput
@@ -49,7 +49,7 @@ export default function SnapBar({ snapOn, onSnapChange, inset, onInsetChange, ra
       </label>
       <label
         className="holes-snap-field"
-        title="A circle of this radius around the face center — a bolt circle. Snap points where it crosses the center lines and the radials; a click near it lands on it. 0 draws none."
+        title="A circle of this radius around the face centre — a bolt circle. Snap points where it crosses the centre lines and the radials; a click near it lands on it. 0 draws none."
       >
         <span className="holes-snap-field-label">Radius</span>
         <DecimalInput

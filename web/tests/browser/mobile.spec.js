@@ -247,7 +247,7 @@ test.describe("on a phone", () => {
     // And the palette: closed, "Show the parameters" opens it on the form.
     await page.locator(".sidebar-toggle").tap();
     await expect(page.locator(".sidebar-toggle")).toHaveAttribute("aria-expanded", "false");
-    await page.getByRole("button", { name: "Command palette" }).tap();
+    await page.getByRole("button", { name: "Search commands and parts" }).tap();
     await page.getByRole("combobox", { name: "Search commands" }).fill("show the parameters");
     await page.keyboard.press("Enter");
     await expect(page.locator(".sidebar-toggle")).toHaveAttribute("aria-expanded", "true");
@@ -620,7 +620,7 @@ test("the desktop layout keeps the phone-only buttons out of sight", async ({ pa
   await expect(page.getByRole("button", { name: "Find a part", exact: true })).toBeHidden();
   // The sidebar is the column beside the view, its toggle the chevron.
   expect(await page.locator(".sidebar").evaluate((el) => getComputedStyle(el).position)).toBe("static");
-  await expect(page.getByRole("button", { name: "Hide sidebar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide the sidebar" })).toBeVisible();
   await page.getByRole("button", { name: "Open in Bench", exact: true }).click();
   await expect(page.locator(".part-header-print")).toBeHidden();
 });

@@ -1,6 +1,113 @@
 :root {
   color-scheme: dark;
+  /* Native checkboxes and radios in the app's blue, not the system's. */
+  accent-color: var(--accent);
   font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Design tokens. Every colour, corner radius, type size and shadow in
+     this file is one of these: a new rule picks from the list rather than
+     writing a value of its own, so two greys a shade apart can't creep
+     back in. The app has one theme, dark. (The landing page and the guides
+     have their own set, in site/site.css; the splash in app/index.html
+     shows before this file loads and repeats --bg and --text-dim.) */
+
+  /* Surfaces, from the page behind everything up to a pressed control. */
+  --bg: #111214;
+  --bg-inset: #17181b;
+  --surface: #1c1d20;
+  --surface-2: #202126;
+  --surface-3: #25262a;
+  --control: #2a2b2e;
+  --control-hover: #34353a;
+  --control-active: #3a3b40;
+  /* Behind the model: StlViewer's BACKGROUND_COLOR, so the panel is the
+     same colour before the first render as after it. */
+  --viewer-bg: #1a1b1e;
+
+  /* Lines. */
+  --border-subtle: #2a2b2e;
+  --border: #33343a;
+  --border-strong: #3a3b40;
+  --border-hover: #4a4b52;
+
+  /* Text. --text-dim is the faintest that still passes WCAG AA (4.5:1)
+     on --surface; --text-disabled is below it on purpose. */
+  --text-strong: #f0f2fa;
+  --text: #e6e6e6;
+  --text-2: #d8d9db;
+  --text-muted: #9a9ba0;
+  --text-dim: #8b8c91;
+  --text-disabled: #55565b;
+  --white: #ffffff;
+
+  /* The app's blue: focus rings and selection (--accent), filled buttons
+     (--primary), and the tinted surfaces of whatever is selected. */
+  --accent: #6b84e8;
+  --accent-text: #cdd7f5;
+  --accent-soft: #9db4e8;
+  --accent-link: #7d8bd8;
+  --accent-link-hover: #a8b4ff;
+  --accent-bg-subtle: #1e2333;
+  --accent-bg: #24304a;
+  --accent-bg-hover: #2c3a5a;
+  --accent-border: #35407a;
+  --primary: #4a6fb5;
+  --primary-hover: #4468b5;
+  --primary-strong: #3a5aa0;
+
+  /* The yellow of what is armed or picked in the 3D view. */
+  --highlight: #ffd23f;
+  --highlight-bg: #3b3416;
+
+  /* Status. */
+  --danger: #e07f7f;
+  --danger-text: #e0a8a8;
+  --danger-bg: #2a1616;
+  --danger-bg-strong: #3a1f1f;
+  --danger-border: #4d2424;
+  --success: #7fd9a0;
+  --success-bg: #16241a;
+  --success-bg-hover: #1c2e22;
+  --success-bg-strong: #1f4d33;
+  --success-border: #3a6b4f;
+  --warning: #e0c07f;
+  --warning-bg: #4d3d1f;
+
+  /* Panels that float over the 3D view, and what dims the page behind a
+     dialog. */
+  --overlay-control: rgba(42, 43, 46, 0.92);
+  --overlay-inset: rgba(23, 24, 27, 0.92);
+  --overlay-inset-soft: rgba(23, 24, 27, 0.8);
+  --overlay-accent: rgba(30, 35, 51, 0.88);
+  --overlay-white: rgba(255, 255, 255, 0.75);
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --backdrop-soft: rgba(0, 0, 0, 0.3);
+
+  /* Corners: keycaps and ticks, small controls, buttons and fields,
+     panels, dialogs and sheets, pills. */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  /* Type sizes. --fs-md is the body size of the sidebar. */
+  --fs-2xs: 0.7rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8rem;
+  --fs-md: 0.85rem;
+  --fs-lg: 0.9rem;
+  --fs-xl: 1rem;
+  --fs-2xl: 1.15rem;
+  --fs-3xl: 1.4rem;
+
+  /* Shadows: a menu or popover, a dialog, a sheet rising from the bottom
+     edge, a hairline round something drawn over the model. */
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-outline: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -13,8 +120,8 @@ body,
   height: 100%;
   overflow: hidden;
   margin: 0;
-  background: #111214;
-  color: #e6e6e6;
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* The page is an app's window, not a document: nothing in it scrolls as a
@@ -55,7 +162,7 @@ textarea {
    don't draw it). Replaces the browser default so it's the same colour
    on a button, a text field, and a <summary>. */
 :focus-visible {
-  outline: 2px solid #6b84e8;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -88,8 +195,8 @@ textarea {
      padding (.desktop .mode-tabs) wins. */
   padding: max(0.6rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0.6rem
     max(1.25rem, env(safe-area-inset-left));
-  background: #17181b;
-  border-bottom: 1px solid #2a2b2e;
+  background: var(--bg-inset);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -135,13 +242,16 @@ textarea {
 }
 
 .mode-tab {
+  /* Never wrapped: a wrapped "Cancel renders" grew the nav and shifted
+     everything under it. */
+  white-space: nowrap;
   background: transparent;
   border: none;
-  color: #9a9ba0;
+  color: var(--text-muted);
   padding: 0.4rem 0.9rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -152,30 +262,38 @@ textarea {
 }
 
 .mode-tab:hover {
-  background: #202126;
-  color: #d8d9db;
+  background: var(--surface-2);
+  color: var(--text-2);
 }
 
 .mode-tab.active {
-  background: #24304a;
-  color: #cdd7f5;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+}
+
+/* A keycap, wherever a key is shown: beside a button's label, in a
+   command palette row, in the shortcut sheet. */
+.shortcut-hint,
+.command-key,
+.shortcuts-key {
+  font-family: inherit;
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 0.05rem 0.3rem;
 }
 
 .shortcut-hint {
   margin-left: 0.4rem;
-  font-family: inherit;
   font-weight: 400;
-  font-size: 0.68rem;
-  color: #8b8c91;
-  background: #111214;
-  border: 1px solid #33343a;
-  border-radius: 3px;
-  padding: 0.05rem 0.3rem;
+  color: var(--text-dim);
 }
 
 .mode-tab.active .shortcut-hint {
-  color: #8f9dd6;
-  border-color: #35407a;
+  color: var(--accent-link);
+  border-color: var(--accent-border);
 }
 
 .shell-body {
@@ -241,9 +359,15 @@ textarea {
 }
 
 .sidebar-resizer:hover::after,
-.sidebar-resizer:focus-visible::after,
 .sidebar-resizing .sidebar-resizer::after {
-  background: #4a6fb5;
+  background: var(--primary);
+}
+
+/* Keyboard focus in the focus colour, and wider than a hover's line. */
+.sidebar-resizer:focus-visible::after {
+  left: 2px;
+  width: 4px;
+  background: var(--accent);
 }
 
 .app.sidebar-collapsed,
@@ -252,8 +376,8 @@ textarea {
 }
 
 .sidebar {
-  background: #17181b;
-  border-right: 1px solid #2a2b2e;
+  background: var(--bg-inset);
+  border-right: 1px solid var(--border-subtle);
   padding: 1.25rem;
   overflow-y: auto;
   overflow-x: hidden;
@@ -290,6 +414,8 @@ textarea {
   margin: 0;
   border: none;
   border-radius: 0;
+  /* The column clips its overflow: the focus ring goes inside. */
+  outline-offset: -3px;
 }
 
 @media (min-width: 901px) {
@@ -308,6 +434,7 @@ textarea {
     margin: 0;
     border: none;
     border-radius: 0;
+    outline-offset: -3px;
   }
 }
 
@@ -315,19 +442,19 @@ textarea {
   display: block;
   width: 100%;
   background: transparent;
-  border: 1px solid #33343a;
-  color: #9a9ba0;
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
   padding: 0.3rem 0;
   margin-bottom: 0.75rem;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1;
 }
 
 .sidebar-toggle:hover {
-  background: #202126;
-  color: #d8d9db;
+  background: var(--surface-2);
+  color: var(--text-2);
 }
 
 /* Chevron on desktop (the sidebar is a column); on a phone the grip and
@@ -340,12 +467,12 @@ textarea {
 
 .search-input {
   width: 100%;
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 0.5rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   margin-bottom: 0.5rem;
 }
 
@@ -382,11 +509,11 @@ textarea {
   transform: translateY(-50%);
   background: transparent;
   border: none;
-  color: #8b8c91;
-  font-size: 0.85rem;
+  color: var(--text-dim);
+  font-size: var(--fs-md);
   line-height: 1;
   padding: 0.2rem 0.35rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -395,31 +522,40 @@ textarea {
 
 .part-search-clear:hover,
 .holes-preset-search-clear:hover {
-  color: #e6e6e6;
-  background: #202126;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 .search-input::placeholder {
-  color: #8b8c91;
+  color: var(--text-dim);
 }
 
 /* #8b8c91 on the #111214/#17181b backgrounds clears 4.5:1; the previous
    #6d6e73 sat at ~3.7:1, under the WCAG AA threshold for body text. */
 .muted {
-  color: #8b8c91;
+  color: var(--text-dim);
 }
 
 .no-results {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   padding: 0.5rem 0.1rem;
 }
 
-.system-group h2 {
-  font-size: 0.75rem;
+/* A section's label, in every sidebar and in Settings: small capitals
+   in the faintest text colour. */
+.system-group h2,
+.bench-sidebar h3,
+.export-heading,
+.settings-section {
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7d7e83;
-  margin: 1.25rem 0 0.5rem;
+  color: var(--text-dim);
+  margin: 1.5rem 0 0.5rem;
+}
+
+.system-group h2 {
+  margin-top: 1.25rem;
 }
 
 .system-group ul {
@@ -436,50 +572,50 @@ textarea {
   gap: 0.5rem;
   background: transparent;
   border: 1px solid transparent;
-  color: #d8d9db;
+  color: var(--text-2);
   padding: 0.5rem 0.6rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   text-align: left;
 }
 
 .part-button:hover {
-  background: #202126;
+  background: var(--surface-2);
 }
 
 .part-button.active {
-  background: #24304a;
-  border-color: #3a5aa0;
+  background: var(--accent-bg);
+  border-color: var(--primary-strong);
 }
 
 .badge {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   flex-shrink: 0;
 }
 
 .badge-exact {
-  background: #1f4d33;
-  color: #7fe0a8;
+  background: var(--success-bg-strong);
+  color: var(--success);
 }
 
 .badge-parametric {
-  background: #4d3d1f;
-  color: #e0c07f;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .badge-unverified {
-  background: #4d1f1f;
-  color: #e07f7f;
+  background: var(--danger-border);
+  color: var(--danger);
 }
 
 .badge-imported {
-  background: #1f2f4d;
-  color: #7fa8e0;
+  background: var(--accent-bg);
+  color: var(--accent-soft);
 }
 
 .workspace {
@@ -499,7 +635,7 @@ textarea {
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #2a2b2e;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .part-header h2 {
@@ -525,27 +661,35 @@ textarea {
 
 .print-note {
   margin: 0;
-  color: #9a9ba0;
-  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
   max-width: 60ch;
 }
 
 .outside-dimensions {
   margin: 0.45rem 0 0;
-  color: #cdd7f5;
-  font-size: 0.78rem;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .render-button,
 .download-button {
-  background: #3a5aa0;
+  background: var(--primary-strong);
   color: white;
   border: none;
   padding: 0.6rem 1.2rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Every button answers the pointer: the filled ones lighten, the
+   outlined ones fill faintly. */
+.render-button:hover:not(:disabled),
+.download-button:hover:not(:disabled) {
+  background: var(--primary-hover);
 }
 
 .part-header-actions {
@@ -556,17 +700,21 @@ textarea {
 
 .bench-open-button {
   background: transparent;
-  border: 1px solid #3a5aa0;
-  color: #9db4e8;
+  border: 1px solid var(--primary-strong);
+  color: var(--accent-soft);
 }
 
 .render-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bench-open-button:hover:not(:disabled) {
+  background: var(--accent-bg-subtle);
 }
 
 .download-button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -580,7 +728,7 @@ textarea {
 
 .params-panel {
   padding: 1.25rem 1.5rem;
-  border-right: 1px solid #2a2b2e;
+  border-right: 1px solid var(--border-subtle);
   overflow-y: auto;
   min-height: 0;
   overscroll-behavior: contain;
@@ -590,19 +738,19 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   margin-bottom: 0.9rem;
-  color: #c9cacd;
+  color: var(--text-2);
 }
 
 .field input[type="text"],
 .field select {
   min-width: 0;
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 0.4rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 /* components/DecimalInput.jsx: a number field with up/down arrows inside
@@ -653,15 +801,15 @@ textarea {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-left: 1px solid #33343a;
-  background: #26272b;
-  color: #8b8c91;
+  border-left: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text-dim);
   cursor: default;
   touch-action: manipulation;
 }
 
 .decimal-input-arrow:first-child {
-  border-bottom: 1px solid #33343a;
+  border-bottom: 1px solid var(--border);
   border-top-right-radius: 3px;
 }
 
@@ -670,16 +818,16 @@ textarea {
 }
 
 .decimal-input-arrow:hover:not(:disabled) {
-  background: #303136;
-  color: #e6e6e6;
+  background: var(--control);
+  color: var(--text);
 }
 
 .decimal-input-arrow:active:not(:disabled) {
-  background: #3a3b41;
+  background: var(--control-active);
 }
 
 .decimal-input-arrow:disabled {
-  color: #4a4b50;
+  color: var(--text-disabled);
 }
 
 .decimal-input-arrow-sign {
@@ -692,8 +840,8 @@ textarea {
   font: inherit;
   appearance: none;
   background-image:
-    linear-gradient(45deg, transparent 50%, #8b8c91 50%),
-    linear-gradient(135deg, #8b8c91 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
   background-position:
     right 0.85rem center,
     right 0.6rem center;
@@ -734,19 +882,7 @@ textarea {
     flex-shrink: 0;
     width: 1.2rem;
     height: 1.2rem;
-    font-size: 0.75rem;
-  }
-
-  /* 44 px across, the touch target Apple and WCAG ask for, centred on
-     the circle whatever its size. */
-  .info-tip-button::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 44px;
-    height: 44px;
-    transform: translate(-50%, -50%);
+    font-size: var(--fs-xs);
   }
 }
 
@@ -762,11 +898,11 @@ textarea {
   width: 1rem;
   height: 1rem;
   padding: 0;
-  border: 1px solid #4a4b52;
+  border: 1px solid var(--border-hover);
   border-radius: 50%;
   background: transparent;
-  color: #9a9ba0;
-  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1;
   cursor: help;
@@ -774,8 +910,8 @@ textarea {
 
 .info-tip-button:hover,
 .info-tip-button:focus-visible {
-  border-color: #8fb0e8;
-  color: #d8d9db;
+  border-color: var(--accent-soft);
+  color: var(--text-2);
 }
 
 .info-tip-text {
@@ -785,16 +921,16 @@ textarea {
   top: calc(100% + 0.35rem);
   z-index: 20;
   padding: 0.5rem 0.65rem;
-  border: 1px solid #33343a;
-  border-radius: 6px;
-  background: #202126;
-  color: #d8d9db;
-  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
   font-weight: normal;
   letter-spacing: normal;
   text-transform: none;
   line-height: 1.45;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-popover);
   visibility: hidden;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -820,22 +956,22 @@ textarea {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #e0c07f;
+  background: var(--warning);
   flex-shrink: 0;
 }
 
 .field-reset {
   background: transparent;
   border: none;
-  color: #7d8bd8;
+  color: var(--accent-link);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   padding: 0 0.1rem;
   line-height: 1;
 }
 
 .field-reset:hover {
-  color: #a8b4ff;
+  color: var(--accent-link-hover);
 }
 
 .params-defaults-row {
@@ -847,12 +983,12 @@ textarea {
 
 .params-defaults-button {
   width: 100%;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   padding: 0.4rem;
 }
 
 .params-saved-note {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   word-break: break-word;
 }
 
@@ -882,8 +1018,8 @@ a.mode-tab {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.78rem;
-  color: #9db4e8;
+  font-size: var(--fs-sm);
+  color: var(--accent-soft);
 }
 
 .render-indicator[hidden] {
@@ -894,12 +1030,12 @@ a.mode-tab {
    (components/UpdateNotice.jsx): the active tab's colours, so it reads as
    something to do rather than one more link. */
 .mode-tab.update-tab {
-  background: #24304a;
-  color: #cdd7f5;
+  background: var(--accent-bg);
+  color: var(--accent-text);
 }
 
 .mode-tab.update-tab:hover {
-  background: #2c3a5a;
+  background: var(--accent-bg-hover);
 }
 
 /* The browser's "Reload to update" says one word on a phone, where the
@@ -922,8 +1058,8 @@ a.mode-tab {
   width: 0.85rem;
   height: 0.85rem;
   border-radius: 50%;
-  border: 2px solid #35407a;
-  border-top-color: #9db4e8;
+  border: 2px solid var(--accent-border);
+  border-top-color: var(--accent-soft);
   animation: render-spin 0.8s linear infinite;
   flex-shrink: 0;
 }
@@ -938,19 +1074,20 @@ a.mode-tab {
    three-quarter ring still reads as "busy", so nothing more is needed. */
 
 .source-note {
-  font-size: 0.75rem;
-  color: #8b8c91;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
   margin-top: 1.5rem;
   word-break: break-word;
 }
 
 .error-text {
-  color: #e07f7f;
-  font-size: 0.82rem;
+  color: var(--danger);
+  font-size: var(--fs-sm);
 }
 
 .viewer-panel {
   position: relative;
+  background: var(--viewer-bg);
   min-height: 0;
   min-width: 0;
   display: flex;
@@ -965,7 +1102,7 @@ a.mode-tab {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8b8c91;
+  color: var(--text-dim);
   padding: 1rem;
   text-align: center;
 }
@@ -993,33 +1130,8 @@ a.mode-tab {
    hidden so it reads as "off" without getting in the way. Its height is
    the toolbar's other controls' (.viewer-tool, the Undo/Redo circles):
    without a label (under 900 px) the eye icon alone made it half as tall. */
-.viewer-helpers-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 1.75rem;
-  background: rgba(42, 43, 46, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1;
-  padding: 0.35rem 0.65rem;
-}
-
-.viewer-helpers-toggle:hover {
-  background: #34353a;
-}
-
 .viewer-helpers-toggle[aria-pressed="false"] {
-  color: #9a9ca3;
-  opacity: 0.75;
-}
-
-.viewer-helpers-toggle[aria-pressed="false"]:hover {
-  opacity: 1;
+  color: var(--text-muted);
 }
 
 /* DOM layer over the canvas (StlViewer's `children`): pinned to a
@@ -1074,25 +1186,36 @@ a.mode-tab {
   pointer-events: auto;
 }
 
-.viewer-tool {
+/* Every pill over the 3D view: the toolbar's controls, the helpers
+   toggle, a failed resize's Undo. */
+.viewer-tool,
+.viewer-helpers-toggle,
+.viewer-error-undo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
   min-height: 1.75rem;
-  background: rgba(42, 43, 46, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
+  background: var(--overlay-control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   line-height: 1;
   padding: 0.35rem 0.65rem;
 }
 
-.viewer-tool:hover {
-  background: #34353a;
+.viewer-tool:hover:not(:disabled),
+.viewer-helpers-toggle:hover,
+.viewer-error-undo:hover {
+  background: var(--control-hover);
+}
+
+.viewer-tool:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .viewer-fit {
@@ -1105,8 +1228,8 @@ a.mode-tab {
 .viewer-grid {
   appearance: none;
   background-image:
-    linear-gradient(45deg, transparent 50%, #8b8c91 50%),
-    linear-gradient(135deg, #8b8c91 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
   background-position:
     right 0.8rem center,
     right 0.55rem center;
@@ -1130,27 +1253,27 @@ a.mode-tab {
   flex-direction: column;
   min-width: 7rem;
   padding: 0.25rem;
-  background: #232428;
-  border: 1px solid #3a3b40;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
 }
 
 .viewer-view-item {
   background: none;
   border: 0;
-  border-radius: 5px;
-  color: #e6e6e6;
+  border-radius: var(--radius);
+  color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   padding: 0.4rem 0.6rem;
   text-align: left;
 }
 
 .viewer-view-item:hover,
 .viewer-view-item:focus-visible {
-  background: #34353a;
+  background: var(--control-hover);
 }
 
 /* A drag, or a size box, has the user's attention: the pill would only
@@ -1226,10 +1349,10 @@ a.mode-tab {
 .viewer-handle-dot {
   width: 11px;
   height: 11px;
-  background: #1d1e22;
-  border: 1.5px solid #ffffff;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  background: var(--surface);
+  border: 1.5px solid var(--white);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-outline);
   transition:
     width 0.08s,
     height 0.08s;
@@ -1237,8 +1360,8 @@ a.mode-tab {
 
 .viewer-handle-corner .viewer-handle-dot,
 .viewer-handle-top .viewer-handle-dot {
-  background: #ffffff;
-  border-color: #1d1e22;
+  background: var(--white);
+  border-color: var(--surface);
 }
 
 /* A hole's move handle: round, so it doesn't read as a resize. */
@@ -1250,12 +1373,12 @@ a.mode-tab {
 .viewer-handle:focus-visible .viewer-handle-dot {
   width: 13px;
   height: 13px;
-  box-shadow: 0 0 0 2px #6b84e8;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .viewer-handle[data-dragging] .viewer-handle-dot {
-  background: #6b84e8;
-  border-color: #ffffff;
+  background: var(--accent);
+  border-color: var(--white);
 }
 
 /* The height handle's stem, back down to the top face (StlViewer sets its
@@ -1265,7 +1388,7 @@ a.mode-tab {
   left: 50%;
   top: 50%;
   height: 1px;
-  background: rgba(255, 255, 255, 0.75);
+  background: var(--overlay-white);
   transform-origin: 0 50%;
   pointer-events: none;
   z-index: -1;
@@ -1275,10 +1398,10 @@ a.mode-tab {
 .viewer-handle-readout,
 .viewer-drag-label {
   padding: 0.15rem 0.45rem;
-  background: rgba(23, 24, 27, 0.94);
-  border-radius: 4px;
-  color: #e6e6e6;
-  font-size: 0.72rem;
+  background: var(--overlay-inset);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -1289,7 +1412,7 @@ a.mode-tab {
   position: absolute;
   left: 0;
   top: 0;
-  border: 1px solid #3a3b40;
+  border: 1px solid var(--border-strong);
 }
 
 /* The ghost's label (not .viewer-label: the Holes tests count those),
@@ -1302,7 +1425,7 @@ a.mode-tab {
   left: 0;
   top: 0;
   z-index: 3;
-  border: 1px solid #6b84e8;
+  border: 1px solid var(--accent);
 }
 
 .viewer-drag-label:empty {
@@ -1318,24 +1441,35 @@ a.mode-tab {
   align-items: center;
   gap: 0.35rem;
   padding: 0.3rem 0.45rem;
-  background: #232428;
-  border: 1px solid #6b84e8;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  color: #c9cacd;
-  font-size: 0.78rem;
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
   pointer-events: auto;
 }
 
 .viewer-handle-editor input[type="text"] {
   width: 5.5rem;
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  border-radius: 4px;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
   font: inherit;
   font-variant-numeric: tabular-nums;
   padding: 0.3rem 1.2rem 0.3rem 0.45rem;
+}
+
+/* A message that something failed, wherever it shows: over the viewer,
+   in the sidebar, in the import dialog's report. */
+.viewer-error-note,
+.bench-config-error,
+.bench-error,
+.bench-report {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
 }
 
 /* A handle commit that didn't render: the way back, where the handles
@@ -1351,42 +1485,23 @@ a.mode-tab {
   gap: 0.6rem;
   margin: 0;
   padding: 0.4rem 0.45rem 0.4rem 0.75rem;
-  background: #2a1616;
-  border: 1px solid #5a2a2a;
-  border-radius: 6px;
-  color: #e07f7f;
-  font-size: 0.82rem;
+  color: var(--danger);
+  font-size: var(--fs-sm);
 }
 
 .viewer-error-undo {
-  background: rgba(42, 43, 46, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.75rem;
+  flex-shrink: 0;
   padding: 0.3rem 0.7rem;
-}
-
-.viewer-error-undo:hover {
-  background: #34353a;
 }
 
 /* The header's size while a resize renders: what it will be, muted. */
 .outside-dimensions.is-predicted {
-  color: #8b8c91;
+  color: var(--text-dim);
 }
 
 .viewer-unavailable p {
   margin: 0;
   max-width: 40ch;
-}
-
-.download-button {
-  position: absolute;
-  bottom: 1.25rem;
-  right: 1.25rem;
 }
 
 /* Library's viewer: "Copy for Layerling" beside "Download STL", the pair
@@ -1408,11 +1523,14 @@ a.mode-tab {
 /* The secondary action: outlined, like the header's "Open in Bench". A
    view has one filled button, its main way out (Download STL, or Print…
    on a phone); every other action beside it is outlined. */
-.layerling-button,
 .secondary-button {
   background: transparent;
-  border: 1px solid #3a5aa0;
-  color: #9db4e8;
+  border: 1px solid var(--primary-strong);
+  color: var(--accent-soft);
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: var(--accent-bg-subtle);
 }
 
 /* An empty Bench or Holes tab: what is behind its part picker (the
@@ -1423,6 +1541,8 @@ a.mode-tab {
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  /* The frame of .bench-empty-drop, below. */
+  position: relative;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1441,9 +1561,9 @@ a.mode-tab {
 }
 
 .bench-empty-lead {
-  font-size: 1.15rem;
+  font-size: var(--fs-2xl);
   font-weight: 600;
-  color: #d8d9db;
+  color: var(--text-2);
 }
 
 .bench-empty-card .render-button .shortcut-hint {
@@ -1458,10 +1578,6 @@ a.mode-tab {
 
 /* The empty tab is a drop target for a model file (hooks/useFileDrop.js):
    the whole area, outlined while one is over it, with what the drop does. */
-.bench-empty {
-  position: relative;
-}
-
 .bench-empty-drop {
   position: absolute;
   inset: 1rem;
@@ -1469,11 +1585,11 @@ a.mode-tab {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed #6b84e8;
-  border-radius: 12px;
-  background: rgba(30, 35, 51, 0.88);
-  color: #cdd7f5;
-  font-size: 1.05rem;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-xl);
+  background: var(--overlay-accent);
+  color: var(--accent-text);
+  font-size: var(--fs-xl);
   font-weight: 600;
   pointer-events: none;
 }
@@ -1484,15 +1600,7 @@ a.mode-tab {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.85rem;
-}
-
-.bench-sidebar h3 {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #7d7e83;
-  margin: 1.5rem 0 0.5rem;
+  font-size: var(--fs-md);
 }
 
 /* The root's name and its "Select root" toggle on one line; a long name
@@ -1513,25 +1621,25 @@ a.mode-tab {
    attached part's name in the tree. */
 .bench-root-select {
   flex: none;
-  background: #2a2b2e;
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   line-height: 1;
   padding: 0.35rem 0.65rem;
 }
 
 .bench-root-select:hover {
-  background: #34353a;
+  background: var(--control-hover);
 }
 
 .bench-root-select[aria-pressed="true"] {
-  background: #3b3416;
-  border-color: #ffd23f;
-  color: #ffd23f;
+  background: var(--highlight-bg);
+  border-color: var(--highlight);
+  color: var(--highlight);
 }
 
 @media (pointer: coarse) {
@@ -1549,8 +1657,8 @@ a.mode-tab {
   margin-top: 0.4rem;
   padding: 0.3rem 0;
   background: transparent;
-  color: #9db4e8;
-  font-size: 0.85rem;
+  color: var(--accent-soft);
+  font-size: var(--fs-md);
   font-weight: 500;
 }
 
@@ -1565,9 +1673,9 @@ a.mode-tab {
 }
 
 .bench-child-list li {
-  background: #1c1d20;
-  border: 1px solid #2a2b2e;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
   padding: 0.5rem 0.6rem;
   margin-bottom: 0.5rem;
 }
@@ -1576,20 +1684,20 @@ a.mode-tab {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .bench-remove {
   background: transparent;
   border: none;
-  color: #9a9ba0;
+  color: var(--text-muted);
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   padding: 0.1rem 0.3rem;
 }
 
 .bench-remove:hover {
-  color: #e07f7f;
+  color: var(--danger);
 }
 
 .bench-child-meta {
@@ -1597,15 +1705,15 @@ a.mode-tab {
   justify-content: space-between;
   align-items: center;
   margin-top: 0.35rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 .bench-child-meta select {
-  background: #17181b;
-  border: 1px solid #33343a;
-  color: #e6e6e6;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
   padding: 0.15rem 0.3rem;
 }
 
@@ -1616,7 +1724,7 @@ a.mode-tab {
   align-items: center;
   gap: 0.25rem 0.5rem;
   margin: 0.35rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 /* The control keeps to the right edge, also once a narrow sidebar has
@@ -1628,7 +1736,7 @@ a.mode-tab {
 .bench-offset-field input {
   width: 4.5rem;
   padding: 0.15rem 0.3rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 .bench-shift-inputs {
@@ -1649,16 +1757,16 @@ a.mode-tab {
 }
 
 .bench-name-field input {
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 0.4rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-md);
 }
 
 .bench-name-field input::placeholder {
-  color: #8b8c91;
+  color: var(--text-dim);
 }
 
 .bench-name-modal {
@@ -1667,13 +1775,13 @@ a.mode-tab {
 
 .bench-name-help {
   margin: 0 0 0.75rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
 .bench-name-help code {
-  font-size: 0.78rem;
-  color: #d8d9db;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
 }
 
 .bench-name-form {
@@ -1693,20 +1801,42 @@ a.mode-tab {
   text-align: center;
 }
 
-/* An export few people need, as a text link under the buttons. */
-.bench-export-link {
-  align-self: center;
-  margin-top: 0.2rem;
-  padding: 0.2rem 0.4rem;
+/* components/ExportPanel.jsx: under the filled Download STL, the other
+   formats and the apps a model can be sent to, as two short lists of
+   quiet rows. A row is a button the width of the sidebar, its label on
+   the left like a menu item's. */
+.export-group {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+}
+
+.export-group-heading {
+  margin: 0 0 0.15rem;
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+}
+
+.export-row {
+  padding: 0.4rem 0.55rem;
+  margin: 0 -0.55rem;
   background: transparent;
   border: none;
-  font-size: 0.8rem;
-  color: #8fb0e8;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
+  text-align: left;
+  color: var(--accent-soft);
   cursor: pointer;
 }
 
-.bench-export-link:hover {
-  text-decoration: underline;
+.export-row:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--accent-text);
+}
+
+.export-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Presets + config import (components/bench/PresetsPanel.jsx), in the
@@ -1725,30 +1855,30 @@ a.mode-tab {
 .bench-preset-name {
   flex: 1;
   min-width: 0;
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 0.4rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-md);
 }
 
 .bench-preset-name::placeholder {
-  color: #8b8c91;
+  color: var(--text-dim);
 }
 
 .bench-preset-save-button {
   padding: 0.4rem 0.8rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   flex-shrink: 0;
 }
 
 .bench-preset-save-button:disabled {
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .bench-presets-empty {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   margin: 0;
 }
 
@@ -1762,9 +1892,9 @@ a.mode-tab {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  background: #1c1d20;
-  border: 1px solid #2a2b2e;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
   padding: 0.15rem 0.3rem 0.15rem 0;
 }
 
@@ -1781,17 +1911,17 @@ a.mode-tab {
   gap: 0.1rem;
   background: transparent;
   border: none;
-  color: #d8d9db;
+  color: var(--text-2);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   text-align: left;
   padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .bench-preset-load:hover {
-  background: #202126;
+  background: var(--surface-2);
 }
 
 .bench-preset-title {
@@ -1802,7 +1932,7 @@ a.mode-tab {
 }
 
 .bench-preset-meta {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
 }
 
 .bench-config-import {
@@ -1811,14 +1941,7 @@ a.mode-tab {
 
 .bench-config-error {
   margin: 0;
-  background: #2a1616;
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-}
-
-.bench-picker-toolbar .bench-import-button {
-  flex: 1;
-  min-width: 0;
 }
 
 .bench-viewer {
@@ -1827,13 +1950,13 @@ a.mode-tab {
 
 .bench-node-params-details {
   margin-top: 0.6rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 
 .bench-node-params-details summary {
   cursor: pointer;
-  color: #9a9ba0;
-  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1852,17 +1975,17 @@ a.mode-tab {
 }
 
 .bench-attach-here {
-  background: #17181b;
-  border: 1px dashed #3a6b4f;
-  color: #7fd9a0;
-  border-radius: 4px;
-  font-size: 0.7rem;
+  background: var(--bg-inset);
+  border: 1px dashed var(--success-border);
+  color: var(--success);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-2xs);
   padding: 0.2rem 0.4rem;
   cursor: pointer;
 }
 
 .bench-attach-here:hover {
-  background: #1c2e22;
+  background: var(--success-bg-hover);
 }
 
 .bench-tree-node {
@@ -1871,7 +1994,7 @@ a.mode-tab {
 
 /* Selected node: same yellow as the outline and marker hover in the scene. */
 .bench-child-list li.bench-tree-node.is-selected {
-  border-color: #ffd23f;
+  border-color: var(--highlight);
 }
 
 .bench-node-name {
@@ -1883,16 +2006,16 @@ a.mode-tab {
   text-align: left;
   padding: 0.1rem 0.3rem;
   margin-left: -0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .bench-node-name:hover {
-  background: #25262a;
+  background: var(--surface-3);
 }
 
 .bench-node-name[aria-pressed="true"] {
-  color: #ffd23f;
+  color: var(--highlight);
 }
 
 .rotation-controls {
@@ -1925,17 +2048,17 @@ a.mode-tab {
   width: 1.9rem;
   height: 1.9rem;
   padding: 0;
-  background: #2a2b2e;
-  border: 1px solid #3a3b40;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  color: #ffd23f;
-  font-size: 1.05rem;
+  color: var(--highlight);
+  font-size: var(--fs-xl);
   line-height: 1;
   cursor: pointer;
 }
 
 .spin-button:hover {
-  background: #34353a;
+  background: var(--control-hover);
 }
 
 /* The floating controls over the selected part in the scene: the pill,
@@ -1963,10 +2086,10 @@ a.mode-tab {
 .bench-overlay-hint {
   margin: 0;
   padding: 0.1rem 0.5rem;
-  background: rgba(23, 24, 27, 0.8);
-  border-radius: 999px;
-  color: #9a9ba0;
-  font-size: 0.72rem;
+  background: var(--overlay-inset-soft);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
@@ -2013,12 +2136,12 @@ a.mode-tab {
   gap: 0.4rem;
   margin-bottom: 0.6rem;
   padding: 0.25rem 0.4rem 0.25rem 0.75rem;
-  background: rgba(23, 24, 27, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  color: #e6e6e6;
-  font-size: 0.8rem;
+  background: var(--overlay-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font-size: var(--fs-sm);
   white-space: nowrap;
 }
 
@@ -2031,31 +2154,31 @@ a.mode-tab {
 /* "Move" and "Crop": pills that stay lit while on (aria-pressed), in
    the same yellow as the selection. */
 .bench-rotate-pill {
-  background: #2a2b2e;
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   line-height: 1;
   padding: 0.35rem 0.6rem;
 }
 
 .bench-rotate-pill:hover {
-  background: #34353a;
+  background: var(--control-hover);
 }
 
 .bench-rotate-pill[aria-pressed="true"] {
-  background: #3b3416;
-  border-color: #ffd23f;
-  color: #ffd23f;
+  background: var(--highlight-bg);
+  border-color: var(--highlight);
+  color: var(--highlight);
 }
 
 /* The crop switch in the sidebar (root section and each node): a small
    checkbox row, the exact twin of the scene's Crop pill. */
 .bench-crop-field {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   margin: 0.4rem 0 0.2rem;
   gap: 0.45rem;
 }
@@ -2071,25 +2194,25 @@ a.mode-tab {
   justify-content: center;
   background: transparent;
   border: none;
-  color: #9a9ba0;
+  color: var(--text-muted);
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   padding: 0.1rem 0.3rem;
 }
 
 .bench-rotate-delete:hover {
-  color: #e07f7f;
+  color: var(--danger);
 }
 
 .bench-rotate-close:hover {
-  color: #e6e6e6;
+  color: var(--text);
 }
 
 .bench-child-list-nested {
   list-style: none;
   margin: 0.6rem 0 0 0.75rem;
   padding: 0 0 0 0.6rem;
-  border-left: 1px dashed #33343a;
+  border-left: 1px dashed var(--border);
 }
 
 .bench-error {
@@ -2099,9 +2222,7 @@ a.mode-tab {
   right: 1.25rem;
   max-width: 60ch;
   margin: 0;
-  background: #2a1616;
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
 }
 
 /* A failed root resize's way back, after its message. */
@@ -2113,10 +2234,10 @@ a.mode-tab {
    and paints ::backdrop; padding lives on the inner panel so a click on
    the dialog element itself can only mean "backdrop". */
 .bench-modal {
-  background: #17181b;
-  color: #e6e6e6;
-  border: 1px solid #2a2b2e;
-  border-radius: 10px;
+  background: var(--bg-inset);
+  color: var(--text);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 0;
   width: min(360px, 100vw - 2rem);
   max-height: min(80vh, calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
@@ -2124,7 +2245,7 @@ a.mode-tab {
 }
 
 .bench-modal::backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--backdrop);
 }
 
 .bench-modal-panel {
@@ -2167,17 +2288,17 @@ a.mode-tab {
   align-items: center;
   gap: 0.4rem;
   background: transparent;
-  border: 1px solid #33343a;
-  border-radius: 6px;
-  color: #b8b9bd;
-  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
   padding: 0.25rem 0.55rem;
   cursor: pointer;
 }
 
 .bench-modal-header-button:hover {
-  background: #202126;
-  color: #e6e6e6;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .bench-modal-header-button .shortcut-hint {
@@ -2191,9 +2312,9 @@ a.mode-tab {
   margin-left: auto;
   background: transparent;
   border: none;
-  border-radius: 6px;
-  color: #8b8c91;
-  font-size: 1.4rem;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-size: var(--fs-3xl);
   line-height: 1;
   cursor: pointer;
 }
@@ -2228,10 +2349,6 @@ a.bench-modal-header-button {
 }
 
 .settings-section {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #7d7e83;
   margin: 1.25rem 0 0.4rem;
 }
 
@@ -2240,7 +2357,7 @@ a.bench-modal-header-button {
 }
 
 .settings-help {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   margin: -0.4rem 0 0;
 }
 
@@ -2263,7 +2380,7 @@ a.bench-modal-header-button {
    looking like one. */
 .settings-update-status {
   margin: 0 0 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .settings-backup a.bench-modal-cancel {
@@ -2274,13 +2391,13 @@ a.bench-modal-header-button {
 }
 
 .settings-update-restart {
-  background: #24304a;
-  border-color: #35407a;
-  color: #cdd7f5;
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 
 .settings-update-restart:hover {
-  background: #2c3a5a;
+  background: var(--accent-bg-hover);
 }
 
 /* Settings > Coding agents (components/McpSettings.jsx): the address and
@@ -2288,7 +2405,7 @@ a.bench-modal-header-button {
    one is copied by hand; three buttons wrap on a narrow window. */
 .settings-mcp input[readonly] {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 
 .settings-mcp .settings-backup {
@@ -2312,7 +2429,7 @@ a.bench-modal-header-button {
   list-style: none;
   margin: 0 0 0.75rem;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .settings-order-row {
@@ -2321,7 +2438,7 @@ a.bench-modal-header-button {
   align-items: flex-start;
   gap: 0.5rem;
   padding: 0.35rem 0;
-  border-bottom: 1px solid #33343a;
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-order-row:last-child {
@@ -2341,18 +2458,18 @@ a.bench-modal-header-button {
 }
 
 .settings-order-row.is-hidden .settings-system-toggle span {
-  color: #7d7e83;
+  color: var(--text-dim);
   text-decoration: line-through;
 }
 
 .settings-parts {
   margin: 0.15rem 0 0 1.6rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
 }
 
 .settings-parts summary {
   cursor: pointer;
-  color: #7d8bd8;
+  color: var(--accent-link);
 }
 
 .settings-part-list {
@@ -2372,11 +2489,11 @@ a.bench-modal-header-button {
 }
 
 .settings-part-list input:not(:checked) + span {
-  color: #7d7e83;
+  color: var(--text-dim);
 }
 
 .settings-part-list input:disabled + span {
-  color: #4a4b52;
+  color: var(--text-disabled);
 }
 
 .settings-order-actions {
@@ -2387,23 +2504,23 @@ a.bench-modal-header-button {
 
 .settings-order-actions button {
   background: transparent;
-  border: 1px solid #33343a;
-  border-radius: 4px;
-  color: #7d8bd8;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--accent-link);
   cursor: pointer;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   line-height: 1;
   padding: 0.3rem 0.45rem;
 }
 
 .settings-order-actions button:hover:not(:disabled) {
-  color: #a8b4ff;
-  background: #202126;
+  color: var(--accent-link-hover);
+  background: var(--surface-2);
 }
 
 .settings-order-actions button:disabled {
-  color: #4a4b52;
-  cursor: default;
+  color: var(--text-disabled);
+  cursor: not-allowed;
 }
 
 .settings-order-reset {
@@ -2414,16 +2531,21 @@ a.bench-modal-header-button {
   width: 100%;
   margin-top: 0.75rem;
   background: transparent;
-  border: 1px solid #33343a;
-  color: #d8d9db;
+  border: 1px solid var(--border);
+  color: var(--text-2);
   padding: 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
-.bench-modal-cancel:hover {
-  background: #202126;
+.bench-modal-cancel:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.bench-modal-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* A yes-or-no question (ConfirmDialog.jsx): the heading is the question,
@@ -2434,7 +2556,7 @@ a.bench-modal-header-button {
 
 .confirm-detail {
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1.45;
 }
 
@@ -2459,22 +2581,22 @@ a.bench-modal-header-button {
    highlighted slot) stays in view behind it. A <dialog>, so the top layer
    puts it over everything without a z-index. */
 .command-palette {
-  background: #17181b;
-  color: #e6e6e6;
-  border: 1px solid #2f3136;
-  border-radius: 12px;
+  background: var(--bg-inset);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   padding: 0;
   width: min(640px, 100vw - 2rem);
   max-height: min(560px, 100dvh - 14vh - 1rem);
   margin: 12vh auto auto;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 
 /* The shade fades in rather than snapping on with the panel. The global
    reduced-motion rule above doesn't reach ::backdrop, so it opts out here. */
 .command-palette::backdrop {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--backdrop-soft);
   animation: command-palette-shade 180ms ease-out;
 }
 
@@ -2513,7 +2635,7 @@ a.bench-modal-header-button {
 /* A model file being dragged over a palette that takes one: what the drop
    will do, over the list (hooks/useFileDrop.js). */
 .command-palette.is-drop-over {
-  border-color: #6b84e8;
+  border-color: var(--accent);
 }
 
 .command-palette-drop {
@@ -2525,11 +2647,11 @@ a.bench-modal-header-button {
   justify-content: center;
   padding: 1rem;
   text-align: center;
-  border: 2px dashed #6b84e8;
-  border-radius: 9px;
-  background: rgba(23, 24, 27, 0.92);
-  color: #cdd7f5;
-  font-size: 0.95rem;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-inset);
+  color: var(--accent-text);
+  font-size: var(--fs-lg);
   font-weight: 600;
   pointer-events: none;
 }
@@ -2541,14 +2663,19 @@ a.bench-modal-header-button {
   padding: 0.55rem 0.6rem 0 0.9rem;
 }
 
-.command-palette-title {
-  flex: 1;
-  margin: 0;
-  font-size: 0.72rem;
+/* The palette's own labels: its title and its section names. */
+.command-palette-title,
+.command-palette-section {
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #8b8c91;
+  color: var(--text-dim);
+}
+
+.command-palette-title {
+  flex: 1;
+  margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2558,23 +2685,23 @@ a.bench-modal-header-button {
 .command-palette-close {
   background: transparent;
   border: none;
-  color: #8b8c91;
-  border-radius: 6px;
+  color: var(--text-dim);
+  border-radius: var(--radius);
   padding: 0.15rem 0.45rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1.2;
   cursor: pointer;
 }
 
 .command-palette-back {
   margin-left: -0.5rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-xl);
 }
 
 .command-palette-back:hover,
 .command-palette-close:hover {
-  background: #24252a;
-  color: #e6e6e6;
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 .command-palette-search {
@@ -2582,7 +2709,13 @@ a.bench-modal-header-button {
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0.9rem 0.6rem;
-  border-bottom: 1px solid #26272c;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* The field has no ring of its own (it fills the dialog's top): the rule
+   under it takes the focus colour instead. */
+.command-palette-search:focus-within {
+  border-bottom-color: var(--accent);
 }
 
 .command-palette-input {
@@ -2591,14 +2724,14 @@ a.bench-modal-header-button {
   background: transparent;
   border: none;
   outline: none;
-  color: #f0f0f2;
+  color: var(--text);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--fs-xl);
   padding: 0.3rem 0;
 }
 
 .command-palette-input::placeholder {
-  color: #6c6d73;
+  color: var(--text-dim);
 }
 
 .command-palette-accessory {
@@ -2606,8 +2739,8 @@ a.bench-modal-header-button {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #9a9ba0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }
 
 .command-palette-accessory select {
@@ -2624,7 +2757,7 @@ a.bench-modal-header-button {
 .command-palette-note,
 .command-palette-error {
   margin: 0.55rem 0.9rem 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   line-height: 1.4;
 }
 
@@ -2638,16 +2771,11 @@ a.bench-modal-header-button {
 
 .command-palette-section {
   padding: 0.6rem 0.55rem 0.25rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #7c7d83;
 }
 
 .command-palette-empty {
   margin: 0.9rem 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .command-row {
@@ -2655,20 +2783,20 @@ a.bench-modal-header-button {
   align-items: center;
   gap: 0.6rem;
   padding: 0.38rem 0.55rem;
-  border-radius: 7px;
+  border-radius: var(--radius);
   cursor: pointer;
-  font-size: 0.88rem;
-  color: #d8d9db;
+  font-size: var(--fs-md);
+  color: var(--text-2);
 }
 
 .command-row.is-active {
-  background: #24304a;
-  color: #f0f2fa;
+  background: var(--accent-bg);
+  color: var(--text-strong);
 }
 
 .command-row.is-disabled {
   cursor: default;
-  color: #6c6d73;
+  color: var(--text-dim);
 }
 
 .command-row-text {
@@ -2688,7 +2816,7 @@ a.bench-modal-header-button {
 
 .command-row-title mark {
   background: transparent;
-  color: #9fb4ff;
+  color: var(--accent-link-hover);
   font-weight: 600;
 }
 
@@ -2699,12 +2827,12 @@ a.bench-modal-header-button {
 .command-row-subtitle {
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #7c7d83;
-  font-size: 0.78rem;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
 }
 
 .command-row.is-active .command-row-subtitle {
-  color: #a3aac4;
+  color: var(--accent-soft);
 }
 
 .command-row-end {
@@ -2712,17 +2840,17 @@ a.bench-modal-header-button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #7c7d83;
-  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
 }
 
 .command-row-check {
-  color: #8fd19e;
-  font-size: 0.85rem;
+  color: var(--success);
+  font-size: var(--fs-md);
 }
 
 .command-row-more {
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 
@@ -2741,15 +2869,15 @@ a.bench-modal-header-button {
 }
 
 .command-glyph {
-  border-radius: 5px;
-  background: #222328;
-  color: #9a9ba0;
-  font-size: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
 }
 
 .command-row.is-active .command-glyph {
-  background: #2f3c5c;
-  color: #cdd7f5;
+  background: var(--accent-bg-hover);
+  color: var(--accent-text);
 }
 
 /* A part's gallery render (sync-scad.mjs copies docs/img into public/),
@@ -2757,8 +2885,8 @@ a.bench-modal-header-button {
 .command-thumb {
   width: 2.5rem;
   height: 1.875rem;
-  border-radius: 5px;
-  background: #222328;
+  border-radius: var(--radius);
+  background: var(--surface-2);
   overflow: hidden;
 }
 
@@ -2769,8 +2897,8 @@ a.bench-modal-header-button {
 }
 
 .command-thumb-empty {
-  color: #8b8c91;
-  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -2780,15 +2908,8 @@ a.bench-modal-header-button {
 }
 
 .command-key {
-  font-family: inherit;
-  font-size: 0.7rem;
   min-width: 1.3em;
   text-align: center;
-  color: #9a9ba0;
-  background: #111214;
-  border: 1px solid #33343a;
-  border-radius: 4px;
-  padding: 0.05rem 0.3rem;
 }
 
 .command-palette-footer {
@@ -2797,9 +2918,9 @@ a.bench-modal-header-button {
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
   padding: 0.45rem 0.9rem;
-  border-top: 1px solid #26272c;
-  font-size: 0.75rem;
-  color: #8b8c91;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
 }
 
 .command-palette-hint {
@@ -2821,13 +2942,13 @@ a.bench-modal-header-button {
   bottom: calc(1.5rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 30;
-  background: #24304a;
-  color: #e6eaf7;
-  border: 1px solid #35407a;
-  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--text);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
   padding: 0.45rem 1rem;
-  font-size: 0.85rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: var(--fs-md);
+  box-shadow: var(--shadow-popover);
   pointer-events: none;
 }
 
@@ -2855,7 +2976,7 @@ a.bench-modal-header-button {
   }
 
   :root:not(.desktop) .command-palette-input {
-    font-size: 1rem;
+    font-size: var(--fs-xl);
   }
 }
 
@@ -2877,7 +2998,7 @@ a.bench-modal-header-button {
   .command-palette-back,
   .command-palette-close {
     padding: 0.4rem 0.7rem;
-    font-size: 1rem;
+    font-size: var(--fs-xl);
   }
 }
 
@@ -2907,7 +3028,7 @@ a.bench-modal-header-button {
 
 .shortcuts-list {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .shortcuts-row {
@@ -2916,7 +3037,7 @@ a.bench-modal-header-button {
   gap: 1rem;
   align-items: baseline;
   padding: 0.3rem 0;
-  border-bottom: 1px solid #26272b;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .shortcuts-row:last-child {
@@ -2937,30 +3058,25 @@ a.bench-modal-header-button {
 
 .shortcuts-action {
   margin: 0;
-  color: #d8d9db;
+  color: var(--text-2);
 }
 
 .shortcuts-key {
-  font-family: inherit;
-  font-size: 0.72rem;
-  color: #c9cacd;
-  background: #111214;
-  border: 1px solid #33343a;
+  color: var(--text-2);
   border-bottom-width: 2px;
-  border-radius: 3px;
   padding: 0.05rem 0.35rem;
   white-space: nowrap;
 }
 
 .shortcuts-pointer {
-  color: #c9cacd;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
 .shortcuts-plus,
 .shortcuts-or {
-  color: #8b8c91;
-  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-size: var(--fs-2xs);
 }
 
 /* "1, 2 or 3": the comma against the key before it, not floating
@@ -2970,7 +3086,7 @@ a.bench-modal-header-button {
 }
 
 .shortcuts-note {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   margin: 0.4rem 0 0;
 }
 
@@ -3013,11 +3129,11 @@ a.bench-modal-header-button {
   left: 0;
   top: 0;
   padding: 0.1rem 0.4rem;
-  background: rgba(23, 24, 27, 0.9);
-  border: 1px solid #3a3b40;
-  border-radius: 4px;
-  color: #e6e6e6;
-  font-size: 0.72rem;
+  background: var(--overlay-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -3031,11 +3147,11 @@ a.bench-modal-header-button {
   z-index: 1;
   pointer-events: none;
   padding: 0.3rem 0.65rem;
-  background: rgba(23, 24, 27, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #ffd23f;
-  font-size: 0.75rem;
+  background: var(--overlay-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--highlight);
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
@@ -3049,10 +3165,10 @@ a.bench-modal-header-button {
   align-items: center;
   gap: 0.3rem;
   padding: 1.6rem 1rem 1.4rem;
-  border: 1.5px dashed #3f4047;
-  border-radius: 10px;
-  background: #1c1d20;
-  color: #d8d9db;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-2);
   text-align: center;
   transition:
     border-color 0.15s ease,
@@ -3061,17 +3177,17 @@ a.bench-modal-header-button {
 
 .dropzone:hover,
 .dropzone.is-over {
-  border-color: #6b84e8;
-  background: #1e2333;
+  border-color: var(--accent);
+  background: var(--accent-bg-subtle);
 }
 
 .dropzone.is-over {
   border-style: solid;
-  color: #cdd7f5;
+  color: var(--accent-text);
 }
 
-.dropzone:focus-within {
-  outline: 2px solid #6b84e8;
+.dropzone:has(.dropzone-input:focus-visible) {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -3095,22 +3211,22 @@ a.bench-modal-header-button {
 }
 
 .dropzone-icon {
-  color: #7d8bd8;
+  color: var(--accent-link);
   margin-bottom: 0.2rem;
 }
 
 .dropzone.is-over .dropzone-icon {
-  color: #a8b4ff;
+  color: var(--accent-link-hover);
 }
 
 .dropzone-label {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
 .dropzone-hint {
-  font-size: 0.78rem;
-  color: #8b8c91;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
 }
 
 .bench-import-dropzone {
@@ -3121,10 +3237,8 @@ a.bench-modal-header-button {
   list-style: none;
   margin: 0.5rem 0;
   padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  background: #2a1616;
-  font-size: 0.8rem;
-  color: #e0a8a8;
+  font-size: var(--fs-sm);
+  color: var(--danger-text);
 }
 
 .bench-report li + li {
@@ -3132,15 +3246,16 @@ a.bench-modal-header-button {
 }
 
 .bench-report-ok {
-  background: #16241a;
-  color: #a8e0b8;
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 
 .bench-import-viewer {
   position: relative;
   height: 260px;
-  border: 1px solid #2a2b2e;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   margin: 0.5rem 0;
 }
@@ -3149,7 +3264,7 @@ a.bench-modal-header-button {
   list-style: none;
   margin: 0 0 0.75rem;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .bench-slot-list li {
@@ -3171,7 +3286,7 @@ a.bench-modal-header-button {
 }
 
 .bench-body-size {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
@@ -3194,7 +3309,7 @@ a.bench-modal-header-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #111214;
+  background: var(--bg);
 }
 
 .boot-splash img {
@@ -3208,8 +3323,8 @@ a.bench-modal-header-button {
   right: 0;
   top: calc(50% + min(14vmin, 80px) + 1.25rem);
   text-align: center;
-  color: #9a9ba0;
-  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-size: var(--fs-lg);
 }
 
 .error-screen {
@@ -3220,7 +3335,7 @@ a.bench-modal-header-button {
   justify-content: center;
   padding: 1rem;
   text-align: center;
-  color: #9a9ba0;
+  color: var(--text-muted);
 }
 
 /* ---------------------------------------------------------------------
@@ -3280,7 +3395,7 @@ a.bench-modal-header-button {
 
 .holes-params-note,
 .holes-editor-note {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   margin: 0.4rem 0 0.5rem;
   line-height: 1.4;
 }
@@ -3303,28 +3418,28 @@ a.bench-modal-header-button {
   align-items: center;
   gap: 0.5rem;
   padding: 0.2rem 0.6rem 0.2rem 0.2rem;
-  background: rgba(42, 43, 46, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  color: #e6e6e6;
+  background: var(--overlay-control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  color: var(--text);
 }
 
 .holes-snap-toggle {
   min-height: 1.6rem;
   padding: 0.3rem 0.7rem;
   background: transparent;
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #9a9ca3;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
   font: inherit;
   cursor: pointer;
 }
 
 .holes-snap-toggle[aria-pressed="true"] {
-  background: #35407a;
-  border-color: #4a6fb5;
-  color: #e6e6e6;
+  background: var(--accent-border);
+  border-color: var(--primary);
+  color: var(--text);
 }
 
 .holes-snap-field {
@@ -3334,7 +3449,7 @@ a.bench-modal-header-button {
 }
 
 .holes-snap-field-label {
-  color: #9a9ca3;
+  color: var(--text-muted);
 }
 
 .holes-snap-field .decimal-input > input[type="text"] {
@@ -3344,12 +3459,12 @@ a.bench-modal-header-button {
   padding-left: 0.4rem;
   /* The sidebar's field look (.field input): outside a .field these had
      the browser's own inset border and grey fill. */
-  background: #1c1d20;
-  border: 1px solid #33343a;
-  border-radius: 4px;
-  color: #e6e6e6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 .holes-snap-field:has(input:disabled) .holes-snap-field-label {
@@ -3358,7 +3473,7 @@ a.bench-modal-header-button {
 
 /* A refused move or nudge, in the snap hint's place for a moment. */
 .holes-snap-hint.holes-notice {
-  color: #e07f7f;
+  color: var(--danger);
 }
 
 /* A failed handle change's way back, after the render error's message. */
@@ -3383,16 +3498,6 @@ a.bench-modal-header-button {
   }
 }
 
-.holes-key {
-  font-family: inherit;
-  font-size: 0.7rem;
-  color: #c9cacd;
-  background: #111214;
-  border: 1px solid #33343a;
-  border-radius: 3px;
-  padding: 0.05rem 0.3rem;
-}
-
 .holes-presets {
   display: flex;
   flex-direction: column;
@@ -3412,9 +3517,9 @@ a.bench-modal-header-button {
 
 .holes-preset-group h4 {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
-  color: #9a9ba0;
+  color: var(--text-muted);
 }
 
 .holes-preset-group.is-open {
@@ -3429,7 +3534,7 @@ a.bench-modal-header-button {
   width: 100%;
   padding: 0.3rem 0.15rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -3438,12 +3543,12 @@ a.bench-modal-header-button {
 }
 
 .holes-preset-group-toggle:hover:not(:disabled) {
-  background: #1c1d20;
-  color: #e6e6e6;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .holes-preset-group-toggle:disabled {
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .holes-preset-group-caret {
@@ -3461,7 +3566,7 @@ a.bench-modal-header-button {
 
 .holes-preset-group-count {
   margin-left: auto;
-  color: #6f7075;
+  color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3481,25 +3586,25 @@ a.bench-modal-header-button {
   align-items: center;
   gap: 0.15rem;
   padding: 0.3rem 0.2rem 0.25rem;
-  background: #1c1d20;
-  border: 1px solid #2a2b2e;
-  border-radius: 6px;
-  color: #c9cacd;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  color: var(--text-2);
   cursor: pointer;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   line-height: 1;
 }
 
 .holes-preset-button:hover {
-  background: #202126;
-  border-color: #3a3b40;
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
 
 .holes-preset-button.is-active {
-  background: #24304a;
-  border-color: #6b84e8;
-  color: #cdd7f5;
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .holes-preset-button .screw-icon {
@@ -3544,7 +3649,7 @@ a.bench-modal-header-button {
 
 .holes-spec .field {
   margin-bottom: 0.6rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
 }
 
 .holes-through-field {
@@ -3580,8 +3685,8 @@ a.bench-modal-header-button {
   background: transparent;
   border: none;
   padding: 0;
-  font-size: 0.75rem;
-  color: #8fb0e8;
+  font-size: var(--fs-xs);
+  color: var(--accent-soft);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3591,29 +3696,29 @@ a.bench-modal-header-button {
 }
 
 .holes-select-all:disabled {
-  color: #55565b;
-  cursor: default;
+  color: var(--text-disabled);
+  cursor: not-allowed;
 }
 
 .holes-small-button {
   flex: 1;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   padding: 0.4rem 0.5rem;
-  background: #2a2b2e;
+  background: var(--control);
 }
 
 .holes-delete-button:disabled {
-  opacity: 0.45;
-  cursor: default;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .holes-delete-button {
-  background: #3a1f1f;
-  color: #e0a8a8;
+  background: var(--danger-bg-strong);
+  color: var(--danger-text);
 }
 
-.holes-delete-button:hover {
-  background: #4d2424;
+.holes-delete-button:hover:not(:disabled) {
+  background: var(--danger-border);
 }
 
 .holes-list {
@@ -3626,15 +3731,15 @@ a.bench-modal-header-button {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  background: #1c1d20;
-  border: 1px solid #2a2b2e;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
   padding: 0.2rem 0.3rem 0.2rem 0.3rem;
   margin-bottom: 0.4rem;
 }
 
 .holes-row.is-selected {
-  border-color: #ffd23f;
+  border-color: var(--highlight);
 }
 
 .holes-row-main {
@@ -3645,21 +3750,21 @@ a.bench-modal-header-button {
   gap: 0.5rem;
   background: transparent;
   border: none;
-  color: #d8d9db;
+  color: var(--text-2);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   text-align: left;
   padding: 0.25rem 0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .holes-row-main:hover {
-  background: #25262a;
+  background: var(--surface-3);
 }
 
 .holes-row-main[aria-pressed="true"] .holes-row-title {
-  color: #ffd23f;
+  color: var(--highlight);
 }
 
 .holes-row-text {
@@ -3676,7 +3781,7 @@ a.bench-modal-header-button {
 }
 
 .holes-row-meta {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3805,7 +3910,7 @@ a.bench-modal-header-button {
 
   /* Icon-only on mobile, so give the gear a finger-sized face. */
   :root:not(.desktop) .settings-tab {
-    font-size: 1.15rem;
+    font-size: var(--fs-2xl);
     padding: 0.3rem 0.7rem;
   }
 
@@ -3872,12 +3977,12 @@ a.bench-modal-header-button {
     overflow-y: auto;
     overscroll-behavior-x: contain;
     overscroll-behavior-y: auto;
-    border: 1px solid #2a2b2e;
+    border: 1px solid var(--border-subtle);
     border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     /* The sheet continues behind the home indicator so drawer content does
        not stop at the safe-area edge. */
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-sheet);
     transition: height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -3916,11 +4021,11 @@ a.bench-modal-header-button {
     min-height: 0;
     margin: 0 calc(-1 * var(--drawer-pad)) 0.25rem;
     padding: 0;
-    background: #17181b;
+    background: var(--bg-inset);
     border: none;
     border-radius: 0;
-    color: #c4c5c9;
-    font-size: 0.8rem;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
     font-weight: 600;
     touch-action: none;
     cursor: grab;
@@ -3931,8 +4036,8 @@ a.bench-modal-header-button {
   }
 
   :root:not(.desktop) .sidebar-toggle:hover {
-    background: #17181b;
-    color: #e6e6e6;
+    background: var(--bg-inset);
+    color: var(--text);
   }
 
   :root:not(.desktop) .sidebar-toggle:focus-visible {
@@ -3943,8 +4048,8 @@ a.bench-modal-header-button {
     display: block;
     width: 36px;
     height: 5px;
-    border-radius: 3px;
-    background: #4a4b52;
+    border-radius: var(--radius-xs);
+    background: var(--border-hover);
   }
 
   :root:not(.desktop) .sidebar-toggle-chevron {
@@ -4027,7 +4132,7 @@ a.bench-modal-header-button {
 
   :root:not(.desktop) .params-panel {
     border-right: none;
-    border-top: 1px solid #2a2b2e;
+    border-top: 1px solid var(--border-subtle);
     padding: 1rem;
     overflow: visible;
   }
@@ -4117,16 +4222,14 @@ a.bench-modal-header-button {
   }
 
   /* iOS Safari zooms the page into any focused field whose text is
-     smaller than 16px; keep every field at 1rem on small screens. */
-  :root:not(.desktop) .search-input,
-  :root:not(.desktop) .field input[type="text"],
-  :root:not(.desktop) .field select,
-  :root:not(.desktop) .bench-child-meta select,
-  :root:not(.desktop) .bench-offset-field input,
-  :root:not(.desktop) .bench-preset-name,
-  :root:not(.desktop) .viewer-handle-editor input[type="text"],
-  :root:not(.desktop) .viewer-grid {
-    font-size: 1rem;
+     smaller than 16px: every field is 16 px on small screens, by the
+     same rule as for a coarse pointer (below, which says why it is a
+     catch-all and !important). */
+  :root:not(.desktop)
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(
+      .command-palette-input
+    ) {
+    font-size: max(16px, 1rem) !important;
   }
 
   /* Above the Library's download row, which spans the bottom here. */
@@ -4140,7 +4243,7 @@ a.bench-modal-header-button {
     width: 5.5rem;
   }
 
-  .bench-shift-inputs input {
+  :root:not(.desktop) .bench-shift-inputs input {
     width: 4.2rem;
   }
 }
@@ -4149,8 +4252,8 @@ a.bench-modal-header-button {
 .holes-repeat {
   margin-top: 0.6rem;
   padding: 0.6rem;
-  border: 1px solid #2f3034;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .holes-repeat-actions {
@@ -4178,21 +4281,21 @@ a.bench-modal-header-button {
   width: 1.75rem;
   height: 1.75rem;
   padding: 0;
-  background: rgba(42, 43, 46, 0.92);
-  border: 1px solid #3a3b40;
-  border-radius: 999px;
-  color: #e6e6e6;
+  background: var(--overlay-control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   cursor: pointer;
 }
 
 .undo-redo-button:hover:not(:disabled) {
-  background: #34353a;
+  background: var(--control-hover);
 }
 
 .undo-redo-button:disabled {
-  color: #9a9ca3;
-  opacity: 0.45;
-  cursor: default;
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 @media (pointer: coarse) {
@@ -4200,12 +4303,6 @@ a.bench-modal-header-button {
     width: 44px;
     height: 44px;
   }
-}
-
-/* The nav's buttons never wrap their words (a wrapped "Cancel renders"
-   grew the nav and shifted everything under it). */
-.mode-tab {
-  white-space: nowrap;
 }
 
 /* The render-cancel button's cross: shown on phones in place of its
@@ -4222,14 +4319,14 @@ a.bench-modal-header-button {
 }
 
 .bench-fold-view[aria-pressed="true"] {
-  background: #35407a;
-  border-color: #4a6fb5;
+  background: var(--accent-border);
+  border-color: var(--primary);
 }
 
 /* The Holes tab's Measure toggle, lit while on like the Helpers toggle. */
 .viewer-measure[aria-pressed="true"] {
-  background: #35407a;
-  border-color: #4a6fb5;
+  background: var(--accent-border);
+  border-color: var(--primary);
 }
 
 /* Measure's Spacing select comes out from under the pressed pill, as part
@@ -4248,7 +4345,7 @@ a.bench-modal-header-button {
   --tuck: 1.5rem;
   margin-left: calc(-0.35rem - var(--tuck));
   padding-left: calc(0.65rem + var(--tuck));
-  border-color: #4a6fb5;
+  border-color: var(--primary);
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
@@ -4373,7 +4470,7 @@ a.bench-modal-header-button {
   .decimal-input-arrow {
     flex: none;
     width: 44px;
-    border: 1px solid #33343a;
+    border: 1px solid var(--border);
     border-left: 0;
     border-radius: 0;
     -webkit-user-select: none;
@@ -4383,7 +4480,7 @@ a.bench-modal-header-button {
 
   /* Up, the + on the right end. */
   .decimal-input-arrow:first-child {
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
 
   .decimal-input-arrow-triangle {
@@ -4402,7 +4499,7 @@ a.bench-modal-header-button {
   }
 
   .holes-select-all,
-  .bench-export-link,
+  .export-row,
   .bench-modal-header-button,
   .command-palette-back,
   .command-palette-close {
@@ -4492,15 +4589,15 @@ a.bench-modal-header-button {
 
 .install-sheet-intro {
   margin: 0 0 0.9rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1.45;
-  color: #b8b9bd;
+  color: var(--text-2);
 }
 
 .install-sheet-steps {
   margin: 0;
   padding-left: 1.25rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-lg);
   line-height: 1.5;
 }
 
@@ -4510,7 +4607,7 @@ a.bench-modal-header-button {
 
 .install-sheet-share {
   vertical-align: -0.15em;
-  color: #6b84e8;
+  color: var(--accent);
 }
 
 .install-sheet-actions {
@@ -4526,7 +4623,7 @@ a.bench-modal-header-button {
 /* Settings' "Install the app", at the top while it can be. */
 .settings-install-note {
   margin: 0 0 0.5rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .settings-install {
@@ -4548,7 +4645,7 @@ a.bench-modal-header-button {
 .print-sheet-intro,
 .print-sheet-note {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .print-sheet-rows {
@@ -4567,19 +4664,19 @@ a.bench-modal-header-button {
   justify-content: space-between;
   gap: 0.4rem 0.75rem;
   padding: 0.5rem 0.6rem;
-  background: #1c1d20;
-  border: 1px solid #2a2b2e;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
 }
 
 .print-sheet-name {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .print-sheet-error {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
 }
 
 .print-sheet-buttons,
@@ -4594,13 +4691,13 @@ a.bench-modal-header-button {
 }
 
 .print-sheet-secondary {
-  background: #2a2b2e;
+  background: var(--control);
 }
 
 .print-sheet-steps {
   margin: 0;
   padding-left: 1.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1.45;
 }
 
@@ -4639,9 +4736,9 @@ a.bench-modal-header-button {
     bottom: calc(var(--drawer-inset, 0px) - 1px);
     z-index: 11;
     padding: 0.35rem 0.5rem 0.45rem;
-    background: #17181b;
-    border-color: #2a2b2e;
-    border-radius: 14px 14px 0 0;
+    background: var(--bg-inset);
+    border-color: var(--border-subtle);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -4671,13 +4768,13 @@ a.bench-modal-header-button {
   }
 
   .holes-snap-field .decimal-input {
-    background: #1c1d20;
-    border: 1px solid #33343a;
-    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 
   .holes-snap-field .decimal-input:focus-within {
-    border-color: #4a6fb5;
+    border-color: var(--primary);
   }
 
   .holes-snap-field .decimal-input-arrows {
@@ -4696,7 +4793,7 @@ a.bench-modal-header-button {
   }
 
   .holes-snap-bar .holes-snap-field .decimal-input-arrow:active:not(:disabled) {
-    background: #2a2b30;
+    background: var(--control);
   }
 
   .holes-snap-bar .holes-snap-field .decimal-input > input[type="text"] {
@@ -4721,8 +4818,8 @@ a.bench-modal-header-button {
 .find-part-button {
   display: none;
   background: transparent;
-  border: 1px solid #3a5aa0;
-  color: #9db4e8;
+  border: 1px solid var(--primary-strong);
+  color: var(--accent-soft);
 }
 
 @media (max-width: 900px) {
@@ -4749,16 +4846,6 @@ a.bench-modal-header-button {
 
 @media (max-width: 480px) {
   :root:not(.desktop) .nav-link {
-    display: none;
-  }
-}
-
-/* A small phone's Library: Download STL alone over the viewer (with Copy
-   for Layerling and the Print… it had then, the row wrapped at 375 px,
-   over a resize handle and the failed-resize note). The palette's Library
-   section keeps Copy for Layerling. */
-@media (max-width: 480px) {
-  :root:not(.desktop) .viewer-actions .layerling-button {
     display: none;
   }
 }
@@ -4790,10 +4877,10 @@ a.bench-modal-header-button {
   gap: 0.25rem;
   padding: 0.25rem;
   margin-bottom: 0.75rem;
-  background: #1c1d20;
-  border: 1px solid #2f3034;
-  border-radius: 8px;
-  box-shadow: 0 0 0 0.3rem #17181b;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 0.3rem var(--bg-inset);
 }
 
 .drawer-tab {
@@ -4801,21 +4888,21 @@ a.bench-modal-header-button {
   min-height: 2.25rem;
   background: transparent;
   border: none;
-  border-radius: 6px;
-  color: #9a9ba0;
+  border-radius: var(--radius);
+  color: var(--text-muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
 }
 
 .drawer-tab:hover {
-  color: #d8d9db;
+  color: var(--text-2);
 }
 
 .drawer-tab[aria-selected="true"] {
-  background: #24304a;
-  color: #cdd7f5;
+  background: var(--accent-bg);
+  color: var(--accent-text);
 }
 
 @media (pointer: coarse) {
@@ -4878,4 +4965,54 @@ a.bench-modal-header-button {
     max-height: none;
     overflow: visible;
   }
+}
+
+/* The filled buttons' hover (.render-button:hover, near the top) is for
+   the blue ones. The variants built on the same class keep their own
+   colour under the pointer: grey ones a lighter grey, the outlined and
+   link-style ones no fill of the primary's. Last in the file so that
+   they win at equal specificity. */
+.holes-small-button:hover:not(:disabled),
+.print-sheet-secondary:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+
+.holes-delete-button:hover:not(:disabled) {
+  background: var(--danger-border);
+}
+
+.bench-open-button:hover:not(:disabled),
+.find-part-button:hover:not(:disabled),
+.secondary-button:hover:not(:disabled) {
+  background: var(--accent-bg-subtle);
+}
+
+.bench-reset:hover:not(:disabled) {
+  background: transparent;
+}
+
+/* A second way out of an empty tab, beside the filled first one. */
+.bench-empty-actions .secondary-button {
+  padding: calc(0.6rem - 1px) 1.2rem;
+}
+
+/* The last controls that did not answer the pointer: a dialog's close
+   button, the Holes snapping toggles, and the summaries that fold a
+   section open. */
+.bench-modal-close:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.holes-snap-toggle:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--control);
+  color: var(--text);
+}
+
+.settings-parts summary:hover {
+  color: var(--accent-link-hover);
+}
+
+.bench-node-params-details summary:hover {
+  color: var(--text);
 }

@@ -145,8 +145,8 @@ async function importConfig(page, config) {
   const chooser = page.waitForEvent("filechooser");
   // The start picker's row over an empty bench, the sidebar's button on one.
   await page
-    .getByRole("option", { name: "Import config…", exact: true })
-    .or(page.getByRole("button", { name: "Import config…", exact: true }))
+    .getByRole("option", { name: "Import bench file…", exact: true })
+    .or(page.getByRole("button", { name: "Import bench file…", exact: true }))
     .click();
   await (
     await chooser
@@ -177,7 +177,7 @@ async function openBench(page, config) {
 // a "differs from the default" note once it changes.
 const firstRootField = (page) =>
   page.locator('details[data-node-params="root"]').getByRole("spinbutton").first();
-const selectRoot = (page) => page.getByRole("button", { name: "Select base", exact: true });
+const selectRoot = (page) => page.getByRole("button", { name: "Select base part", exact: true });
 const widthHandle = (page, param = "w") => page.getByRole("slider", { name: `Width (${param})` });
 
 test("the root is selected from the sidebar or the scene, and shows its handles", async ({ page }) => {
@@ -457,7 +457,7 @@ test("Open in Bench is a named undo step", async ({ page }) => {
   await mockWorker(page, true);
   await page.goto("/app/");
   await page.getByRole("button", { name: "Open in Bench", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Select base", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select base part", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveAttribute(
     "title",
     /^Undo open in bench /,
@@ -792,10 +792,10 @@ test("Alt-dragging an attached part's handle turns it on its slot, one undo step
 
   const release = await altDrag(page, corner, -40, -60);
   const label = page.locator(".viewer-drag-label");
-  await expect(label).toHaveText(/^Spin \d+° \([+−]\d+°\)$/);
+  await expect(label).toHaveText(/^Turn \d+° \([+−]\d+°\)$/);
   // A turn hides every handle: the dial and the turned outline show it.
   await expect(page.locator('.viewer-handle[data-state="shown"]')).toHaveCount(0);
-  const [, spin] = /^Spin (\d+)°/.exec(await label.textContent());
+  const [, spin] = /^Turn (\d+)°/.exec(await label.textContent());
   expect(spin).not.toBe("30");
   expect(await jobCount(page)).toBe(3);
   await release();
@@ -803,7 +803,7 @@ test("Alt-dragging an attached part's handle turns it on its slot, one undo step
   // The spin is the part's, it renders at once, and the handles are back.
   await expect(page.locator(".viewer-overlay-docked .bench-rotate-name")).toHaveText(`Flat plate · ${spin}°`);
   await expect(page.getByRole("spinbutton", { name: /^Rotation/ })).toHaveValue(spin);
-  await expect(label).toHaveText(new RegExp(`^Spin ${spin}° \\([+−]\\d+°\\) · rendering…$`));
+  await expect(label).toHaveText(new RegExp(`^Turn ${spin}° \\([+−]\\d+°\\) · rendering…$`));
   await expect.poll(() => jobCount(page), { timeout: 200, intervals: [20] }).toBe(4);
   expect((await job(page, 3)).scadSource).toContain(`spin=${spin}`);
   await finish(page, 3);
@@ -819,7 +819,7 @@ test("a turn is cancelled by Esc, and an Alt-press that doesn't travel does noth
   await openBench(page, stackedConfig);
   await selectChild(page);
   const release = await altDrag(page, widthHandle(page), 30, -50);
-  await expect(page.locator(".viewer-drag-label")).toHaveText(/^Spin/);
+  await expect(page.locator(".viewer-drag-label")).toHaveText(/^Turn/);
   await page.keyboard.press("Escape");
   await release();
   await expect(page.locator(".viewer-drag-label")).toBeHidden();

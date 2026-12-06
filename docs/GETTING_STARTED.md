@@ -31,7 +31,8 @@ your home screen: on Android, Chrome asks to install it; on an iPhone or iPad, t
 **Add to Home Screen**. It then opens from its own icon, full screen, and once it has rendered a
 part it opens again without a connection. It keeps itself up to date: when a new version is out,
 **Reload to update** (**Update** on a phone) appears at the top, and the next time you open it
-fresh it is there anyway.
+fresh it is there anyway. Installed on a computer or an Android phone, it is also offered when you
+open or share an STL, STEP or 3MF file: [Open a file with the app](INTEROP.md#open-a-file-with-the-app).
 
 Want it in a window of its own, or offline? The [desktop app](DESKTOP.md) is the same app for macOS
 and Windows. To render parts from scripts, there is a [command line](CLI.md).
@@ -59,13 +60,14 @@ The app has three tabs, at the top of the window (or the keys `1`, `2` and `3`):
 3. **Check the outside dimensions** under the part's name: width, height and depth in millimetres, as
    rendered.
 4. **Download STL** (under the 3D view) and open the file in your slicer, or upload it to EasyPrint
-   to print it from a phone (below). In the [desktop app](DESKTOP.md), **Open in Slicer** opens the
+   to print it from a phone (below). In the [desktop app](DESKTOP.md), **Open in slicer** opens the
    model directly in your slicer without saving a file first; in a browser, **Download 3MF** (on the
    Bench, Holes and in Cmd/Ctrl+K) saves a compact `.3mf` with millimetre units and part names (all
    bodies in one file on the Bench). On a phone or tablet, **Print…** beside the part's name has
    the download. With
    [Layerling](https://layerling.com/), **Copy for Layerling** skips the file and pastes the part in
-   directly.
+   directly; in the desktop app, **Send to SolidCraft** does the same for a design open in
+   [SolidCraft](https://solidcraft.io/).
 
 Each part says how far to trust it. **exact** parts come from the standard's reference
 implementation or its published specification, and are checked against someone else's model of the
@@ -145,7 +147,8 @@ solid up to its stacking lip, ready for pockets shaped like your tools.
 phone or tablet, opens the command palette: type a few letters to switch
 tabs, find a part, pick a hole type, attach, export, undo, change a setting or open a guide like
 this one (`holes guide`). The first letters of words work too — `oib` is **Open in Bench**. Press
-`?` for every keyboard shortcut and the mouse and trackpad controls; **Cmd/Ctrl+Z** undoes in every
+`?` for every keyboard shortcut and the mouse and trackpad controls. A few worth knowing: `1`, `2`
+and `3` switch tabs, `D` downloads the model, `F` fits the view, and **Cmd/Ctrl+Z** undoes in every
 tab.
 
 ## Let an AI agent use it
@@ -167,11 +170,11 @@ agents like Claude Code.
   remembers the whole workspace — the tab, the Library's selected part, the bench with its imported
   meshes, and the Holes document — in this browser, so closing and reopening it (or relaunching the
   desktop app) comes back to what you were doing. Imported meshes are too big for a link: they stay
-  in this browser, and a config file moves them to another device. **Send this bench to another
+  in this browser, and a bench file moves them to another device. **Send this bench to another
   device** (in Cmd/Ctrl+K) shares the link through your device's share sheet, or copies it; from the
   desktop app, the link opens the bench in the web app.
-- **Download config** (on the Bench) saves the whole bench to a `.bench.json` file, imported meshes
-  included, to open again later from **Import config…**.
+- **Download bench file** (on the Bench) saves the whole bench to a `.bench.json` file, imported meshes
+  included, to open again later from **Import bench file…**.
 - **Presets** keep benches you reuse in this browser.
 
 ## Next steps
@@ -179,6 +182,8 @@ agents like Claude Code.
 - [Desktop app](DESKTOP.md): install it on macOS or Windows.
 - [Command line](CLI.md): render parts without a browser, with your saved defaults.
 - [Bench](BENCH.md), [Holes](HOLES.md) and [Joints](JOINTS.md): everything each tab can do.
+- [Other tools](INTEROP.md): which file to use for your slicer or CAD program, the OpenSCAD project
+  export, and bringing your own models in.
 - Found a problem, or a part that does not fit?
   [Open an issue](https://github.com/dnnsmnstrr/connector-foundry/issues/new) — measurements of the
   real thing help most.

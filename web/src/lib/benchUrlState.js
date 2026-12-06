@@ -160,7 +160,7 @@ export function restoreBenchFromTree(
   if (missing.length) {
     throw new Error(
       "This bench uses an imported STL that isn't stored in this browser, so it can't be rebuilt " +
-        'here. Open it where it was uploaded, or move it with "Download config" / "Import config…", ' +
+        'here. Open it where it was uploaded, or move it with "Download bench file" / "Import bench file…", ' +
         "which carries the mesh.",
     );
   }

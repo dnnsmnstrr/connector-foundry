@@ -50,11 +50,13 @@ import { useUndoShortcuts } from "./hooks/useUndoShortcuts.js";
 import { useCommandDrop, useCommandHome, useCommands } from "./hooks/useCommands.js";
 import { useWebMcpTab } from "./hooks/useWebMcp.js";
 import { useFileDrop } from "./hooks/useFileDrop.js";
+import { launchFileKind } from "./lib/launchFiles.js";
 import { useHiddenLibrary } from "./hooks/useHiddenLibrary.js";
 import { useSystemOrder } from "./hooks/useSystemOrder.js";
 import { isFinishedEdit, partSections } from "./lib/catalogueUtils.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
+import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { CONFIG_EXTENSION, configToJson, parseBenchConfig, serializeBenchConfig } from "./lib/benchConfig.js";
 import {
   centeredToWorld,
@@ -125,6 +127,8 @@ import { rotateAbout } from "./lib/rotateDial.js";
 import { askConfirm } from "./lib/confirm.js";
 import { slotLabel } from "./lib/labels.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportPanel from "./components/ExportPanel.jsx";
 
 // Debounce between the last assembly edit and the re-render it triggers,
 // so typing a parameter value doesn't compile once per keystroke.
@@ -145,8 +149,7 @@ const NO_AXES = [];
 
 // The sidebar fields' explanations, shared by each field's hover title
 // and its touch-screen hint so the two cannot drift apart.
-const benchNameHint =
-  "What this bench's exports are called — <name>_<body>.stl, <name>.scad, <name>.bench.json. Left empty, you're asked before the first export.";
+const benchNameHint = "The name used for downloaded files. If empty, you're asked on the first download.";
 const rootCropHint = "Cut away anything attached that sticks out past this part's outline";
 
 // Arrow keys step the selected part to the next open slot that way,
@@ -343,6 +346,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // or stepped. Escape with someone else's dialog up (Settings) is left to
   // that dialog. A key something nearer its target already took (a
   // focused resize handle's arrows, the View menu's Esc) is theirs.
+  // What D and R do is defined further down (the exports, the node
+  // actions); the handler reaches them through refs set there.
+  const downloadShortcutRef = useRef(/** @type {(() => void) | null} */ (null));
+  const turnShortcutRef = useRef(/** @type {((id: string, delta: number) => void) | null} */ (null));
   const keyHandlerRef = useRef(null);
   keyHandlerRef.current = (e) => {
     if (e.defaultPrevented) return;
@@ -357,6 +364,18 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       return;
     }
     if (importMode || pendingSlot || pendingExport || !assembly || ignoresShortcut(e)) return;
+    // With or without a selection: B selects the base part (its handles
+    // and parameters), D downloads the bench. Held down, each acts once.
+    const letter = e.key.length === 1 ? e.key.toLowerCase() : "";
+    if (letter === "b" || letter === "d") {
+      // Taken here: D opens the name prompt on an unnamed bench, and the
+      // key's own character would be typed into its field.
+      e.preventDefault();
+      if (e.repeat) return;
+      if (letter === "b") selectNode(ROOT_ID);
+      else downloadShortcutRef.current?.();
+      return;
+    }
     if (!selectedNodeId || !getNode(assembly, selectedNodeId)) return;
     // removeChild(root) would take every node with it, and the root has
     // no slot to move or step to.
@@ -366,6 +385,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       removeSelected();
     } else if (e.key === "m" || e.key === "M") {
       setMoveMode((armed) => !armed);
+    } else if (letter === "r") {
+      // A quarter turn on its slot, as the turn buttons over the part
+      // do: clockwise, or counter-clockwise with Shift.
+      turnShortcutRef.current?.(selectedNodeId, e.shiftKey ? 90 : -90);
     } else if (e.key in ARROW_DIRECTIONS) {
       e.preventDefault(); // not a page scroll
       nudgeSelected(ARROW_DIRECTIONS[e.key]);
@@ -494,7 +517,9 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
           : RENDER_DEBOUNCE_MS,
       cached: cachedPreview,
       formatError: (err) =>
-        err.name === "AbortError" ? "Render cancelled." : friendlyRenderError(err.message),
+        err.name === "AbortError"
+          ? "The render was cancelled. Retry the preview."
+          : friendlyRenderError(err.message),
     },
   );
   const stlBuffer = preview.result;
@@ -512,7 +537,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     fold && unmeasured.length > 0 && !measuredNow(measured, assembly)
       ? `Can't work out where the fold goes: ${unmeasured
           .map((id) => partsById.get(getNode(assembly, id)?.partId)?.name ?? id)
-          .join(", ")} didn't render on its own, so its size isn't known. Retry preview to try again.`
+          .join(", ")} didn't render on its own, so its size isn't known. Retry the preview.`
       : null;
   const layoutKey = useMemo(
     () =>
@@ -528,7 +553,9 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     {
       delay: RENDER_DEBOUNCE_MS,
       formatError: (err) =>
-        err.name === "AbortError" ? "Render cancelled." : friendlyRenderError(err.message),
+        err.name === "AbortError"
+          ? "The render was cancelled. Retry the preview."
+          : friendlyRenderError(err.message),
     },
   );
   // What the viewer shows: the bench, or its body folded for printing.
@@ -923,7 +950,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     const box = start.box;
     return {
       segments: boxEdges(box).map(([a, b]) => [turned(a), turned(b)]),
-      text: `Spin ${spin}° (${degrees < 0 ? "−" : "+"}${Math.abs(degrees)}°)${suffix}`,
+      text: `Turn ${spin}° (${degrees < 0 ? "−" : "+"}${Math.abs(degrees)}°)${suffix}`,
       textPoint: turned([box.max[0], 0, box.max[2]]),
     };
   }
@@ -1173,11 +1200,13 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // one undo step, named for the Undo button's tooltip; the fields that
   // report every keystroke (offset, shift, a typed rotation, parameters)
   // pass a key, so typing "120" is one step, not three.
+  turnShortcutRef.current = (id, delta) =>
+    setAssembly((a) => rotateChild(a, id, delta), { label: "turn part" });
   const nodeActions = {
     attachAt: (parentId, slotName) => setPendingSlot({ parentId, slotName }),
     // Never the root: removeChild(root) would take every node with it.
     remove: (id) => {
-      if (id !== ROOT_ID) setAssembly((a) => removeChild(a, id), { label: "delete part" });
+      if (id !== ROOT_ID) setAssembly((a) => removeChild(a, id), { label: "remove part" });
     },
     setJoint: (id, joint) => setAssembly((a) => updateChildJoint(a, id, joint), { label: "change joint" }),
     setOverlap: (id, overlap) =>
@@ -1188,8 +1217,8 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     setShift: (id, shift) =>
       setAssembly((a) => updateChildShift(a, id, shift), { key: `shift:${id}`, label: "shift part" }),
     setSpin: (id, spin) =>
-      setAssembly((a) => updateChildSpin(a, id, spin), { key: `spin:${id}`, label: "rotate part" }),
-    rotate: (id, delta) => setAssembly((a) => rotateChild(a, id, delta), { label: "rotate part" }),
+      setAssembly((a) => updateChildSpin(a, id, spin), { key: `spin:${id}`, label: "turn part" }),
+    rotate: (id, delta) => setAssembly((a) => rotateChild(a, id, delta), { label: "turn part" }),
     // `step` names the undo step when the caller knows better than a diff
     // (a handle's "resize W"); else it comes from what changed.
     // A tick or a choice from a list renders the preview at once, as in
@@ -1332,10 +1361,24 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     });
   }
 
+  // D: the STL of a bench that prints as one body; one 3MF with every
+  // body of a bench that prints as several, rather than a guess at which.
+  downloadShortcutRef.current = () => {
+    const tags = bodyTags(assembly);
+    if (tags.length === 1) downloadBody(tags[0]);
+    else download3mf();
+  };
+
   const slicer = useSlicerOpen((message) => setRenderError(friendlyRenderError(message)));
   function openInSlicer() {
     const name = benchName(assembly) ?? defaultBenchName(assembly, partsById);
     slicer.open(renderAllBodies(), exportFilename(name, null, ".3mf"));
+  }
+
+  const solidcraft = useSolidCraftSend((message) => setRenderError(friendlyRenderError(message)));
+  function sendToSolidCraft() {
+    const name = benchName(assembly) ?? defaultBenchName(assembly, partsById);
+    solidcraft.send(renderAllBodies(), exportFilename(name, null, ".3mf"));
   }
 
   // Every body in one copy, each its own mesh in Layerling, placed as on
@@ -1353,6 +1396,32 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     withName((name) => {
       try {
         save(compileToScad(assembly, partsById), exportFilename(name, null, ".scad"), "text/plain");
+      } catch (err) {
+        setRenderError(friendlyRenderError(err.message));
+      }
+    });
+  }
+
+  // The bench as an OpenSCAD project (lib/scadProject.js): the same
+  // source "Download .scad" writes, zipped with every file it includes,
+  // the imported meshes and the Settings a render applies, so it opens
+  // in OpenSCAD without a checkout of the repository.
+  /** @param {import("./lib/download.js").SaveFile} [save] */
+  function downloadProject(save = downloadBlob) {
+    withName(async (name) => {
+      try {
+        const importedFiles = new Map();
+        const mainSource = compileToScad(assembly, partsById, importedFiles);
+        const used = new Set([rootPart, ...assembly.nodes.map((n) => partsById.get(n.partId))]);
+        const { filename, bytes } = await buildScadProject({
+          name,
+          mainSource,
+          importedFiles,
+          overrides: globalOverrides,
+          parts: [...used].filter(Boolean).map(projectPart),
+          bodies: bodyTags(assembly),
+        });
+        save(bytes, filename, "application/zip");
       } catch (err) {
         setRenderError(friendlyRenderError(err.message));
       }
@@ -1428,7 +1497,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   }
 
   // --- Configs and presets (lib/benchConfig.js, lib/benchPresets.js) ---
-  // One document serves both: "Download config" writes it to a file,
+  // One document serves both: "Download bench file" writes it to a file,
   // "Save" keeps it in the browser under a name, and loading either goes
   // through the same applyConfig().
 
@@ -1570,10 +1639,16 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // bench on it, as the picker's own drop does; one dropped on the global
   // palette starts a new bench on it over a running one — after asking,
   // and undoably, as Open in Bench replaces one.
-  const emptyDrop = useFileDrop(!assembly && !importMode ? (file) => startImport("root", file) : null);
+  const emptyDrop = useFileDrop(
+    !assembly && !importMode
+      ? (file) => (launchFileKind(file.name) === "bench" ? importConfigFile(file) : startImport("root", file))
+      : null,
+  );
   useCommandDrop({
     label: assembly ? "Drop to start a new bench on this model" : "Drop to import it as the base part",
     onFile: async (file) => {
+      // A bench file loads as Import bench file… does (one undo step).
+      if (launchFileKind(file.name) === "bench") return importConfigFile(file);
       if (
         assembly &&
         !(await askConfirm(`Replace the current bench with a new one on "${file.name}"?`, {
@@ -1703,8 +1778,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         ],
       }),
       builtin("bench.downloadScad", { run: downloadScad }),
+      builtin("bench.downloadProject", { run: downloadProject }),
       builtin("bench.downloadConfig", { run: downloadConfig }),
       builtin("bench.layerling", { run: copyToLayerling }),
+      builtin("bench.solidcraft", { when: solidcraft.available, run: sendToSolidCraft }),
       builtin("bench.retry", {
         when: Boolean(renderError) && status !== "rendering",
         run: () => {
@@ -1795,7 +1872,11 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
             <button type="button" className="render-button" onClick={reopenStartPicker}>
               Choose a base part… <kbd className="shortcut-hint">{chordText(["Mod", "K"])}</kbd>
             </button>
-            <button type="button" className="render-button" onClick={() => startImport("root")}>
+            <button
+              type="button"
+              className="render-button secondary-button"
+              onClick={() => startImport("root")}
+            >
               Import STL / STEP / 3MF…
             </button>
           </div>
@@ -1989,10 +2070,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                       : "Select the base part to crop to it"
                 }
               >
-                Select base
+                Select base part
               </button>
             </div>
-            <p className="muted">Base part. Click a marker in the scene to attach a part to it.</p>
+            <p className="muted">Base part. Click a marker in the 3D view to attach a part to it.</p>
             <label className="field bench-name-field" title={benchNameHint}>
               <span className="field-label">
                 Name
@@ -2064,66 +2145,80 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
             </ul>
 
             <h3>Export</h3>
-            <div className="bench-export">
-              {slicer.available && (
-                <button
-                  type="button"
-                  className="download-button bench-export-button"
-                  onClick={openInSlicer}
-                  disabled={slicer.opening}
-                  title={SLICER_OPEN_TITLE}
-                >
-                  {slicer.label}
-                </button>
-              )}
-              {bodyTags(assembly).map((tag, _, tags) => (
-                <button
-                  type="button"
-                  key={tag}
-                  className="download-button bench-export-button"
-                  onClick={() => downloadBody(tag)}
-                >
-                  {tags.length === 1 ? "Download STL" : `STL: ${bodyName(tag, tags)}`}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="download-button bench-export-button secondary-button"
-                onClick={download3mf}
-                title="Save every body of this bench in one 3MF file, with its units and names, for your slicer"
-              >
-                Download 3MF
-              </button>
-              <button
-                type="button"
-                className="download-button bench-export-button secondary-button"
-                onClick={() => downloadConfig()}
-                title="Save this bench as a file, imported meshes included, to open again later"
-              >
-                Download config
-              </button>
-              <button
-                type="button"
-                className="download-button bench-export-button layerling-button"
-                onClick={copyToLayerling}
-                disabled={layerling.copying}
-                title={LAYERLING_COPY_TITLE}
-              >
-                {layerling.label}
-              </button>
-              <button
-                type="button"
-                className="download-button bench-export-button layerling-button print-button"
-                onClick={openPrintSheet}
-                title="Send the files to Prusa's EasyPrint, which slices and prints from a phone"
-              >
-                Print with EasyPrint…
-              </button>
-              {/* Rarely wanted, so a link under the buttons rather than one of them. */}
-              <button type="button" className="bench-export-link" onClick={() => downloadScad()}>
-                Download .scad
-              </button>
-            </div>
+            <ExportPanel
+              primary={bodyTags(assembly).map((tag, _, tags) => ({
+                key: tag,
+                label: tags.length === 1 ? "Download STL" : `Download STL: ${bodyName(tag, tags)}`,
+                onClick: () => downloadBody(tag),
+              }))}
+              formats={[
+                {
+                  key: "3mf",
+                  label: "Download 3MF",
+                  onClick: download3mf,
+                  title:
+                    "Every body of this bench in one 3MF file, with its units and names, for your slicer",
+                },
+                {
+                  key: "config",
+                  label: "Download bench file",
+                  onClick: () => downloadConfig(),
+                  title: "This bench as a .bench.json file, imported models included, to open again later",
+                },
+                {
+                  key: "scad",
+                  label: "Download .scad",
+                  onClick: () => downloadScad(),
+                  title:
+                    "The bench as one OpenSCAD file, for a checkout of the repository's assemblies folder",
+                },
+                {
+                  key: "project",
+                  label: "Download OpenSCAD project",
+                  onClick: () => downloadProject(),
+                  title: OPENSCAD_PROJECT_TITLE,
+                },
+              ]}
+              sendTo={[
+                ...(slicer.available
+                  ? [
+                      {
+                        key: "slicer",
+                        label: slicer.label,
+                        onClick: openInSlicer,
+                        disabled: slicer.opening,
+                        title: SLICER_OPEN_TITLE,
+                        className: "slicer-button",
+                      },
+                    ]
+                  : []),
+                ...(solidcraft.available
+                  ? [
+                      {
+                        key: "solidcraft",
+                        label: solidcraft.label,
+                        onClick: sendToSolidCraft,
+                        disabled: solidcraft.sending,
+                        title: SOLIDCRAFT_SEND_TITLE,
+                      },
+                    ]
+                  : []),
+                {
+                  key: "layerling",
+                  label: layerling.label,
+                  onClick: copyToLayerling,
+                  disabled: layerling.copying,
+                  title: LAYERLING_COPY_TITLE,
+                },
+                {
+                  key: "print",
+                  label: "Print with EasyPrint…",
+                  onClick: openPrintSheet,
+                  title: "Send the files to Prusa's EasyPrint, which slices and prints from a phone",
+                  className: "print-button",
+                },
+              ]}
+            />
 
             <h3>Presets</h3>
             <PresetsPanel
@@ -2308,7 +2403,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                 setExtentsRetry((n) => n + 1);
               }}
             >
-              Retry preview
+              Retry the preview
             </button>
           )}
         </div>
@@ -2333,7 +2428,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
               onFile: (file) => startImport("child", file),
             }),
             note: screwedNeedsPatternedChild
-              ? `Screwed joins through a part's own screw holes, so only parts that carry a pattern are listed here — a flange with matching heat-set insert bores is generated on the ${pendingParentPart.name} side.`
+              ? `A screwed joint uses a part's own screw holes, so only parts that have them are listed. A flange with matching holes for heat-set inserts is added on the ${pendingParentPart.name} side.`
               : null,
             items: () => [
               ...partRows(attachableParts, "bench.attachPart", "Attach", attachChild),

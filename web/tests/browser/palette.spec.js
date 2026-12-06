@@ -82,7 +82,7 @@ async function openPalette(page) {
 
 async function importConfig(page, config) {
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("option", { name: "Import config…", exact: true }).click();
+  await page.getByRole("option", { name: "Import bench file…", exact: true }).click();
   await (
     await chooser
   ).setFiles({
@@ -102,7 +102,7 @@ test("Mod+K opens the palette and puts it away again, as Escape does", async ({ 
   await page.keyboard.press("ControlOrMeta+k");
   await expect(palette(page)).toHaveCount(0);
   // The nav's button opens it too; Escape on an empty search closes it.
-  await page.getByRole("button", { name: "Command palette" }).click();
+  await page.getByRole("button", { name: "Search commands and parts" }).click();
   await expect(commandSearch(page)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(palette(page)).toHaveCount(0);
@@ -562,7 +562,7 @@ test("the empty tabs take a dropped model once their picker is put away", async 
   await dragged.drop();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await dialog.getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "bracket.stl", exact: true })).toBeVisible();
 
   // The Bench's empty tab too.
@@ -588,7 +588,7 @@ test("a model dropped on the palette over a model in Holes replaces it", async (
   );
   await dragged.drop();
   await expect(palette(page)).toHaveCount(0);
-  await page.getByRole("dialog").getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "lid.stl", exact: true })).toBeVisible();
   // Undoable, as Pick another model is.
   await page.keyboard.press("ControlOrMeta+z");

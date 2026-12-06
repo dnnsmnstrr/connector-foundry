@@ -146,7 +146,7 @@ export function replaceBenchSession(
 }
 
 // A checked config document (a file, a saved preset) as the bench — the
-// Bench's own Import config… and presets, and a user's bench-preset
+// Bench's own Import bench file… and presets, and a user's bench-preset
 // command (userCommands.js). Throws, with a message for the user, before
 // anything changes when the document can't be loaded
 // (benchConfig.js's hydrateBenchConfig()); one that loads is an undo step

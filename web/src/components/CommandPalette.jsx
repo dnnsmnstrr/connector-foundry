@@ -1,3 +1,4 @@
+import { confidenceHint } from "../lib/catalogueUtils.js";
 import { Component, Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useRegistryVersion } from "../hooks/useCommands.js";
 import { useFileDrop } from "../hooks/useFileDrop.js";
@@ -575,7 +576,12 @@ export default function CommandPalette({
                         {command.badge && (
                           <>
                             {" "}
-                            <span className={`badge badge-${command.badge}`}>{command.badge}</span>
+                            <span
+                              className={`badge badge-${command.badge}`}
+                              title={confidenceHint(command.badge)}
+                            >
+                              {command.badge}
+                            </span>
                           </>
                         )}
                         {(command.subtitle || typeof command.disabled === "string") && (

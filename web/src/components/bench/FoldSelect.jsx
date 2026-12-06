@@ -18,7 +18,7 @@ export default function FoldSelect({ name, mode, onChange }) {
   return (
     <label
       className="field bench-offset-field bench-fold-field"
-      title="Exports this part's body laid on its side, cut just in front of the openConnect head, so its layers run along the load instead of across the neck. Folded keeps the halves on a one-layer hinge to fold up and glue after printing (print with a 0.2 mm first layer); Split prints them apart. The scene doesn't change."
+      title="Lays this part on its side for a stronger neck. Folded prints the two halves joined by a thin hinge, to fold up and glue; Split prints them apart. The 3D view doesn't change."
     >
       Fold for printing
       <select

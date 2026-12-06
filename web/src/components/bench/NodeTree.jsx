@@ -77,7 +77,7 @@ export default function NodeTree({
           className="bench-node-name"
           onClick={() => actions.select(selected ? null : nodeId)}
           aria-pressed={selected}
-          title={selected ? "Deselect" : "Select (shows rotate controls in the scene)"}
+          title={selected ? "Deselect" : "Select (shows the turn controls in the 3D view)"}
         >
           {part.name}
         </button>
@@ -170,7 +170,7 @@ export default function NodeTree({
           <button
             type="button"
             className="bench-attach-here"
-            title="Same as clicking this part's marker in the scene"
+            title="Same as clicking this part's marker in the 3D view"
             onClick={() => actions.attachAt(nodeId, stackSlot)}
           >
             + Attach on top

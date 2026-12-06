@@ -2,9 +2,11 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { launchPathFromArgv, setupLaunchFiles } = require("./launch-files.cjs");
 const { setupMcp } = require("./mcp.cjs");
 const { APP_URL, assetPath, isAppURL } = require("./paths.cjs");
 const { openModelInSlicer } = require("./slicer.cjs");
+const { sendModelToSolidCraft } = require("./solidcraft.cjs");
 const { setupUpdates } = require("./updates.cjs");
 
 const isMac = process.platform === "darwin";
@@ -42,6 +44,16 @@ let lastExportDirectory;
 let mcp;
 // Checking for, downloading and installing new releases (updates.cjs).
 let updates;
+// A model or bench file the app was opened with (launch-files.cjs). macOS
+// can send open-file before the app is ready, so a path waits here until
+// start() has set this up.
+let launchFiles;
+let earlyLaunchPath = null;
+app.on("open-file", (event, file) => {
+  event.preventDefault();
+  if (launchFiles) launchFiles.open(file);
+  else earlyLaunchPath = file;
+});
 
 function openExternal(url) {
   try {
@@ -138,7 +150,13 @@ function focusWindow() {
 if (!isMac && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  if (!isMac) app.on("second-instance", focusWindow);
+  // A second launch that names a file ("Open with" on Windows and Linux)
+  // hands it to this one.
+  if (!isMac)
+    app.on("second-instance", (_event, argv, workingDirectory) => {
+      focusWindow();
+      launchFiles?.open(launchPathFromArgv(argv, workingDirectory));
+    });
   app.whenReady().then(start);
 }
 
@@ -214,6 +232,25 @@ function start() {
       openPath: (filePath) => shell.openPath(filePath),
     });
   });
+  ipcMain.handle("solidcraft:send", (event, payload) => {
+    if (!window || event.sender !== window.webContents || !isAppURL(event.senderFrame?.url ?? "")) {
+      return { ok: false, error: "Not allowed." };
+    }
+    return sendModelToSolidCraft({
+      bytes: payload?.bytes,
+      filename: payload?.filename,
+      tempRoot: app.getPath("temp"),
+    });
+  });
+  launchFiles = setupLaunchFiles({
+    ipcMain,
+    getWindow: () => window ?? null,
+    openWindow: () => {
+      if (!window) createWindow();
+      else focusWindow();
+    },
+    isAppURL,
+  });
   updates = setupUpdates({ getWindow: () => window ?? null, isAppURL });
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
@@ -266,6 +303,10 @@ function start() {
     isAppURL,
   });
   createWindow();
+  // The file this launch was for: Finder's (open-file, above) or the
+  // command line's. The page takes it once it has loaded.
+  launchFiles.open(earlyLaunchPath ?? launchPathFromArgv(process.argv, process.cwd()));
+  earlyLaunchPath = null;
   mcp.start();
   updates.start();
   app.on("activate", () => {

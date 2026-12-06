@@ -108,3 +108,19 @@ export function isFinishedEdit(part, before, next) {
     changed.every((key) => typeof next[key] === "boolean" || part?.options?.[key] !== undefined)
   );
 }
+
+// What a part's badge means, as its tooltip: the catalogue's `confidence`
+// (README, "Accuracy") in a hobbyist's words. A value with no entry gets
+// no tooltip.
+const CONFIDENCE_HINTS = {
+  exact: "Matches the system's published dimensions",
+  parametric: "An adjustable design: print one to check the fit before a batch",
+  imported: "A model you imported",
+};
+
+/** @param {string | undefined} confidence @returns {string | undefined} */
+export function confidenceHint(confidence) {
+  return typeof confidence === "string" && Object.hasOwn(CONFIDENCE_HINTS, confidence)
+    ? CONFIDENCE_HINTS[confidence]
+    : undefined;
+}

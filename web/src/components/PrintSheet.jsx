@@ -119,7 +119,7 @@ export default function PrintSheet({ title, bodies, allFileName, onClose }) {
                   disabled={pending || failed}
                   onClick={() => handOver3mf(bodies, all3mfName)}
                 >
-                  {pending ? "Rendering…" : failed ? "Not available — a body failed" : verb("3mf")}
+                  {pending ? "Rendering…" : failed ? "Not available: one part failed to render" : verb("3mf")}
                 </button>
               </span>
             </li>

@@ -4,16 +4,16 @@ import { hasDesktopSlicer, openInDesktopSlicer } from "../lib/desktopBridge.js";
 import { stlBodiesTo3mf } from "../lib/threeMfWrite.js";
 
 const LABELS = {
-  idle: "Open in Slicer",
+  idle: "Open in slicer",
   opening: "Opening in slicer…",
   opened: "Opened in slicer",
 };
 
 export const SLICER_OPEN_TITLE =
-  "Writes a temporary 3MF file (every body in one file on the Bench) and opens it straight in your desktop slicer";
+  "Opens the model in your desktop slicer as a 3MF (on the Bench, every body in one file)";
 
 /**
- * State for an "Open in Slicer" button in the desktop app: `open(bodiesPromise, filename)`
+ * State for an "Open in slicer" button in the desktop app: `open(bodiesPromise, filename)`
  * packs the rendered STL bodies into a 3MF and hands the temporary file to the
  * user's desktop slicer (desktop/slicer.cjs). A failure goes to `onError`.
  * @param {(message: string) => void} onError

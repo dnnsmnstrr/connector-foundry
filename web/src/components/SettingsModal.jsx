@@ -119,7 +119,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${defaultValue} mm`}
+              aria-label={`Differs from the default ${defaultValue} mm`}
               title={`Catalogue default: ${defaultValue} mm`}
             />
           )}
@@ -129,8 +129,8 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <button
               type="button"
               className="field-reset"
-              aria-label={`Reset ${label.toLowerCase()} to catalogue default`}
-              title="Reset to catalogue default"
+              aria-label={`Reset ${label.toLowerCase()} to the default`}
+              title="Reset to the default"
               onClick={() => {
                 clearGlobalOverrides([key]);
                 setSaved(getGlobalOverrides());
@@ -240,7 +240,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${catalogueDefault}`}
+              aria-label={`Differs from the default ${catalogueDefault}`}
               title={`Catalogue default: ${catalogueDefault}`}
             />
           )}
@@ -253,8 +253,8 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <button
               type="button"
               className="field-reset"
-              aria-label="Reset to catalogue default"
-              title="Reset to catalogue default"
+              aria-label="Reset to the default"
+              title="Reset to the default"
               onClick={reset}
             >
               ↺
@@ -269,7 +269,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             <span
               className="field-differs"
               role="img"
-              aria-label={`Differs from catalogue default ${detailDefault}`}
+              aria-label={`Differs from the default ${detailDefault}`}
               title={`Catalogue default: ${detailDefault}`}
             />
           )}

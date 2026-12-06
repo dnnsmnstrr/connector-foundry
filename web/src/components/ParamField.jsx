@@ -52,7 +52,7 @@ export default function ParamField({
         <span
           className="field-differs"
           role="img"
-          aria-label={`Differs from catalogue default ${catalogueDefault}`}
+          aria-label={`Differs from the default ${catalogueDefault}`}
           title={`Catalogue default: ${catalogueDefault}`}
         />
       )}
@@ -61,8 +61,8 @@ export default function ParamField({
         <button
           type="button"
           className="field-reset"
-          aria-label={`Reset ${text} to catalogue default`}
-          title="Reset to catalogue default"
+          aria-label={`Reset ${text} to the default`}
+          title="Reset to the default"
           onClick={onReset}
         >
           ↺

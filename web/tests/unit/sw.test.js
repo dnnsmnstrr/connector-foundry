@@ -28,7 +28,8 @@ class FakeCache {
     return undefined;
   }
   async put(request, response) {
-    this.#entries.set(request.url, response);
+    // A URL string is a request for it, as in the real one.
+    this.#entries.set(typeof request === "string" ? request : request.url, response);
   }
   async keys() {
     return [...this.#entries.keys()].map((url) => new Request(url));
@@ -88,7 +89,7 @@ function load(scope = LOCAL) {
     worker.fetched.push(request.url);
     return worker.network(request);
   };
-  const context = vm.createContext({ self, caches: worker.caches, fetch, URL, Request, Response });
+  const context = vm.createContext({ self, caches: worker.caches, fetch, URL, Request, Response, File });
   vm.runInContext(SOURCE, context, { filename: "sw.js" });
   return worker;
 }
@@ -315,4 +316,45 @@ test("asked which build it is, the worker answers on the port it was given, and 
   worker.listeners.message({ data: null, ports: [] });
   worker.listeners.message({ data: { type: "build-id" }, ports: [] });
   assert.deepEqual(answers, ["__BUILD_ID__"]);
+});
+
+// The manifest's share_target: Android posts the shared file to app/share.
+function share(base, file) {
+  const form = new FormData();
+  if (file) form.append("model", file);
+  return new Request(`${base}app/share`, { method: "POST", body: form });
+}
+
+test("a shared file is kept for the app's page, which the browser is sent to", async () => {
+  for (const base of [LOCAL, PAGES]) {
+    const worker = load(base);
+    const file = new File([new Uint8Array([1, 2, 3, 4])], "Halter für Bürste.stl", { type: "model/stl" });
+    const response = await served(worker, share(base, file));
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), `${base}app/?shared=1`);
+    assert.deepEqual(worker.fetched, [], "nothing goes to the network");
+    const stored = await (
+      await worker.caches.open("foundry-shared-file")
+    ).match(new Request(`${base}app/shared-file`));
+    assert.equal(decodeURIComponent(stored.headers.get("x-file-name")), "Halter für Bürste.stl");
+    assert.equal(stored.headers.get("content-type"), "model/stl");
+    assert.deepEqual([...new Uint8Array(await stored.arrayBuffer())], [1, 2, 3, 4]);
+  }
+});
+
+test("a share with no file, or an empty one, opens the app with nothing stored", async () => {
+  for (const file of [null, new File([], "empty.stl")]) {
+    const worker = load();
+    const response = await served(worker, share(LOCAL, file));
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), `${LOCAL}app/`);
+    assert.deepEqual(await worker.cached("foundry-shared-file"), []);
+  }
+});
+
+test("a POST anywhere else is still left to the browser", () => {
+  const worker = load();
+  for (const url of [`${LOCAL}app/`, `${LOCAL}app/share/more`, `${LOCAL}share`]) {
+    passedThrough(worker, new Request(url, { method: "POST", body: "x" }));
+  }
 });

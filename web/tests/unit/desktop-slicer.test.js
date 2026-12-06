@@ -41,12 +41,11 @@ test("checkSlicerBytes accepts Buffer, Uint8Array and ArrayBuffer and rejects em
 });
 
 test("findInstalledSlicer checks standard macOS, Windows and Linux locations in priority order", () => {
-  // The macOS and Linux lookups join with the host's own separator (they
-  // only ever run on their own platform), so on the Windows CI runner the
-  // candidates come out with backslashes. Build the expected paths the same
-  // way, as the Linux case below does; written out with "/" this failed
-  // there from the day the test was added.
-  const macApp = path.join("/Users/alice", "Applications", "PrusaSlicer.app");
+  // The macOS lookup writes its paths with "/" wherever it runs
+  // (path.posix, as the Windows one uses path.win32), so the expected path
+  // is written out; the Linux case below joins with the host's separator,
+  // as its lookup does.
+  const macApp = "/Users/alice/Applications/PrusaSlicer.app";
   const macFound = findInstalledSlicer({
     platform: "darwin",
     homedir: "/Users/alice",

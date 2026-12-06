@@ -187,7 +187,7 @@ test("the Library's Add Holes opens the part, with its parameters, in the Holes 
   await page.goto("/app/");
   await expect.poll(async () => (await jobs(page)).length).toBe(1);
   await page.getByRole("spinbutton", { name: "Width", exact: true }).fill("55");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.getByRole("heading", { name: "Flat plate", exact: true })).toBeVisible();
   await expect.poll(async () => (await jobs(page)).at(-1)?.params?.w).toBe(55);
@@ -198,7 +198,7 @@ test("the Library's Add Holes opens the part, with its parameters, in the Holes 
   );
   // Nothing drilled yet, so a second hand-over replaces the base without asking.
   await page.keyboard.press("1");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -217,7 +217,7 @@ test("Add Holes over drilled holes asks in the app's own dialog, and Cancel keep
   await expect(page.locator(".holes-sidebar")).toContainText("Holes (1)");
 
   await page.keyboard.press("1");
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   const question = page.getByRole("dialog", { name: /^Replace the holes you've placed/ });
   await expect(question).toBeVisible();
   await expect(question).toContainText("Undo brings them back.");
@@ -227,7 +227,7 @@ test("Add Holes over drilled holes asks in the app's own dialog, and Cancel keep
   await expect(question).toHaveCount(0);
   await expect(page).not.toHaveURL(/mode=holes/);
 
-  await page.getByRole("button", { name: "Add Holes", exact: true }).click();
+  await page.getByRole("button", { name: "Add holes", exact: true }).click();
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(page).toHaveURL(/mode=holes/);
   await expect(page.locator(".holes-sidebar")).not.toContainText("Holes (1)");
@@ -397,7 +397,7 @@ test("a click on a face drills a snapped hole and the render carries it", async 
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Delete");
   await expect(page.locator(".holes-row")).toHaveCount(0);
-  await expect(page.getByText("None yet. Click a face in the scene to add one.")).toBeVisible();
+  await expect(page.getByText("None yet. Click a face in the 3D view to add one.")).toBeVisible();
 });
 
 test("a MagSafe pocket takes a charger puck with its cable channel, or a ring", async ({ page }) => {
@@ -507,7 +507,7 @@ test("deleting a hole while the guide lines are on the holed mesh doesn't crash 
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Delete");
   await expect(page.locator(".holes-row")).toHaveCount(0);
-  await expect(page.getByText("None yet. Click a face in the scene to add one.")).toBeVisible();
+  await expect(page.getByText("None yet. Click a face in the 3D view to add one.")).toBeVisible();
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
   await expect(page.getByRole("heading", { name: "Holes", exact: true })).toBeVisible();
@@ -525,7 +525,7 @@ test("an imported mesh is drilled through import() with its bytes mounted alongs
   ).setFiles({ name: "bracket.stl", mimeType: "model/stl", buffer: Buffer.from(cubeBytes) });
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await dialog.getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "bracket.stl", exact: true })).toBeVisible();
   // No render for a mesh with no holes: the bytes are shown as they are.
   expect((await jobs(page)).length).toBe(0);
@@ -562,7 +562,7 @@ test("a 3MF is unpacked, scaled by its unit and grounded on the grid", async ({ 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Clean — watertight, single solid, no repairs needed.")).toBeVisible();
   await expect(dialog.getByText("lid.3mf: 10 × 10 × 4 mm.")).toBeVisible(); // centimetres → millimetres
-  await dialog.getByRole("button", { name: "Use this mesh", exact: true }).click();
+  await dialog.getByRole("button", { name: "Use this model", exact: true }).click();
   await expect(page.getByRole("heading", { name: "lid.3mf", exact: true })).toBeVisible();
   await expect(page.getByText("Outside: W 10 × H 4 × D 10 mm")).toBeVisible();
   test.skip(!(await hasWebgl(page)), "placing a hole needs a WebGL click on the preview");
