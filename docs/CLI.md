@@ -124,7 +124,7 @@ foundry render gridfinity/bin --gx 2 --gy 3 --set gz=6 --magnets -o out/bins/
 foundry render opengrid/board --set cells_x=4 --set cells_y=2 --set variant=lite -o out/
 
 # A GoPro buckle that takes a square M5 nut
-foundry render gopro/female --set nut_sides=4 --set nut_dia=11.5 -o out/
+foundry render gopro/triple --set nut_sides=4 --set nut_dia=11.5 -o out/
 ```
 
 And because it is a command, a loop renders a set:

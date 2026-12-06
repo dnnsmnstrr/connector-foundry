@@ -4,7 +4,7 @@
 import { ROOT_ID, childrenOf } from "./assembly.js";
 
 // The parts in tree order (root, then each subtree depth-first), each
-// distinct part once, joined with "_": "gridfinity-base_gopro-female".
+// distinct part once, joined with "_": "gridfinity-base_gopro-triple".
 // A catalogue part contributes its id with the system/part slash turned
 // into a dash; an imported mesh its file name without the extension.
 // Enough to tell one export from another in a downloads folder, and the

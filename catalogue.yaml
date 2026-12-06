@@ -106,7 +106,7 @@
 # mount_offset: where a part's "mount" (and "bot") anchor sits relative
 #   to the center of that face of its own rendered bounding box, in mm —
 #   for a part whose mating feature isn't centered in its own box (a
-#   DeckMate screw pattern, the GoPro female's middle prong). Omitted
+#   DeckMate screw pattern, the GoPro triple buckle's middle prong). Omitted
 #   means the face center. Either a fixed `[x, y]`, or, when the offset
 #   depends on the part's parameters, a map with an `x` and/or `y` entry
 #   that is a number or `{param, offset, scale, unless}`: the named
@@ -631,12 +631,14 @@ parts:
       across_flats: 14.5
       clearance: 0.25
 
-  - id: gopro/male
+  - id: gopro/double
     system: GoPro
-    name: Two-prong male buckle
-    file: parts/gopro/male.scad
-    module: gopro_male
+    name: Double-prong buckle
+    file: parts/gopro/double.scad
+    module: gopro_double
     confidence: exact
+    # What other GoPro mounts call this buckle, so those words still find it.
+    keywords: [two-prong, 2-prong, male]
     source: GoProScad (ridercz, MIT), vendored
     source_url: https://github.com/ridercz/GoProScad
     print_note: >-
@@ -662,12 +664,13 @@ parts:
       - name: wide-plate
         params: { base_w: 30 }
 
-  - id: gopro/female
+  - id: gopro/triple
     system: GoPro
-    name: Three-prong female buckle
-    file: parts/gopro/female.scad
-    module: gopro_female
+    name: Triple-prong buckle
+    file: parts/gopro/triple.scad
+    module: gopro_triple
     confidence: exact
+    keywords: [three-prong, 3-prong, female]
     source: GoProScad (ridercz, MIT), vendored
     source_url: https://github.com/ridercz/GoProScad
     print_note: >-
@@ -688,7 +691,7 @@ parts:
     mount_offset:
       y: { param: outer_w, offset: -3, scale: 0.5, unless: symmetric }
     # The far leg is never narrower than the other prongs (GP_LEG_T,
-    # asserted in parts/gopro/female.scad): 3 is the equal-prongs buckle.
+    # asserted in parts/gopro/triple.scad): 3 is the equal-prongs buckle.
     minimums:
       outer_w: 3
       leg_dia: 14

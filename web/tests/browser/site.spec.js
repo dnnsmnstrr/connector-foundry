@@ -92,6 +92,54 @@ test("the terminal demo keeps one height as it types, so the Download section be
   expect(heights).toEqual([typing]);
 });
 
+// The hero's tour has a pause button (landing.js): pressed, the headline
+// and the pictures stay on their pair until it is pressed again. Without
+// WebGL, where the tour is a timer a faked clock can run; the 3D view's
+// tour is its software-rendered frame loop, too slow to wait on here.
+test("the hero's pause button holds the tour until it is pressed again", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  // An installed clock still runs with the real one until it is paused.
+  // The jump to the pause is past the page's idle moment, when the tour
+  // starts; how far the tour has got by then depends on how long the page
+  // took to load (a second and a half more on CI was one pair more), so
+  // nothing below counts from the first pair.
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00") });
+  await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00"));
+  const pairs = page.locator("[data-hero-pager] button[aria-pressed]");
+  const current = page.locator('[data-hero-pager] button[aria-pressed="true"]');
+  const labels = await pairs.allTextContents();
+  expect(labels.length).toBeGreaterThan(3);
+  const after = (/** @type {number} */ index) => labels[(index + 1) % labels.length];
+  const pause = page.getByRole("button", { name: "Pause the animation" });
+  const play = page.getByRole("button", { name: "Play the animation" });
+
+  // Running: any 4.5 s has one change of pair in it.
+  const first = labels.indexOf(await current.textContent());
+  await page.clock.runFor(4500);
+  await expect(current).toHaveText(after(first));
+
+  await pause.click();
+  await expect(play).toBeVisible();
+  await expect(pause).toHaveCount(0);
+  await page.clock.runFor(20_000);
+  await expect(current).toHaveText(after(first));
+  // A pair picked by hand is shown, and stays.
+  await pairs.nth(3).click();
+  await page.clock.runFor(20_000);
+  await expect(current).toHaveText(labels[3]);
+
+  // Going again, the pair gets its whole 4.5 s from the press.
+  await play.click();
+  await expect(pause).toBeVisible();
+  await page.clock.runFor(4400);
+  await expect(current).toHaveText(labels[3]);
+  await page.clock.runFor(100);
+  await expect(current).toHaveText(after(3));
+});
+
 // The rest with the demos still (prefers-reduced-motion), as a visitor
 // who asked for that sees them: the hero's software-rendered WebGL loop
 // would otherwise slow every test it shares a machine with.
@@ -102,6 +150,12 @@ test.describe("with reduced motion", () => {
     await page.goto("/#mode=holes");
     await expect(page).toHaveURL(/\/app\/#mode=holes$/);
     await expect(page.getByRole("button", { name: /^Holes/ })).toBeVisible();
+  });
+
+  test("the hero has no pause button where nothing moves by itself", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-hero-pager] button[aria-pressed]").first()).toBeVisible();
+    await expect(page.locator(".hero-pause")).toBeHidden();
   });
 
   test("the system filter narrows the parts gallery", async ({ page }) => {

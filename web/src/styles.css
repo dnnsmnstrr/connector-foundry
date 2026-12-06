@@ -667,6 +667,16 @@ textarea {
   max-width: 60ch;
 }
 
+/* A part's note in the Library (PartNote.jsx): three lines, the rest
+   behind "Show more". The text is cut off here and not in the markup, so
+   a screen reader and find-in-page still have all of it. */
+.print-note.is-clamped {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .outside-dimensions {
   margin: 0.45rem 0 0;
   color: var(--accent-text);
@@ -967,7 +977,8 @@ textarea {
   flex-shrink: 0;
 }
 
-.field-reset {
+.field-reset,
+.print-note-toggle {
   background: transparent;
   border: none;
   color: var(--accent-link);
@@ -977,8 +988,16 @@ textarea {
   line-height: 1;
 }
 
-.field-reset:hover {
+.field-reset:hover,
+.print-note-toggle:hover {
   color: var(--accent-link-hover);
+}
+
+/* "Show more" under a part's note: flush with the note's left edge,
+   which the reset's padding would miss by a hair. */
+.print-note-toggle {
+  margin-top: 0.3rem;
+  padding: 0;
 }
 
 .params-defaults-row {
@@ -3856,6 +3875,7 @@ a.bench-modal-header-button {
   .bench-rotate-delete,
   .bench-rotate-close,
   .field-reset,
+  .print-note-toggle,
   .settings-order-actions button {
     min-width: 32px;
     min-height: 32px;

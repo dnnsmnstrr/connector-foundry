@@ -333,6 +333,12 @@ before.
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
   change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
+- Files that only the website serves live in `site-only/`, laid out as they are served: the
+  intro videos are `site-only/video/intro-short.mp4` (1920×1080, 22 s) and `intro-vertical.mp4`
+  (1080×1920), at `/video/` on the site. They are not in `public/`, because the build is also
+  what the desktop installers, their interface updates and the store apps package, and each
+  would carry them: `deploy-web.yml` copies the folder into `dist/` after the build. A local
+  build or `npm run dev` does not have them.
 
 The landing page's demos run the app's own code rather than imitations of it: the Library demo
 drives a real catalogue entry through `lib/resize.js` (its width, depth and height handles,
@@ -352,7 +358,9 @@ the meshes load once the page is idle; without WebGL the page shows the parts' g
 instead. Every demo starts only when it scrolls near, stops looping off screen, and stays still
 under `prefers-reduced-motion`. The hero is the one exception to stopping: while its headline is
 on screen and the 3D view mostly is not (on a phone it is below the fold), the tour runs on at
-twice its pace without drawing, so the headline keeps naming pairs.
+twice its pace without drawing, so the headline keeps naming pairs. The pause button after the
+pair buttons stops all of it where it is (`setPaused()` in `hero.js`; without WebGL, the pictures'
+timer), and is hidden under `prefers-reduced-motion`, where nothing moves by itself.
 
 ## Module layout
 
@@ -423,6 +431,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/launchFiles.js`, `desktop/launch-files.cjs` | A file from outside the app. In the browser: `watchLaunchFiles()` takes what the installed app is opened with (the manifest's `file_handlers`, the browser's `launchQueue`), `takeSharedFile()` what was shared to it on Android (the manifest's `share_target`: `src/sw.js` receives the POST, keeps the file in a cache of its own and redirects to `?shared=1`). In the desktop app: the main process takes a path from `open-file` (macOS) or the arguments of a launch or a second launch, reads only the types the app imports, and the page takes it through the preload. `App.jsx` gives the file to the mounted tab's drop target (`useCommandDrop()`), so it is imported exactly as a dropped file is |
 | `scripts/check-scad-projects.mjs` | Not part of `npm test` (two minutes): packs every catalogue part and a bolted bench into an OpenSCAD project, renders each from nothing but the zip's files through openscad-wasm, and compares bounding box, volume and warnings with the app's own render; with `OPENSCAD_BIN` set it also unzips each project into an empty folder and renders it with that native OpenSCAD, as someone who downloads the zip does. Run it after a change to `scadProject.js`, `scadIncludes.js` or the bundle's shape |
 | `src/components/PrintSheet.jsx` | "Print with EasyPrint…": a row per body (Share/Download STL, 3MF), every body in one 3MF on the Bench, Open EasyPrint, the steps |
+| `src/components/PartNote.jsx` | A part's print note under its title in the Library: three lines (`.print-note.is-clamped`) and a "Show more" / "Show less" button for the rest, there only when the text is measured not to fit; the whole text stays in the page. Keyed by the part's id, so each part starts closed |
 | `src/sw.js`, `scripts/vite-plugin-sw.mjs`, `public/gate.js`, `scripts/check-dist-compat.mjs`, `public/app/manifest.webmanifest`, `scripts/web-icons.mjs` | The service worker and its build step (`sw.js` at the base, `__PUBLIC_VERSIONS__`), the unsupported-browser gate and the build-output check for the same floor, the web app manifest and its icons (see "Phones, tablets and offline") |
 | `src/lib/nativeApp.js`, `capacitor.config.json`, `ios/`, `android/`, `scripts/native-assets.mjs` | The iOS and Android store apps (Capacitor, docs/MOBILE.md): whether the page runs in one, and saving an export into the app's own folder (Files › Foundry on iOS, Documents › Connector Foundry on Android) through the Filesystem plugin, imported only there; the native projects; their icons and launch screens from `desktop/icon.svg` |
 | `src/lib/webApp.js`, `hooks/useWebApp.js`, `components/InstallSheet.jsx`, `scripts/ios-splash.mjs`, `scripts/vite-plugin-ios-splash.mjs` | The installed web app: the worker's registration, update checks for an app left open and the build it took over from (`__BUILD_ID__`), the install offer (Chromium's prompt, or the platform's steps); iOS launch screens rendered at build time (see "Phones, tablets and offline") |
@@ -951,7 +960,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   center — catalogue `mount_offset`, which `slots.js` applies to those two markers. The field is
   either a fixed `[x, y]` or, for an offset that depends on the part's parameters, a per-axis
   `{param, offset, scale, unless}` that `slots.js`'s `mountOffset(part, params)` evaluates against
-  the node's params over the catalogue defaults — the GoPro female's `mount` sits over its middle
+  the node's params over the catalogue defaults — the GoPro triple buckle's `mount` sits over its middle
   prong, `(outer_w - 3) / 2` off the plate's center, and back at the center when `symmetric` pads the
   other leg to match. `cli/foundry.py`'s `mount_offset()` is the same rule, and
   `tests/test_anchors.py` renders every variant of such a part to hold both to the geometry.
@@ -998,7 +1007,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   named and otherwise parks it (`pendingExport`) behind `components/bench/NameBenchModal.jsx`,
   which proposes `defaultBenchName()` — each distinct part in tree order, catalogue ids with the
   slash turned into a dash, imported meshes by file stem, joined with `_`
-  (`gridfinity-base_gopro-female`) — and, on confirm, names the bench and lets the export go. The
+  (`gridfinity-base_gopro-triple`) — and, on confirm, names the bench and lets the export go. The
   sidebar's Name field edits the same thing; it is kept as typed (trimming on every keystroke
   would eat the space between two words) and read trimmed everywhere.
 - Selection is `Bench.jsx`'s `selectedNodeId`, the root included. A click on the rendered mesh goes
@@ -1043,7 +1052,7 @@ a part actually has anchors left over. A few implementation notes that don't bel
   origin doesn't move with the part's own size, so a box predicted in the frame stays right
   until the render lands. The frames were checked against openscad-wasm renders of
   Bench-generated sources — top, side and `bot` slots, spins, shifts, a bolted joint, a stack on
-  a side-mounted part, the GoPro female's offset — and those measurements are the unit test.
+  a side-mounted part, the GoPro triple buckle's offset — and those measurements are the unit test.
   No handles for: an imported mesh (no size parameters); a part attached through an anchor
   other than its "mount" (an imported part's picked face), whose rotation the model doesn't
   cover; and a part whose `mount_offset` follows a parameter a handle drives

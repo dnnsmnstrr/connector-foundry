@@ -360,7 +360,7 @@ test("include-once leaves every catalogue part's definitions coming from the sam
   );
   const partsById = new Map(parts.map((p) => [p.id, p]));
   let assembly = createAssembly("basics/plate", {});
-  assembly = addChild(assembly, { parentId: "root", partId: "gopro/male", params: {}, slotName: "mount" });
+  assembly = addChild(assembly, { parentId: "root", partId: "gopro/double", params: {}, slotName: "mount" });
   assembly = addChild(assembly, {
     parentId: "root",
     partId: "basics/post",

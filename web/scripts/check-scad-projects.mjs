@@ -225,8 +225,8 @@ if (!only || "bench".includes(only)) {
   let bench = createAssembly("basics/plate", partsById.get("basics/plate").defaults);
   bench = addChild(bench, {
     parentId: "root",
-    partId: "gopro/male",
-    params: partsById.get("gopro/male").defaults,
+    partId: "gopro/double",
+    params: partsById.get("gopro/double").defaults,
     slotName: "mount",
     joint: "bolted",
   });

@@ -186,6 +186,61 @@ test("header links to the source in a new tab", async ({ page }) => {
   await expect(source).toHaveAttribute("target", "_blank");
 });
 
+// components/PartNote.jsx: a part's note is three lines under its title
+// however long it is, with the rest behind "Show more"; a note that fits
+// has no button, and one opened on a part is closed again on the next.
+test("a long part note is three lines until Show more opens it", async ({ page }) => {
+  const sentence = "Print it flat on the bed, with no supports, and check the fit on real hardware. ";
+  const noted = [
+    { ...parts[0], print_note: sentence.repeat(12) },
+    { ...parts[1], print_note: sentence.repeat(11) },
+    { ...parts[1], id: "basics/peg", name: "Short peg", print_note: "Print it flat." },
+  ];
+  await page.route("**/catalogue.json", (route) => route.fulfill({ json: { parts: noted } }));
+  await mockWorker(page, true);
+  await page.goto("/app/");
+  const note = page.locator(".part-header .print-note");
+  // Against a one-line copy of itself: the note's line height is the
+  // font's own ("normal"), which a computed style gives no number for.
+  const lines = () =>
+    note.evaluate((el) => {
+      const probe = /** @type {HTMLElement} */ (el.cloneNode(false));
+      probe.removeAttribute("id");
+      probe.textContent = "x";
+      el.after(probe);
+      const line = probe.clientHeight;
+      probe.remove();
+      return Math.round(el.clientHeight / line);
+    });
+  const more = page.getByRole("button", { name: "Show more", exact: true });
+  const less = page.getByRole("button", { name: "Show less", exact: true });
+  await expect(more).toBeVisible({ timeout: 20_000 });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  expect(await lines()).toBe(3);
+  // All of it is in the page, for a screen reader and find-in-page.
+  await expect(note).toHaveText(sentence.repeat(12).trim());
+
+  await more.click();
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  expect(await lines()).toBeGreaterThan(3);
+  await less.click();
+  await expect(more).toBeVisible();
+  expect(await lines()).toBe(3);
+
+  // Opened here, closed on the next part.
+  await more.click();
+  await page.getByRole("button", { name: "Round post exact", exact: true }).click();
+  await expect(note).toHaveText(sentence.repeat(11).trim());
+  await expect(more).toBeVisible();
+  expect(await lines()).toBe(3);
+
+  // A note that fits has nothing to open.
+  await page.getByRole("button", { name: "Short peg exact", exact: true }).click();
+  await expect(note).toHaveText("Print it flat.");
+  await expect(more).toHaveCount(0);
+  await expect(less).toHaveCount(0);
+});
+
 test("the sidebar's edge resizes it, within limits, and the width sticks", async ({ page }) => {
   await catalogue(page);
   await mockWorker(page, true);

@@ -6,7 +6,7 @@ import "./landing.css";
 import siteData from "virtual:site-data";
 import { isMacPlatform, paletteShortcut } from "../lib/isEditableTarget.js";
 import { publicUrl } from "../lib/publicAsset.js";
-import { reducedMotion, watchHeader, whenNear } from "./common.js";
+import { reducedMotion, svg, watchHeader, whenNear } from "./common.js";
 import { mountGallery } from "./demos/gallery.js";
 import { mountHoles } from "./demos/holes.js";
 import { mountJoints } from "./demos/joints.js";
@@ -15,7 +15,9 @@ import { mountResize } from "./demos/resize.js";
 import { mountTerminal } from "./demos/terminal.js";
 import { HERO_PAIRS } from "./heroPairs.js";
 
-/** @typedef {{ show(index: number): void, setStill(still: boolean): void }} Hero */
+/**
+ * @typedef {{ show(index: number): void, setStill(still: boolean): void, setPaused(paused: boolean): void }} Hero
+ */
 
 const motion = reducedMotion();
 // The tour without WebGL: only the headline and the pictures change.
@@ -153,6 +155,35 @@ function hero() {
     return button;
   });
 
+  // The tour's pause button, after the pairs: it holds the 3D view and
+  // the headline where they are until it is pressed again. A visitor who
+  // asked for reduced motion has no tour to stop, so no button.
+  const PAUSE_ICON = "M3 2h3v10H3zM8 2h3v10H8z";
+  const PLAY_ICON = "M4 2l8 5-8 5z";
+  let paused = false;
+  const pause = document.createElement("button");
+  pause.type = "button";
+  pause.className = "hero-pause";
+  const pauseIcon = svg("path", {}, svg("svg", { viewBox: "0 0 14 14", "aria-hidden": "true" }, pause));
+  function showPaused() {
+    const label = paused ? "Play the animation" : "Pause the animation";
+    pause.setAttribute("aria-label", label);
+    pause.title = label;
+    pauseIcon.setAttribute("d", paused ? PLAY_ICON : PAUSE_ICON);
+    // The glow under the parts stops breathing too (landing.css).
+    stage.classList.toggle("is-paused", paused);
+    pause.hidden = motion.matches;
+  }
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    showPaused();
+    if (view) view.setPaused(paused);
+    else restartFallback();
+  });
+  motion.addEventListener("change", showPaused);
+  showPaused();
+  pager.append(pause);
+
   let current = 0;
   function show(index) {
     for (const [kind, reel] of Object.entries(reels)) {
@@ -182,7 +213,7 @@ function hero() {
   let fallbackTimer = 0;
   function restartFallback() {
     clearInterval(fallbackTimer);
-    if (motion.matches) return;
+    if (motion.matches || paused) return;
     fallbackTimer = window.setInterval(() => show((current + 1) % HERO_PAIRS.length), FALLBACK_PAIR_MS);
   }
 
@@ -208,6 +239,11 @@ function hero() {
         headline: $("#hero-title"),
       });
       motion.addEventListener("change", () => view?.setStill(motion.matches));
+      // A button pressed while the view was loading started the pictures'
+      // tour, which would go on turning the headline over beside the
+      // view's own; and a pause pressed then is the view's to keep.
+      clearInterval(fallbackTimer);
+      if (paused) view.setPaused(true);
     } catch (error) {
       console.warn("The 3D view could not start; showing pictures instead.", error);
       restartFallback();

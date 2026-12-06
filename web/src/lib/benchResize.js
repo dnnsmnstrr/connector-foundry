@@ -473,7 +473,7 @@ export function worldBoundsOf(frame, box) {
  * its centre, so the anchor moving would carry the whole part sideways
  * on its slot, and the ghost would show it growing in place — such a
  * part is resized in the sidebar. (No catalogue part has both today:
- * the GoPro female's offset follows `outer_w`, which has no handle.)
+ * the GoPro triple buckle's offset follows `outer_w`, which has no handle.)
  * @param {any} part a catalogue entry
  * @param {Record<string, any>} params its full parameters
  * @returns {ResizeAxis[]}

@@ -245,7 +245,7 @@ The two- and three-prong buckle every action camera mount uses: Ø15 mm prong en
 an M5 bolt through them. GoPro publishes no specification; the shape is what every mount agrees
 on.
 
-- **In the catalogue:** `gopro/male`, `gopro/female`.
+- **In the catalogue:** `gopro/double`, `gopro/triple`.
 - **Community:** [r/gopro](https://www.reddit.com/r/gopro/).
 - **OpenSCAD:** [GoProScad](https://github.com/ridercz/GoProScad) by Michal Altair Valášek
   (vendored here), [gopro_customizable_mounts](https://github.com/MoonCactus/gopro_customizable_mounts)

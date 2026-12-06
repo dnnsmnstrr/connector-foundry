@@ -150,7 +150,7 @@ on a phone it is the **Print…** button over the 3D view. Every exported file i
 named after the bench — `<name>_<body>.stl`, `<name>.scad`, `<name>.bench.json` — so a downloads
 folder full of them says what each one is. The **Name** field at the top of the sidebar sets it;
 a bench exported without one is asked first, with a name built from its parts proposed
-(`gridfinity-base_gopro-female`).
+(`gridfinity-base_gopro-triple`).
 
 **Bench files and presets** keep a bench setup itself: "Download bench file" writes a `.bench.json` (parts,
 parameters, joints, offsets, rotations, and any imported meshes embedded, so the file stands alone),

@@ -33,13 +33,13 @@ export const HERO_PAIRS = [
     key: "gridfinity-gopro",
     label: "Gridfinity",
     base: { part: "gridfinity/base", words: "Gridfinity" },
-    attached: { part: "gopro/female", words: "GoPro" },
+    attached: { part: "gopro/triple", words: "GoPro" },
   },
   {
     key: "opengrid-gopro",
     label: "openGrid",
     base: { part: "opengrid/snap", words: "openGrid" },
-    attached: { part: "gopro/male", words: "GoPro" },
+    attached: { part: "gopro/double", words: "GoPro" },
   },
   {
     key: "hsw-opengrid",

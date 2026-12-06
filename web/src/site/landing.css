@@ -460,6 +460,34 @@
   transform: scaleX(var(--pair-progress, 0));
 }
 
+/* The tour's pause button, last in the row: a pair button's pill with an
+   icon for its text, as wide as the pills are tall (34px here, a
+   finger's 44px below; a flex item's aspect-ratio does not follow the
+   height the row stretches it to). */
+.hero-pager .hero-pause {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.125rem;
+  padding: 0;
+}
+
+/* The rule above would show it again under reduced motion, where
+   landing.js hides it. */
+.hero-pager .hero-pause[hidden] {
+  display: none;
+}
+
+.hero-pause svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: currentColor;
+}
+
+/* Paused, the glow under the parts holds its breath with them. */
+.hero-stage.is-paused .hero-plate {
+  animation-play-state: paused;
+}
+
 .hero-hint {
   color: var(--text-3);
   font-size: 0.74rem;
@@ -506,6 +534,9 @@
 @media (pointer: coarse) {
   .hero-pager button {
     min-height: 44px;
+  }
+  .hero-pager .hero-pause {
+    min-width: 44px;
   }
 }
 

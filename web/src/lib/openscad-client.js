@@ -114,7 +114,7 @@ function rememberMainThreadShape(request) {
 }
 
 // An identifier or a number. Identifiers are matched only to step over
-// them whole, so the digits in one (`m3`, `gopro_male2`, a node id `c2`)
+// them whole, so the digits in one (`m3`, `gopro_double2`, a node id `c2`)
 // are never taken for a number; no lookbehind, which Safari before 16.4
 // cannot parse (tests/unit/no-lookbehind.test.js).
 const IDENTIFIER_OR_NUMBER = /[A-Za-z_$][\w$]*|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;

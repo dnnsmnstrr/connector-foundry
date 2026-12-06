@@ -7,6 +7,16 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The front page's 3D view can be paused.** A pause button after the example pairs holds the
+  parts, the turning and the headline where they are; pressed again, they carry on from there. A
+  paused view still turns under the pointer, and a pair picked meanwhile is shown joined.
+- **A part's note in the Library is three lines.** The longer ones ran to seventeen and pushed the
+  parameters and the preview down the page; the rest is behind "Show more" under the note.
+- **The GoPro buckles are the Double-prong and the Triple-prong buckle.** `gopro/male` and
+  `gopro/female` are now `gopro/double` and `gopro/triple` (files `parts/gopro/double.scad` and
+  `triple.scad`, modules `gopro_double()` and `gopro_triple()`); searching for "male", "female",
+  "two-prong" or "three-prong" still finds them. A saved bench, link or script that names an old
+  id has to be changed to the new one.
 - **Slice, in the Holes tab.** A preset in the Plain group that cuts off everything on one side
   of a plane: square to the face you click, through the point you click, the side the arrow
   points to. A button on its label swaps the side that goes; turn it for a cut at an angle.

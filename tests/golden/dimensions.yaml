@@ -630,7 +630,20 @@ goews/tile:
     - 121.244
     - 6.0
     volume_mm3: 41226.33
-gopro/female:
+gopro/double:
+  default:
+    bbox:
+    - 20.0
+    - 9.5
+    - 20.0
+    volume_mm3: 1968.57
+  wide-plate:
+    bbox:
+    - 30.0
+    - 9.5
+    - 20.0
+    volume_mm3: 2629.64
+gopro/triple:
   default:
     bbox:
     - 20.0
@@ -655,19 +668,6 @@ gopro/female:
     - 22.0
     - 20.0
     volume_mm3: 4711.39
-gopro/male:
-  default:
-    bbox:
-    - 20.0
-    - 9.5
-    - 20.0
-    volume_mm3: 1968.57
-  wide-plate:
-    bbox:
-    - 30.0
-    - 9.5
-    - 20.0
-    volume_mm3: 2629.64
 gridfinity/base:
   2x2-corners-only:
     bbox:

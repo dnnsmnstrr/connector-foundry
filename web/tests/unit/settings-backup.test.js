@@ -58,7 +58,7 @@ test("an export imported elsewhere reproduces it exactly, leaving other apps alo
   const target = memoryStorage({
     "connector-foundry.sidebarWidth": "400",
     "connector-foundry:benchPresets": "[2]",
-    "connector-foundry:workspace:bench": '{"root":{"partId":"gopro/male"}}',
+    "connector-foundry:workspace:bench": '{"root":{"partId":"gopro/double"}}',
     "other-app": "x",
   });
   const entries = parseSettings(settingsToJson(exportSettings(source)));
@@ -68,7 +68,7 @@ test("an export imported elsewhere reproduces it exactly, leaving other apps alo
   assert.deepEqual(target.dump(), {
     "connector-foundry:benchPresets": "[1]",
     "connector-foundry.systemOrder": '["A","B"]',
-    "connector-foundry:workspace:bench": '{"root":{"partId":"gopro/male"}}',
+    "connector-foundry:workspace:bench": '{"root":{"partId":"gopro/double"}}',
     "other-app": "x",
   });
 });

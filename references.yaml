@@ -506,12 +506,12 @@ shape_checks:
   # lib/constants.scad (GP_LEG_T, GP_SLIT_W, GP_LEG_DIA) because `use <>`
   # does not import upstream's file-private __gopro_* variables. If
   # upstream changes them, our bounding box stops matching and this fails.
-  - id: gopro/male
-    part: gopro/male
+  - id: gopro/double
+    part: gopro/double
     reference_source: goproscad
     ours: |
-      include <{repo}/parts/gopro/male.scad>
-      gopro_male(anchor = BOTTOM);
+      include <{repo}/parts/gopro/double.scad>
+      gopro_double(anchor = BOTTOM);
     reference: |
       use <{goproscad}/GoPro.scad>
       translate([0, 0, 20]) rotate([180, 0, 0])
@@ -525,12 +525,12 @@ shape_checks:
       max_surface_max_mm: 0.05
       min_section_iou: 0.999
 
-  - id: gopro/female
-    part: gopro/female
+  - id: gopro/triple
+    part: gopro/triple
     reference_source: goproscad
     ours: |
-      include <{repo}/parts/gopro/female.scad>
-      gopro_female(anchor = BOTTOM);
+      include <{repo}/parts/gopro/triple.scad>
+      gopro_triple(anchor = BOTTOM);
     reference: |
       use <{goproscad}/GoPro.scad>
       translate([0, 0, 20]) rotate([180, 0, 0]) translate([0, -1.5, 0])
@@ -1848,30 +1848,30 @@ shape_checks:
       min_section_iou: 0.94
 
 fit_checks:
-  - id: gopro/male-into-our-female
-    part: gopro/male
+  - id: gopro/double-into-our-triple
+    part: gopro/double
     why: >
       The buckles in this repo have to mate with each other. The pivot
       axis is the "pivot" anchor on both; assembly is a half turn about
       it, which is only possible if the bolt hole runs through the round
       leg ends rather than through a block above them.
     a: |
-      include <{repo}/parts/gopro/male.scad>
-      rotate([0, 180, 0]) gopro_male(anchor = "pivot");
+      include <{repo}/parts/gopro/double.scad>
+      rotate([0, 180, 0]) gopro_double(anchor = "pivot");
     b: |
-      include <{repo}/parts/gopro/female.scad>
-      gopro_female(anchor = "pivot");
+      include <{repo}/parts/gopro/triple.scad>
+      gopro_triple(anchor = "pivot");
     expect:
       max_interference_mm3: 1.0
       clearance_mm: [0.0, 0.6]
 
-  - id: gopro/male-into-upstream-female
-    part: gopro/male
+  - id: gopro/double-into-upstream-triple
+    part: gopro/double
     reference_source: goproscad
     why: Interoperability with real GoPro-standard hardware, not just with ourselves.
     a: |
-      include <{repo}/parts/gopro/male.scad>
-      rotate([0, 180, 0]) gopro_male(anchor = "pivot");
+      include <{repo}/parts/gopro/double.scad>
+      rotate([0, 180, 0]) gopro_double(anchor = "pivot");
     b: |
       use <{goproscad}/GoPro.scad>
       // Upstream, posed by hand into the same frame: bolt axis on the
