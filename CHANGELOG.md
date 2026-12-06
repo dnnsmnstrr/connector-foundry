@@ -7,6 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **`/` in the Holes tab searches the hole types.** With a model open it focuses the search over
+  the presets (opening the sidebar if needed) instead of leaving for the Library's part search;
+  "Search the hole types" in the command palette does the same.
 - **Holes for batteries.** A Batteries group in the Holes tab: holes that stand an AAA, AA, C, D,
   CR123A, 18650 or 21700 cell or a 9 V block half in, and pockets for CR2032, CR2025, CR2016,
   CR2450 and LR44 coin cells, each 0.5 mm over the largest cell of its size.

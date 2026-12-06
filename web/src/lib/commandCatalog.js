@@ -408,6 +408,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keys: [["Delete"]],
     action: "Delete",
   },
+  "holes.searchTypes": {
+    title: "Search the hole types",
+    section: "Holes",
+    keywords: ["find", "preset", "screw", "filter"],
+    keys: [["/"]],
+  },
   "holes.repeat": {
     title: "Repeat the selected hole…",
     section: "Holes",

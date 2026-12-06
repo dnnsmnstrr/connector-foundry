@@ -70,7 +70,9 @@ and a **BitBeam / LEGO Technic pin hole** — a beam's own hole (Ø4.8 with the 
 checked against bitbeam-lib's beam), one beam (8 mm) deep with a groove at its bottom too, or through. Clearances are ISO 273 medium;
 treat every one as a starting point for your printer and measure the first print. The presets are
 grouped by kind under headings that open and close (closed but for the group of the preset in use,
-and remembered), with a search box over them that matches names and groups; the command palette
+and remembered), with a search box over them that matches names and groups (`/` puts the cursor in
+it, opening the sidebar if it was closed; with no model yet, `/` is the Library's part search as
+in the other tabs); the command palette
 (Cmd/Ctrl+K) finds them too — "m4 counter" and `Enter` — and so does its "Hole type…". A selected hole
 can be edited on its own, and whatever screw was picked or edited last is what the next holes get.
 Shift-click holes — in the list, or their rings in the scene — to select several: the editor then

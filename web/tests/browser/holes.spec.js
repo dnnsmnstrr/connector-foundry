@@ -1324,3 +1324,37 @@ test("the snapping bar over the viewer sets the guides, its fields off with Snap
   await expect(snap).toHaveAttribute("aria-pressed", "true");
   await expect(inset).toBeEnabled();
 });
+
+test("/ in Holes focuses the hole type search, opening the sidebar for it", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("magnet");
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await expect(search).not.toBeFocused();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/mode=holes/);
+  // Its text is selected, to type over; in the box, "/" is a character.
+  expect(await search.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 6]);
+  await search.press("ArrowRight");
+  await search.press("/");
+  await expect(search).toHaveValue("magnet/");
+
+  // With the sidebar collapsed the box is not there: "/" opens it first.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("[");
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+
+  // The palette has it too.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("search the hole types");
+  await page.keyboard.press("Enter");
+  await expect(search).toBeFocused();
+});

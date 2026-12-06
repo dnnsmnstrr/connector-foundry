@@ -60,6 +60,7 @@ import {
 } from "./lib/holeHandles.js";
 import { getHolesSession, redoHoles, setHolesDoc, undoHoles } from "./lib/holesSession.js";
 import { hasCoarsePointer, ignoresShortcut, isBehindOpenDialog } from "./lib/isEditableTarget.js";
+import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { meshExtents } from "./lib/meshExtents.js";
 import { weldVertices } from "./lib/meshWeld.js";
 import { renderPart } from "./lib/openscad-client.js";
@@ -512,6 +513,45 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     const onKeyDown = (e) => keyHandlerRef.current?.(e);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // "/" here is the hole types' search, not the Library's: with a model
+  // open, what one looks for is the next hole. The box only exists with
+  // the sidebar open and, on a phone, on the drawer's "Hole types" tab, so
+  // keep looking for half a second after asking for those.
+  function focusTypeSearch() {
+    if (sidebarCollapsed) onToggleSidebar();
+    if (tabbed) {
+      setDrawerTab("types");
+      window.dispatchEvent(new Event("sidebar-drawer-full"));
+    }
+    let tries = 0;
+    const focus = () => {
+      const box = /** @type {HTMLInputElement | null} */ (
+        document.querySelector(".holes-preset-search-input")
+      );
+      if (box) {
+        box.focus();
+        box.select();
+      } else if (++tries < 30) {
+        setTimeout(focus, 16);
+      }
+    };
+    focus();
+  }
+  // The key itself is App's (it owns "/" in every tab, and which listener
+  // hears a key first is not ours to say): it asks with this event, and
+  // goes to the Library's search when nobody takes it — no model yet.
+  const typeSearchRef = useRef(/** @type {(() => void) | null} */ (null));
+  typeSearchRef.current = doc && !importOpen ? focusTypeSearch : null;
+  useEffect(() => {
+    const onAsk = (/** @type {Event} */ e) => {
+      if (!typeSearchRef.current) return;
+      e.preventDefault();
+      typeSearchRef.current();
+    };
+    window.addEventListener(HOLES_SEARCH_EVENT, onAsk);
+    return () => window.removeEventListener(HOLES_SEARCH_EVENT, onAsk);
   }, []);
 
   // Option (Alt) held → measurements. Tracked on the window so it works
@@ -1445,6 +1485,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         }),
       }),
       ...presets.map((preset) => presetRow(preset, { searchOnly: true })),
+      builtin("holes.searchTypes", { run: focusTypeSearch }),
       builtin("holes.selectAll", {
         when: doc.holes.length > 0 && count < doc.holes.length,
         run: () => setSelectedIds(doc.holes.map((h) => h.id)),
