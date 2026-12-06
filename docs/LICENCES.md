@@ -66,8 +66,8 @@ pass on the source code. [Licence text](https://opensource.org/license/mit).
 
 Everything not listed below: Gridfinity, GoPro, Skådis, Multiboard, MOLLE, MagSafe, Flic, the camera
 parts (Arca-style plate and clamp, tripod socket, cold shoe, ball joint, rod clamp, spigot), the
-bike parts, the Honeycomb Storage Wall insert, the BitBeam axle, the 2020
-fittings, the plain plates, posts and dovetails, and Connector Foundry's own code.
+bike parts, the VESA plate and DIN rail clip, the Honeycomb Storage Wall insert, the BitBeam axle,
+the 2020 fittings, the plain plates, posts and dovetails, and Connector Foundry's own code.
 
 ### BSD 3-Clause
 

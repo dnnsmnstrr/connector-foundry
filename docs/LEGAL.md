@@ -10,11 +10,11 @@ Connector Foundry is an independent, open-source hobby project. It is not affili
 sponsored by or endorsed by any of the companies or designers whose systems its parts fit.
 
 Gridfinity, openGrid, Underware, Multiboard, MultiConnect, GOEWS, Honeycomb Storage Wall, MOD-GRID,
-KLIPPT, SOLDR, BitBeam, DeckMate, Mechanism, Flic, GoPro, Garmin, MagSafe, Apple, IKEA, SKÅDIS,
-Arca-Swiss, LEGO, Technic, MOLLE and every other product, company and system name on this site
-belong to their owners. They appear here only to say which system a part is compatible with. "Fits
-Skådis" means the part is sized for that board. It does not mean IKEA made it, tested it or approves
-of it.
+KLIPPT, SOLDR, BitBeam, DeckMate, Mechanism, Flic, GoPro, Garmin, VESA, MagSafe, Apple, IKEA,
+SKÅDIS, Arca-Swiss, LEGO, Technic, MOLLE and every other product, company and system name on this
+site belong to their owners. They appear here only to say which system a part is compatible with.
+"Fits Skådis" means the part is sized for that board. It does not mean IKEA made it, tested it or
+approves of it.
 
 Where a part is built on a designer's own files or code, the part's catalogue entry credits them
 and carries their licence: see [Licences](LICENCES.md).

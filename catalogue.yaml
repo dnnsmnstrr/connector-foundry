@@ -2167,6 +2167,89 @@ parts:
       - name: no-detent
         params: { detent: 0 }
 
+  - id: vesa/plate
+    system: VESA
+    name: VESA plate
+    file: parts/vesa/plate.scad
+    module: vesa_plate
+    confidence: parametric
+    source: >-
+      VESA's Flat Display Mounting Interface, MIS-D: four M4 threads on a
+      75 or a 100mm square. The plate round them is this repo's choice.
+      Not checked on a display.
+    source_url: https://en.wikipedia.org/wiki/Flat_Display_Mounting_Interface
+    keywords: [monitor, display, television, monitor arm, FDMI, MIS-D, 75x75, 100x100]
+    print_note: >-
+      Flat on the bed, no supports. It bolts to the back of a monitor with
+      four M4 screws (the display's threads are usually 10mm deep: M4 x 12
+      through the default plate), or onto a monitor arm's plate with
+      screws and nuts. pattern both drills the 75 and the 100mm squares.
+      Fuse a part onto "mount", the top; keep it clear of the holes you
+      use. A printed plate is for a small computer, a hub or a light
+      behind a display, not for hanging the display itself.
+    anchors: [bot]
+    # parts/vesa/plate.scad asserts both; 4.25 is the hole's radius and
+    # 2mm of plate outside it.
+    minimums:
+      thickness: 2
+      margin: 4.25
+    labels:
+      pattern: Hole pattern
+      thickness: Thickness (mm)
+      margin: Margin outside the holes (mm)
+    defaults:
+      pattern: "100"
+      thickness: 4
+      margin: 10
+    options:
+      pattern: ["75", "100", both]
+    resize:
+      xy: { param: margin, per: 2 }
+      z: { param: thickness }
+    variants:
+      - name: v75
+        params: { pattern: "75" }
+      - name: both
+        params: { pattern: both }
+
+  - id: dinrail/clip
+    system: DIN rail
+    name: DIN rail clip
+    file: parts/dinrail/clip.scad
+    module: din_rail_clip
+    confidence: parametric
+    source: >-
+      The 35mm top-hat rail of EN 60715 (TS 35: 35mm across the flanges,
+      1mm thick); the hook and the sprung latch are this repo's design.
+      Not checked on a rail.
+    source_url: https://en.wikipedia.org/wiki/DIN_rail
+    keywords: [TS35, top hat rail, EN 60715, control cabinet, enclosure, electronics]
+    print_note: >-
+      Print it on its side, the profile on the bed: no supports, and the
+      latch's arm bends along its layers, not across them. Hook the fixed
+      side over the rail's upper flange and press the other side home
+      until the latch snaps; lift the latch with a screwdriver to take it
+      off. PETG suits the latch better than PLA. Keep thickness at 9 or
+      over, which is what makes the latch's arm long enough to bend.
+      "mount" is the front, away from the rail.
+    anchors: [bot]
+    # parts/dinrail/clip.scad asserts both.
+    minimums:
+      width: 5
+      thickness: 5
+    labels:
+      width: Width along the rail (mm)
+      thickness: Body thickness (mm)
+    defaults:
+      width: 20
+      thickness: 9
+    resize:
+      x: { param: width }
+      z: { param: thickness }
+    variants:
+      - name: wide
+        params: { width: 45 }
+
   - id: magsafe/mount
     system: MagSafe
     name: MagSafe mount

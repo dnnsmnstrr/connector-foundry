@@ -338,6 +338,27 @@ where the seatpost clamps them.
 - **Related:** [GoPro](#gopro), whose buckle most bike mounts end in, and [Camera](#camera) for a
   ball joint on top of a clamp.
 
+### VESA
+
+The four threaded holes on the back of a monitor or television: VESA's Flat Display Mounting
+Interface. Displays up to about 14 kg use MIS-D, M4 threads at the corners of a 75 or a 100 mm
+square; larger ones use 200 mm and up with M6 or M8.
+
+- **In the catalogue:** `vesa/plate`, with the 75 mm pattern, the 100 mm one or both. It is for
+  putting a small computer, a hub or a light behind a display, not for carrying the display.
+- **Reference:** [Flat Display Mounting Interface](https://en.wikipedia.org/wiki/Flat_Display_Mounting_Interface).
+
+### DIN rail
+
+The 35 mm top-hat rail in control cabinets and distribution boards (EN 60715, TS 35): 35 mm across
+its two flanges, 7.5 or 15 mm deep, 1 mm steel. Breakers, terminals and power supplies hook over
+one flange and latch under the other.
+
+- **In the catalogue:** `dinrail/clip`, a hook and a sprung latch under a mount face, for a
+  printed enclosure or a board carrier. The latch is this repo's design and has not been tried on
+  a rail yet.
+- **Reference:** [DIN rail](https://en.wikipedia.org/wiki/DIN_rail).
+
 ### MagSafe
 
 Apple's magnetic ring on the back of an iPhone. Apple's own magnets are not for sale, so a printed

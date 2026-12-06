@@ -14,9 +14,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   and nut. All are marked parametric: none has been checked against bought gear yet.
 - **Bike parts.** A new Bike system: a two-piece clamp for a handlebar, a seatpost or any round
   tube, a plate that bolts onto a frame's bottle cage bosses, a clamp across a saddle's rails, and
-  both halves of the quarter-turn mount bike computers twist into.
-  Fuse a GoPro buckle, a ball stud or a cold shoe onto one on the Bench. Also parametric, and not
-  yet checked on a bike.
+  both halves of the quarter-turn mount bike computers twist into. Fuse a GoPro buckle, a ball stud
+  or a cold shoe onto one on the Bench. Also parametric, and not yet checked on a bike.
+- **A VESA plate and a DIN rail clip.** A plate with a monitor's 75 mm or 100 mm hole pattern (or
+  both), and a clip that snaps onto a 35 mm top-hat rail. Both parametric, neither tried on the
+  real thing yet.
 - **Download OpenSCAD project.** Every tab can now save the model as a zip that opens in OpenSCAD
   on its own: the model's source, every file it includes (and only those), the meshes it imports,
   any models you imported, and your printer and grid settings, with a README that says which file
