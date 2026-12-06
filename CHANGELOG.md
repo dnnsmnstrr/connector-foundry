@@ -29,6 +29,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   which slicer or CAD program (PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, Fusion, FreeCAD,
   Onshape, Tinkercad, Blender, OpenSCAD, SolidCraft, Layerling), what each import format does, how
   a bench moves between devices, and why there is no STEP export.
+- **Tips that stay in view.** The explanation behind a **?** opens above its field when there is
+  no room for it below, instead of running out of the bottom of the dialog.
 - **Open the app directly.** A new setting (Settings, under Editing, and in the command palette)
   sends you from the website's front page straight to the app when you open it again, in that
   browser. The front page stays reachable: from a guide, from a link to one of its sections, or

@@ -937,6 +937,12 @@ textarea {
   pointer-events: none;
 }
 
+/* No room below (components/InfoTip.jsx measures): above the field. */
+.info-tip.opens-up .info-tip-text {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
 .info-tip.is-open .info-tip-text,
 .info-tip-button:focus-visible + .info-tip-text {
   visibility: visible;
