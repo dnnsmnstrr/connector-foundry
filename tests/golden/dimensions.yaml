@@ -1128,6 +1128,32 @@ opengrid/snap:
     - 25.58
     - 3.4
     volume_mm3: 1918.27
+picatinny/clip:
+  default:
+    bbox:
+    - 24.709
+    - 20.0
+    - 12.993
+    volume_mm3: 4398.82
+  sliding:
+    bbox:
+    - 24.709
+    - 20.0
+    - 12.993
+    volume_mm3: 4309.05
+picatinny/rail:
+  default:
+    bbox:
+    - 21.059
+    - 54.813
+    - 10.0
+    volume_mm3: 8863.83
+  long:
+    bbox:
+    - 21.059
+    - 124.866
+    - 10.0
+    volume_mm3: 20015.16
 skadis/board:
   3x6:
     bbox:

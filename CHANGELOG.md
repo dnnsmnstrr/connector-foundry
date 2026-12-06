@@ -7,6 +7,10 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **A Picatinny rail and a clip for it.** The slotted accessory rail of MIL-STD-1913, any number
+  of slots long, for lights and other clamp-on accessories, and a clip that snaps onto the rail
+  from above, held in a recoil slot by a rib (or sliding, without one). Parametric: not yet tried
+  on a real rail or in a real clamp.
 - **More camera parts.** A cold shoe and the foot that slides into one (ISO 518), a ball joint in
   the usual ball sizes (a ball stud, a socket and the threaded collar that closes it), an
   Arca-style clamp for the plate the catalogue already had, a clamp for one Ø15 rig rod or a pair
