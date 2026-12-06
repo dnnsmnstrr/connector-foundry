@@ -7,6 +7,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-06
+
 - **The front page's 3D view can be paused.** A pause button after the example pairs holds the
   parts, the turning and the headline where they are; pressed again, they carry on from there. A
   paused view still turns under the pointer, and a pair picked meanwhile is shown joined.
@@ -95,6 +97,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   disabled control looks disabled the same way everywhere. **Open in Slicer** is now **Open in
   slicer**, like the other buttons, and "catalogue default" is plainly "the default".
 
+- **Send to SolidCraft.** With [SolidCraft](https://solidcraft.io/)'s desktop app running, the
+  desktop app's **Send to SolidCraft** (in the Library, Bench and Holes, and in the command palette)
+  inserts the model into the design you have open there, each body of a bench as a mesh body of its
+  own, with no file to save and drag over. It needs SolidCraft's Preferences > Assistant > "Let AI
+  agents connect" on.
 - **A [Licences](https://connectorfoundry.org/docs/licences/) guide.** Each licence in the
   catalogue in plain words: whether you may sell prints or files, when to credit the designer,
   what ShareAlike asks of a changed part, and which licence a part combined on the Bench carries.
@@ -158,11 +165,6 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ### App
 
-- **Send to SolidCraft.** With [SolidCraft](https://solidcraft.io/)'s desktop app running, the
-  desktop app's **Send to SolidCraft** (in the Library, Bench and Holes, and in the command palette)
-  inserts the model into the design you have open there, each body of a bench as a mesh body of its
-  own, with no file to save and drag over. It needs SolidCraft's Preferences > Assistant > "Let AI
-  agents connect" on.
 - **Open in Slicer and direct 3MF export.** The desktop app now has **Open in Slicer** in the Library,
   Bench and Holes (and in the command palette), writing a temporary 3MF — with every body in one file
   on the Bench — and opening it directly in your default or installed slicer without a Save dialog.
