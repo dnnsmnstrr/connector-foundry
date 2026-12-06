@@ -66,12 +66,15 @@ function controlDirs({ platform = process.platform, env = process.env, homedir =
   const dirs = [];
   if (env.SOLIDCRAFT_CONTROL_DIR) dirs.push(env.SOLIDCRAFT_CONTROL_DIR);
   if (platform === "darwin") {
-    if (homedir) dirs.push(path.join(homedir, "Library", "Application Support", "SolidCraft", "control"));
+    // path.posix and path.win32 by the platform asked about, so the answer
+    // is the same wherever this runs (the unit tests ask from each).
+    if (homedir)
+      dirs.push(path.posix.join(homedir, "Library", "Application Support", "SolidCraft", "control"));
   } else if (platform === "win32") {
     if (env.LOCALAPPDATA) dirs.push(path.win32.join(env.LOCALAPPDATA, "SolidCraft", "control"));
   } else {
-    const data = env.XDG_DATA_HOME || (homedir ? path.join(homedir, ".local", "share") : "");
-    if (data) dirs.push(path.join(data, "solidcraft", "control"));
+    const data = env.XDG_DATA_HOME || (homedir ? path.posix.join(homedir, ".local", "share") : "");
+    if (data) dirs.push(path.posix.join(data, "solidcraft", "control"));
   }
   return dirs;
 }
