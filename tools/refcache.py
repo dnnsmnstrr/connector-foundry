@@ -373,8 +373,14 @@ def render(
         # when that is the whole story, though — a recipe that fails to
         # compile can also end up with nothing at top level, and that one
         # is a broken check, not an empty overlap.
-        has_error = any(line.lstrip().startswith("ERROR:") for line in proc.stderr.splitlines())
-        empty = "top level object is empty" in proc.stderr.lower() and not has_error
+        # OpenSCAD snapshots from late 2026 report the empty result itself as
+        # "ERROR: Current top level object is empty." where earlier ones
+        # printed it without the prefix; that line alone is still the
+        # empty overlap, not a broken recipe.
+        lines = proc.stderr.splitlines()
+        empty_lines = [line for line in lines if "top level object is empty" in line.lower()]
+        has_error = any(line.lstrip().startswith("ERROR:") and line not in empty_lines for line in lines)
+        empty = bool(empty_lines) and not has_error
         if proc.returncode != 0 and not empty:
             raise RefError(f"openscad failed rendering {tag}:\n{proc.stderr.strip()}")
         if not tmp.exists():
