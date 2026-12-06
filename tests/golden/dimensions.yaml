@@ -99,6 +99,83 @@ basics/post:
     - 10.0
     - 20.0
     volume_mm3: 1530.73
+bike/bar_clamp:
+  cap:
+    bbox:
+    - 54.8
+    - 20.0
+    - 21.4
+    volume_mm3: 14825.31
+  default:
+    bbox:
+    - 54.8
+    - 20.0
+    - 21.4
+    volume_mm3: 14333.23
+  grip-22:
+    bbox:
+    - 45.2
+    - 20.0
+    - 16.6
+    volume_mm3: 10076.83
+  seatpost-27:
+    bbox:
+    - 50.2
+    - 20.0
+    - 19.1
+    volume_mm3: 12244.22
+bike/bottle_boss_plate:
+  default:
+    bbox:
+    - 18.0
+    - 84.0
+    - 8.0
+    volume_mm3: 10709.86
+  wide:
+    bbox:
+    - 30.0
+    - 84.0
+    - 8.0
+    volume_mm3: 18773.86
+bike/quarter_turn_socket:
+  default:
+    bbox:
+    - 34.0
+    - 34.0
+    - 5.4
+    volume_mm3: 2785.37
+  no-detent:
+    bbox:
+    - 34.0
+    - 34.0
+    - 5.4
+    volume_mm3: 2783.74
+bike/quarter_turn_tab:
+  default:
+    bbox:
+    - 30.0
+    - 30.0
+    - 6.3
+    volume_mm3: 3801.42
+  no-overhang:
+    bbox:
+    - 28.6
+    - 24.8
+    - 6.3
+    volume_mm3: 3130.48
+bike/saddle_rail_clamp:
+  cap:
+    bbox:
+    - 61.0
+    - 24.0
+    - 12.0
+    volume_mm3: 16457.51
+  default:
+    bbox:
+    - 61.0
+    - 24.0
+    - 12.0
+    volume_mm3: 15995.11
 bitbeam/axle:
   2L:
     bbox:
@@ -165,6 +242,19 @@ bitbeam/plate:
     - 24.0
     - 8.0
     volume_mm3: 2432.64
+camera/arca_clamp:
+  default:
+    bbox:
+    - 58.3
+    - 40.0
+    - 11.95
+    volume_mm3: 18902.98
+  long:
+    bbox:
+    - 58.3
+    - 80.0
+    - 11.95
+    volume_mm3: 38294.98
 camera/arca_plate:
   camera-screw:
     bbox:
@@ -184,6 +274,146 @@ camera/arca_plate:
     - 100.0
     - 10.0
     volume_mm3: 32860.0
+camera/ball:
+  d17:
+    bbox:
+    - 20.0
+    - 20.0
+    - 25.0
+    volume_mm3: 3785.56
+  d20:
+    bbox:
+    - 24.0
+    - 24.0
+    - 27.66
+    volume_mm3: 5954.89
+  d38:
+    bbox:
+    - 40.0
+    - 40.0
+    - 48.84
+    volume_mm3: 34925.23
+  default:
+    bbox:
+    - 30.0
+    - 30.0
+    - 34.893
+    volume_mm3: 11501.75
+camera/ball_collar:
+  d17:
+    bbox:
+    - 34.248
+    - 34.248
+    - 11.65
+    volume_mm3: 5415.77
+  d20:
+    bbox:
+    - 37.248
+    - 37.248
+    - 11.65
+    volume_mm3: 6019.53
+  d38:
+    bbox:
+    - 55.348
+    - 55.348
+    - 11.65
+    volume_mm3: 9471.68
+  default:
+    bbox:
+    - 42.648
+    - 42.648
+    - 11.65
+    volume_mm3: 7044.02
+camera/ball_socket:
+  d17:
+    bbox:
+    - 26.247
+    - 26.247
+    - 14.475
+    volume_mm3: 4834.67
+  d20:
+    bbox:
+    - 29.247
+    - 29.247
+    - 16.5
+    volume_mm3: 6589.07
+  d38:
+    bbox:
+    - 47.348
+    - 47.348
+    - 28.718
+    volume_mm3: 25080.03
+  default:
+    bbox:
+    - 34.648
+    - 34.648
+    - 20.145
+    volume_mm3: 10607.17
+camera/cold_shoe:
+  default:
+    bbox:
+    - 22.9
+    - 20.0
+    - 5.65
+    volume_mm3: 1510.67
+  open:
+    bbox:
+    - 22.9
+    - 18.0
+    - 5.65
+    volume_mm3: 1251.9
+camera/cold_shoe_foot:
+  default:
+    bbox:
+    - 20.0
+    - 18.0
+    - 10.75
+    volume_mm3: 3258.81
+  wide-plate:
+    bbox:
+    - 30.0
+    - 18.0
+    - 15.75
+    volume_mm3: 6048.81
+camera/rod_clamp:
+  default:
+    bbox:
+    - 25.0
+    - 20.0
+    - 30.25
+    volume_mm3: 10323.54
+  pair:
+    bbox:
+    - 85.0
+    - 20.0
+    - 30.25
+    volume_mm3: 41845.21
+  studio:
+    bbox:
+    - 29.0
+    - 20.0
+    - 34.25
+    volume_mm3: 12798.62
+camera/spigot:
+  default:
+    bbox:
+    - 30.0
+    - 30.0
+    - 36.0
+    volume_mm3: 8501.07
+  plain:
+    bbox:
+    - 30.0
+    - 30.0
+    - 36.0
+    volume_mm3: 9130.87
+camera/spigot_receiver:
+  default:
+    bbox:
+    - 32.575
+    - 32.575
+    - 36.0
+    volume_mm3: 30416.79
 camera/tripod_socket:
   default:
     bbox:
