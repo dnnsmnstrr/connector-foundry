@@ -338,6 +338,10 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
   let current = 0;
   let pairClock = still ? ASSEMBLED_AT : 0;
   let autoplay = !still;
+  // The visitor's own stop (the button under the view, setPaused()):
+  // unlike `still` it holds everything where it is, a part in mid-air
+  // included, and picks up from there.
+  let paused = false;
   let holdUntil = 0; // autoplay waits after a drag
   let running = false;
   let visible = true; // some of the stage is on screen: it is drawn
@@ -497,12 +501,14 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
       yawVelocity *= 0.93;
       pitch *= 0.9;
     }
-    if (!still) spin += (TURN_SPEED * dt) / 1000;
+    if (!still && !paused) spin += (TURN_SPEED * dt) / 1000;
     const wanted = framing(built[current], pairClock);
     const ease = 1 - Math.exp(-dt / 260);
     target.y += (wanted.y - target.y) * ease;
     distance += (wanted.distance - distance) * ease;
-    if (autoplay && !dragging && now >= holdUntil) {
+    if (paused) {
+      // Only a drag has the loop running: the clock stays where it was.
+    } else if (autoplay && !dragging && now >= holdUntil) {
       pairClock += watched ? dt : dt * HEADLINE_ONLY_SPEED;
       if (pairClock >= PAIR_MS) show(current + 1, { assembled: false });
     } else if (!autoplay && pairClock < ASSEMBLED_AT) {
@@ -532,7 +538,9 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
   }
 
   const updateRunning = () =>
-    setRunning((visible || headlineVisible) && !document.hidden && (!still || Boolean(dragging)));
+    setRunning(
+      (visible || headlineVisible) && !document.hidden && ((!still && !paused) || Boolean(dragging)),
+    );
   new IntersectionObserver(
     ([entry]) => {
       visible = entry.isIntersecting;
@@ -587,7 +595,7 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
     yawVelocity = dx * 0.009;
     userYaw += yawVelocity;
     pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, -0.22, 0.4);
-    if (still) draw();
+    if (still || paused) draw();
   });
   const release = (event) => {
     if (!dragging || event.pointerId !== dragging.id) return;
@@ -597,7 +605,7 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
     // into view isn't swapped straight away.
     holdUntil = performance.now() + 2500;
     updateRunning();
-    if (still) draw();
+    if (still || paused) draw();
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
@@ -611,7 +619,8 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
   return {
     /** Jump to a pair, from the buttons under the view. */
     show(index) {
-      show(index, { assembled: still });
+      // Paused, nothing would bring the parts in: the pair is shown joined.
+      show(index, { assembled: still || paused });
     },
     /** Stop or restart the automatic tour (reduced motion turned on or off). */
     setStill(next) {
@@ -620,6 +629,11 @@ export async function createHero({ canvas, stage, pairs, chips, still, onPair, h
       if (still) pairClock = Math.max(pairClock, ASSEMBLED_AT);
       updateRunning();
       draw();
+    },
+    /** Hold the tour and the turning where they are, or let them go on (the pause button). */
+    setPaused(next) {
+      paused = next;
+      updateRunning();
     },
   };
 }

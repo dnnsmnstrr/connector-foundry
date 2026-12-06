@@ -358,7 +358,9 @@ the meshes load once the page is idle; without WebGL the page shows the parts' g
 instead. Every demo starts only when it scrolls near, stops looping off screen, and stays still
 under `prefers-reduced-motion`. The hero is the one exception to stopping: while its headline is
 on screen and the 3D view mostly is not (on a phone it is below the fold), the tour runs on at
-twice its pace without drawing, so the headline keeps naming pairs.
+twice its pace without drawing, so the headline keeps naming pairs. The pause button after the
+pair buttons stops all of it where it is (`setPaused()` in `hero.js`; without WebGL, the pictures'
+timer), and is hidden under `prefers-reduced-motion`, where nothing moves by itself.
 
 ## Module layout
 

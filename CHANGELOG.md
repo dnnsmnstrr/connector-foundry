@@ -7,6 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The front page's 3D view can be paused.** A pause button after the example pairs holds the
+  parts, the turning and the headline where they are; pressed again, they carry on from there. A
+  paused view still turns under the pointer, and a pair picked meanwhile is shown joined.
 - **A part's note in the Library is three lines.** The longer ones ran to seventeen and pushed the
   parameters and the preview down the page; the rest is behind "Show more" under the note.
 - **The GoPro buckles are the Double-prong and the Triple-prong buckle.** `gopro/male` and
