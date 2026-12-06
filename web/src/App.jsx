@@ -75,6 +75,7 @@ import { getCommandHud, showCommandHud, subscribeCommandHud } from "./lib/comman
 import { EASYPRINT_URL } from "./lib/share.js";
 import { claudeCodeCommand, mcpJsonConfig } from "./lib/desktopBridge.js";
 import { commandRegistry } from "./lib/commands.js";
+import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { isDrawerLayout, setDrawerTab } from "./lib/drawer.js";
 import { hasCommandModifier, ignoresShortcut, isEditableTarget } from "./lib/isEditableTarget.js";
 import { cancelRenders, getRenderActivity } from "./lib/openscad-client.js";
@@ -614,8 +615,9 @@ export default function App() {
   }
 
   // Global shortcuts: 1/2/3 switch mode, s opens Settings, [ toggles the
-  // sidebar, / jumps to the Library's part search, ? opens the shortcuts
-  // sheet, Escape closes Settings or the sheet. Bench's own modals
+  // sidebar, / jumps to the Library's part search (in Holes, to the hole
+  // types' search), ? opens the shortcuts sheet, Escape closes Settings or
+  // the sheet. Bench's own modals
   // (attach-a-part, STL import) and the Holes tab's import close on Escape
   // too, but that's handled locally in Bench.jsx / Holes.jsx — they own
   // that state, App doesn't need to reach into it.
@@ -664,7 +666,10 @@ export default function App() {
           toggleSidebar();
           break;
         case "/":
-          jumpToLibrarySearch();
+          // In Holes with a model open, the search is the hole types'
+          // (Holes.jsx takes the event); anywhere else, the Library's.
+          if (mode !== "holes" || window.dispatchEvent(new Event(HOLES_SEARCH_EVENT, { cancelable: true })))
+            jumpToLibrarySearch();
           break;
         case "?":
           setShortcutsOpen(true);

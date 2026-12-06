@@ -31,6 +31,13 @@ import { isMacPlatform } from "./isEditableTarget.js";
  * @typedef {{ title: string, rows: ResolvedShortcutRow[], note: string | null }} ResolvedShortcutSection
  */
 
+/**
+ * The window event App's "/" sends in the Holes tab, cancelable: Holes
+ * cancels it when it has a hole type search to focus, and App goes to the
+ * Library's search when nobody did.
+ */
+export const HOLES_SEARCH_EVENT = "holes-search-types";
+
 /** @type {ShortcutSection[]} */
 export const SHORTCUT_SECTIONS = [
   {
@@ -38,7 +45,7 @@ export const SHORTCUT_SECTIONS = [
     rows: [
       { keys: [["Mod", "K"]], action: "Open the command palette, or close it" },
       { keys: [["1"], ["2"], ["3"]], action: "Switch to the Library, the Bench or Holes" },
-      { keys: [["/"]], action: "Search the Library's parts" },
+      { keys: [["/"]], action: "Search the Library's parts (in Holes with a model open: the hole types)" },
       { keys: [["["]], action: "Show or hide the sidebar (on a phone, open or close the drawer)" },
       { keys: [["S"]], action: "Open Settings" },
       { keys: [["?"]], action: "Show this list" },

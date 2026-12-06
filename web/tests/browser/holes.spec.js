@@ -1324,3 +1324,102 @@ test("the snapping bar over the viewer sets the guides, its fields off with Snap
   await expect(snap).toHaveAttribute("aria-pressed", "true");
   await expect(inset).toBeEnabled();
 });
+
+test("/ in Holes focuses the hole type search, opening the sidebar for it", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  // The empty box says which key gets there; text takes the hint's place.
+  const hint = page.locator(".holes-preset-search-hint");
+  await expect(hint).toHaveText("/");
+  await search.fill("magnet");
+  await expect(hint).toHaveCount(0);
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await expect(search).not.toBeFocused();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/mode=holes/);
+  // Its text is selected, to type over; in the box, "/" is a character.
+  expect(await search.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 6]);
+  await search.press("ArrowRight");
+  await search.press("/");
+  await expect(search).toHaveValue("magnet/");
+
+  // With the sidebar collapsed the box is not there: "/" opens it first.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("[");
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+
+  // The palette has it too.
+  await page.locator(".bench-viewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("search the hole types");
+  await page.keyboard.press("Enter");
+  await expect(search).toBeFocused();
+});
+
+test("the hole types stand under four categories, and a search keeps only those with a match", async ({
+  page,
+}) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const titles = page.locator(".holes-preset-category-title");
+  await expect(titles).toHaveText(["Drill & Cut", "Tap & Thread", "Standards & Systems", "Things"]);
+  // A group is found under its category, and opens there as before.
+  const things = page.getByRole("region", { name: "Things" });
+  await things.getByRole("button", { name: /^Batteries/ }).click();
+  await expect(things.getByRole("option", { name: /^AA cell/ })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("skådis");
+  await expect(titles).toHaveText(["Standards & Systems"]);
+  // A category's own name finds everything under it.
+  await search.fill("things");
+  await expect(titles).toHaveText(["Things"]);
+  await expect(page.getByRole("option", { name: /^USB-C port/ })).toBeVisible();
+});
+
+test("a slice from the plain group cuts one side of the model off, and turns", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  test.skip(!(await hasWebgl(page)), "a face is picked in a WebGL preview");
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("slice");
+  await expect(page.locator(".holes-preset-category-title")).toHaveText(["Drill & Cut"]);
+  await page.getByRole("option", { name: /^Slice/ }).click();
+  await search.fill("");
+  await drillAtFaceCenter(page);
+  await expect.poll(async () => (await jobs(page)).length).toBe(2);
+  // The cutter is a block from the plane on, not a hole.
+  expect((await jobs(page))[1].scadSource).toMatch(/translate\(\[-[\d.]+, 0, -[\d.]+\]\) cube\(/);
+  // It has a direction and nothing else to set; a quarter turn re-renders.
+  const direction = page.getByRole("spinbutton", { name: /Direction/ });
+  await expect(direction).toHaveValue("0");
+  await direction.fill("90");
+  await direction.press("Enter");
+  await expect.poll(async () => (await jobs(page)).length).toBe(3);
+  expect((await jobs(page))[2].scadSource).toContain("multmatrix([[0, -1, 0,");
+  // The pill's button keeps the other side: half a turn on.
+  await page.locator(".holes-pill");
+  await page.getByRole("button", { name: "Cut off the other side" }).click();
+  await expect(direction).toHaveValue("270");
+  await expect.poll(async () => (await jobs(page)).length).toBe(4);
+  expect((await jobs(page))[3].scadSource).toContain("multmatrix([[0, 1, 0,");
+  // A hole that is no slice has no such button.
+  await page.getByRole("option", { name: "Plain 3 mm hole" }).click();
+  await expect(page.getByRole("button", { name: "Cut off the other side" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

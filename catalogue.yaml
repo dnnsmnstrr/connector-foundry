@@ -2250,6 +2250,87 @@ parts:
       - name: wide
         params: { width: 45 }
 
+  - id: picatinny/rail
+    system: Picatinny
+    name: Picatinny rail
+    file: parts/picatinny/rail.scad
+    module: picatinny_rail
+    confidence: parametric
+    source: >-
+      lib/picatinny.scad: the cross-section and recoil slots of
+      MIL-STD-1913, read from the standard's drawing as Wikipedia
+      reproduces it. Not checked against another model or in a clamp.
+    source_url: https://en.wikipedia.org/wiki/Picatinny_rail
+    keywords: [MIL-STD-1913, STANAG 4694, NATO rail, accessory rail, Weaver, 20mm rail, airsoft]
+    print_note: >-
+      Slotted face on the bed, no supports: the slots bridge 5mm. It takes
+      anything with a Picatinny clamp: a light, a bipod, an action camera
+      adapter. slots sets the length, 10mm a slot. The rail is half of
+      FIT_CLEARANCE narrower a side than nominal; print a short one and
+      try your clamp on it first. A printed rail is for light accessories,
+      and not for anything that recoils. "mount" is the underside.
+    anchors: [bot]
+    # parts/picatinny/rail.scad asserts both; 9.3218 is the standard's
+    # least height, 0.367".
+    minimums:
+      slots: 1
+      height: 9.3218
+    labels:
+      slots: Slots
+      height: Height (mm)
+    defaults:
+      slots: 5
+      height: 10
+    # The length is slots x 10.0076mm (0.394") plus one land.
+    resize:
+      y: { param: slots, per: 10.0076, step: 1 }
+      z: { param: height }
+    variants:
+      - name: long
+        params: { slots: 12 }
+
+  - id: picatinny/clip
+    system: Picatinny
+    name: Picatinny clip
+    file: parts/picatinny/clip.scad
+    module: picatinny_clip
+    confidence: parametric
+    source: >-
+      This repo's design, round lib/picatinny.scad's rail profile
+      (MIL-STD-1913): two sprung arms that close under the rail's lower
+      faces. Checked only against this catalogue's own rail.
+    source_url: https://en.wikipedia.org/wiki/Picatinny_rail
+    keywords: [MIL-STD-1913, NATO rail, accessory rail, snap, mount, quick release]
+    print_note: >-
+      Stand it on an end, the profile on the bed: no supports, and the
+      arms bend along their layers. PETG suits them better than PLA. Press
+      it down onto the rail until both arms snap under; pull it straight
+      off, or slide it off an open end with rib off. rib is the ridge that
+      sits in one of the rail's slots and stops the clip sliding. It holds
+      by the arms' spring alone, so it is for a cable guide, a cover or a
+      light part, not for anything heavy. Keep thickness at 8.5 or over,
+      which is what makes the arms long enough to bend. "mount" is the
+      top.
+    anchors: [bot]
+    # parts/picatinny/clip.scad asserts both.
+    minimums:
+      length: 8
+      thickness: 5
+    labels:
+      length: Length along the rail (mm)
+      thickness: Body thickness (mm)
+      rib: Slot rib
+    defaults:
+      length: 20
+      thickness: 8.5
+      rib: true
+    resize:
+      y: { param: length }
+      z: { param: thickness }
+    variants:
+      - name: sliding
+        params: { rib: false }
+
   - id: magsafe/mount
     system: MagSafe
     name: MagSafe mount

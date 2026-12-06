@@ -338,6 +338,21 @@ where the seatpost clamps them.
 - **Related:** [GoPro](#gopro), whose buckle most bike mounts end in, and [Camera](#camera) for a
   ball joint on top of a clamp.
 
+### Picatinny
+
+The slotted accessory rail of MIL-STD-1913: a dovetail 21.2 mm across with 45° faces, crossed by
+5.23 mm recoil slots every 10.01 mm. NATO's STANAG 4694 keeps the same profile with tighter
+tolerances. Lights, bipods and action-camera adapters clamp onto it. The "NATO rail" on camera
+cages is a relative; whether its clamps fit this profile has not been checked here.
+
+- **In the catalogue:** `picatinny/rail`, any number of slots long, and `picatinny/clip`, a cap
+  that snaps over the rail from above on two sprung arms, with a rib that drops into a recoil slot
+  so it stays put (or without one, to slide). Both are a starting point: try your clamp on a short
+  rail, and the clip on the rail you have.
+- **Reference:** [Picatinny rail](https://en.wikipedia.org/wiki/Picatinny_rail), which reproduces
+  the standard's cross-section drawing;
+  [NATO Accessory Rail](https://en.wikipedia.org/wiki/NATO_Accessory_Rail).
+
 ### VESA
 
 The four threaded holes on the back of a monitor or television: VESA's Flat Display Mounting

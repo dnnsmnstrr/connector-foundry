@@ -40,6 +40,9 @@
 // through its countersunk centre) gets the same pocket, and a variant
 // with a clearance hole through the floor for its screw.
 //
+// The slice (kind "slice") is in the plain group because it is the plain
+// tool it sounds like: no size, only the side of its plane that goes.
+//
 // The Skådis slot is a pill (kind "rectangle"): the board's 5 × 15 mm slot,
 // 0.2 mm wider so a printed one still takes a moulded hook. The Repeat
 // form's "Skådis spacing" lays a board's pattern out from it.
@@ -63,6 +66,20 @@
 //     5 mm), CFexpress Type A 20 × 28 × 2.8, Type B (and XQD)
 //     29.6 × 38.5 × 3.8.
 // Starting points like everything here: makers' shells differ by tenths.
+//
+// The battery presets stand a cell in a hole half its length deep, as a
+// card stands in a holder's slot, 0.25 mm a side over the largest the
+// standard allows (IEC 60086 for the primaries), so a cell at the top of
+// its tolerance still drops in and tips out:
+//   - round cells (kind "cylinder"): AAA Ø10.5 × 44.5, AA Ø14.5 × 50.5,
+//     C Ø26.2 × 50, D Ø34.2 × 61.5, CR123A Ø17 × 34.5, and the lithium-ion
+//     18650 (Ø18.6 × 65.2) and 21700 (Ø21.7 × 70.2), whose protected
+//     versions run a few mm longer, which a half-deep hole does not mind;
+//   - the 9 V block (a rectangle): 26.5 × 17.5 × 48.5;
+//   - coin cells lie flat in a pocket their own height plus 0.2 mm:
+//     CR2032 / CR2025 / CR2016 Ø20 × 3.2 / 2.5 / 1.6, CR2450 Ø24.5 × 5,
+//     LR44 Ø11.6 × 5.4.
+// They only make room: a contact or a spring is the part's own business.
 //
 // The MOLLE presets are rectangles too: a rigid panel's opening as
 // molle/rigid_panel cuts it (the nominal 1.5" × 1", 38.1 × 25.4, plus the
@@ -445,6 +462,32 @@ function pocket(id, name, short, d, h) {
   };
 }
 
+// A hole that stands a round cell `d` × `l` in it, half its length deep,
+// 0.25 mm a side over.
+function cell(id, name, short, d, l) {
+  return {
+    id,
+    name,
+    short,
+    group: "Batteries",
+    spec: round({ diameter: round1(d + 0.5), depth: round1(l / 2) }),
+    screw: { style: "shape" },
+  };
+}
+
+// A pocket a coin cell `d` × `h` lies flat in: as loose across as a
+// standing cell, so it lifts out, and 0.2 mm deeper than the cell is high.
+function coinCell(id, name, short, d, h) {
+  return {
+    id,
+    name,
+    short,
+    group: "Batteries",
+    spec: round({ diameter: round1(d + 0.5), depth: round1(h + 0.2) }),
+    screw: { style: "shape" },
+  };
+}
+
 // A pot magnet's pocket over a through hole for the screw that holds it
 // down (ISO 273 clearance for M`nominal`): a counterbore the cup's size.
 function potMagnet(id, name, short, d, h, nominal) {
@@ -629,6 +672,14 @@ export const SCREW_PRESETS = [
     spec: screw({ diameter: 6.1, depth: 12, head: "none", headDiameter: 0, headDepth: 0, sinkAngle: 90 }),
     screw: { style: "pin", nominal: 6, headDiameter: 0, headHeight: 0 },
   },
+  {
+    id: "slice",
+    name: "Slice: cut off one side",
+    short: "Slice",
+    group: "Plain",
+    spec: { kind: "slice", spin: 0 },
+    screw: { style: "shape" },
+  },
   openConnect("oc-slot", "openConnect slot", "Lock left", "left"),
   openConnect("oc-slot-both", "openConnect slot, lock both sides", "Lock both", "both"),
   openConnect("oc-slot-free", "openConnect slot, no lock", "No lock", "none"),
@@ -708,6 +759,26 @@ export const SCREW_PRESETS = [
   pocket("magnet-pot-25x4-5", "25 × 4.5 mm pot magnet", "Pot 25", 25, 4.5),
   potMagnet("magnet-pot-25x4-5-m4", "25 × 4.5 mm pot magnet, M4 screw through", "Pot 25 M4", 25, 4.5, 4),
   pocket("bearing-608", "608 bearing (22 × 7 mm)", "608", 22, 7),
+  cell("battery-aaa", "AAA cell (Ø10.5 mm)", "AAA", 10.5, 44.5),
+  cell("battery-aa", "AA cell (Ø14.5 mm)", "AA", 14.5, 50.5),
+  cell("battery-c", "C cell (Ø26.2 mm)", "C", 26.2, 50),
+  cell("battery-d", "D cell (Ø34.2 mm)", "D", 34.2, 61.5),
+  cell("battery-cr123a", "CR123A cell (Ø17 mm)", "CR123A", 17, 34.5),
+  cell("battery-18650", "18650 cell (Ø18.6 mm)", "18650", 18.6, 65.2),
+  cell("battery-21700", "21700 cell (Ø21.7 mm)", "21700", 21.7, 70.2),
+  {
+    id: "battery-9v",
+    name: "9 V block (26.5 × 17.5 mm)",
+    short: "9 V",
+    group: "Batteries",
+    spec: { kind: "rectangle", width: 27, height: 18, cornerRadius: 2, depth: 24.3, chamfer: 0, spin: 0 },
+    screw: { style: "shape" },
+  },
+  coinCell("battery-cr2032", "CR2032 coin cell (20 × 3.2 mm)", "CR2032", 20, 3.2),
+  coinCell("battery-cr2025", "CR2025 coin cell (20 × 2.5 mm)", "CR2025", 20, 2.5),
+  coinCell("battery-cr2016", "CR2016 coin cell (20 × 1.6 mm)", "CR2016", 20, 1.6),
+  coinCell("battery-cr2450", "CR2450 coin cell (24.5 × 5 mm)", "CR2450", 24.5, 5),
+  coinCell("battery-lr44", "LR44 button cell (11.6 × 5.4 mm)", "LR44", 11.6, 5.4),
   magsafe("magsafe-puck", "MagSafe charger puck, with its cable channel", "Puck", "puck", {
     diameter: 56.3,
     innerDiameter: 45.8,
@@ -778,18 +849,96 @@ export function presetSpacingId(presetId) {
 
 // The presets in display order, grouped: [{ group, presets: [...] }].
 export function presetGroups() {
-  const groups = [];
   const index = new Map();
   for (const preset of SCREW_PRESETS) {
     let entry = index.get(preset.group);
     if (!entry) {
-      entry = { group: preset.group, presets: [] };
+      entry = { group: preset.group, category: categoryOfGroup(preset.group).title, presets: [] };
       index.set(preset.group, entry);
-      groups.push(entry);
     }
     entry.presets.push(preset);
   }
-  return groups;
+  // In the categories' order, so every list of hole types (the sidebar's,
+  // the palette's) reads the same way; a group no category names keeps its
+  // place at the end, in the last one.
+  const rank = new Map(PRESET_CATEGORIES.flatMap((c) => c.groups).map((group, i) => [group, i]));
+  return [...index.values()].sort(
+    (a, b) => (rank.get(a.group) ?? Infinity) - (rank.get(b.group) ?? Infinity),
+  );
+}
+
+/**
+ * What a group of presets is for, as the picker's sections: twenty-odd
+ * groups in a row were a list to read through, and what one comes with is
+ * a job — a plain hole, a screw, a system's own slot, a thing to make room
+ * for. Each group belongs to exactly one (a unit test holds that), in the
+ * order it is listed in.
+ *
+ * @type {{ id: string, title: string, groups: string[] }[]}
+ */
+export const PRESET_CATEGORIES = [
+  { id: "drill", title: "Drill & Cut", groups: ["Plain", "Generic shapes"] },
+  {
+    id: "tap",
+    title: "Tap & Thread",
+    groups: [
+      "Socket head cap (ISO 4762)",
+      "Countersunk (ISO 10642)",
+      "Button head (ISO 7380)",
+      "Heat-set insert",
+      "Thread-forming (screw into plastic)",
+      "Nut trap (ISO 4032)",
+      "Wood screw (countersunk)",
+    ],
+  },
+  {
+    id: "systems",
+    title: "Standards & Systems",
+    groups: [
+      "openConnect (openGrid)",
+      "MultiConnect",
+      "openGrid thread (screw connectors)",
+      "Multiboard",
+      "Skådis",
+      "Pegboard (US)",
+      "MOLLE",
+      "MOD-GRID",
+      "2020 extrusion",
+      "KLIPPT",
+      "DeckMate",
+      "VESA (monitor mounts)",
+      "Tripod thread (camera)",
+    ],
+  },
+  {
+    id: "things",
+    title: "Things",
+    groups: ["USB ports", "Memory cards", "Batteries", "Magnets & bearings", "MagSafe"],
+  },
+];
+
+/**
+ * The category a group is listed under; the last one for a group none
+ * names, so a preset added without a category still shows.
+ *
+ * @param {string} group
+ */
+export function categoryOfGroup(group) {
+  return PRESET_CATEGORIES.find((c) => c.groups.includes(group)) ?? PRESET_CATEGORIES.at(-1);
+}
+
+/**
+ * presetGroups() under their categories, for the picker's sections.
+ *
+ * @returns {{ id: string, title: string, groups: ReturnType<typeof presetGroups> }[]}
+ */
+export function presetCategories() {
+  const groups = presetGroups();
+  return PRESET_CATEGORIES.map(({ id, title }) => ({
+    id,
+    title,
+    groups: groups.filter((entry) => entry.category === title),
+  }));
 }
 
 // Does `spec` still match what `presetId` prescribes? A hole keeps its

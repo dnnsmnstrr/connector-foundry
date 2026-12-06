@@ -7,6 +7,22 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Slice, in the Holes tab.** A preset in the Plain group that cuts off everything on one side
+  of a plane: square to the face you click, through the point you click, the side the arrow
+  points to. A button on its label swaps the side that goes; turn it for a cut at an angle.
+- **The hole types are sorted into four categories.** Drill & Cut, Tap & Thread, Standards &
+  Systems and Things head the Holes tab's groups, which were one list of 27; the palette's
+  "Hole type…" follows the same order, and a category's name finds everything under it.
+- **`/` in the Holes tab searches the hole types.** With a model open it focuses the search over
+  the presets (opening the sidebar if needed) instead of leaving for the Library's part search;
+  "Search the hole types" in the command palette does the same, and the empty box shows the key.
+- **Holes for batteries.** A Batteries group in the Holes tab: holes that stand an AAA, AA, C, D,
+  CR123A, 18650 or 21700 cell or a 9 V block half in, and pockets for CR2032, CR2025, CR2016,
+  CR2450 and LR44 coin cells, each 0.5 mm over the largest cell of its size.
+- **A Picatinny rail and a clip for it.** The slotted accessory rail of MIL-STD-1913, any number
+  of slots long, for lights and other clamp-on accessories, and a clip that snaps onto the rail
+  from above, held in a recoil slot by a rib (or sliding, without one). Parametric: not yet tried
+  on a real rail or in a real clamp.
 - **More camera parts.** A cold shoe and the foot that slides into one (ISO 518), a ball joint in
   the usual ball sizes (a ball stud, a socket and the threaded collar that closes it), an
   Arca-style clamp for the plate the catalogue already had, a clamp for one Ø15 rig rod or a pair
