@@ -104,6 +104,29 @@ export function subscribeSidebarWidth(listener) {
   return () => sidebarWidthListeners.delete(listener);
 }
 
+// On: opening the website's front page goes straight to the app, for
+// someone who has read it once and comes back to work. The front page
+// reads this key itself, in an inline script in index.html that runs
+// before anything paints (a unit test holds the two to the same key), and
+// stays put when it is reached from the app or a guide, or with ?home, so
+// there is always a way back to it. Off by default.
+export const OPEN_APP_DIRECTLY_KEY = "connector-foundry.openAppDirectly";
+
+export function getOpenAppDirectly() {
+  return getFlag(OPEN_APP_DIRECTLY_KEY);
+}
+
+export function setOpenAppDirectly(on) {
+  setFlag(OPEN_APP_DIRECTLY_KEY, on);
+}
+
+// Whether there is a front page to skip: only on the website. The desktop
+// app (its own foundry: scheme) and the store apps open on the app itself.
+export function hasFrontPage(win = globalThis) {
+  const protocol = win.location?.protocol;
+  return (protocol === "https:" || protocol === "http:") && !win.Capacitor?.isNativePlatform?.();
+}
+
 export function getBenchFollowsLibrary() {
   return getFlag(BENCH_FOLLOWS_LIBRARY_KEY);
 }

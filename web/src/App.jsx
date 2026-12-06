@@ -93,6 +93,9 @@ import { tabBridge } from "./lib/webmcp.js";
 import {
   GRID_SNAP_OPTIONS,
   getBenchFollowsLibrary,
+  getOpenAppDirectly,
+  hasFrontPage,
+  setOpenAppDirectly,
   getGridSnap,
   getHiddenLibrary,
   getSidebarCollapsed,
@@ -861,6 +864,7 @@ export default function App() {
     const detail = () => getGlobalOverrides().CIRCLE_DETAIL ?? detailDefault;
     const gridLabel = (mm) => (mm === 0 ? "Off" : `${mm} mm`);
     const benchFollows = getBenchFollowsLibrary();
+    const openDirectly = getOpenAppDirectly();
     return [
       builtin("app.library", { when: mode !== "library", run: () => setMode("library") }),
       builtin("app.bench", { when: mode !== "bench", run: switchToBench }),
@@ -917,6 +921,12 @@ export default function App() {
         subtitle: benchFollows ? "On" : "Off",
         run: () => setBenchFollowsLibrary(!benchFollows),
       }),
+      builtin("app.openAppDirectly", {
+        when: hasFrontPage(),
+        checked: openDirectly,
+        subtitle: openDirectly ? "On" : "Off",
+        run: () => setOpenAppDirectly(!openDirectly),
+      }),
       builtin("app.exportSettings", { run: (save) => report(downloadSettings(save)) }),
       builtin("app.importSettings", {
         actions: [
@@ -934,7 +944,9 @@ export default function App() {
       builtin("app.shortcuts", { run: () => setShortcutsOpen(true) }),
       // Links: Enter opens them, Mod+Enter copies them.
       builtin("app.guides", { actions: linkActions(GUIDES_URL) }),
-      builtin("app.website", { actions: linkActions(SITE_URL) }),
+      // With Open the app directly on, the front page would send this
+      // visit back to the app: ?home asks for the page itself.
+      builtin("app.website", { actions: linkActions(openDirectly ? `${SITE_URL}?home` : SITE_URL) }),
       builtin("app.github", { actions: linkActions(REPO_URL) }),
       builtin("app.issue", { actions: linkActions(ISSUES_URL) }),
       builtin("app.layerling", { subtitle: "layerling.com", actions: linkActions(LAYERLING_URL) }),

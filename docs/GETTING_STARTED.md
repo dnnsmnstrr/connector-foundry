@@ -26,6 +26,10 @@ search). The part's settings are in the drawer too, on a **Parameters** tab besi
 list; the tabs show on the closed drawer, and tapping one opens the drawer on it. Drag with one finger to turn the view, pinch to zoom, and tap a handle
 to type a size.
 
+**Skip the front page.** Once you know your way around, turn on Settings → **Open the app
+directly**: opening connectorfoundry.org then goes straight to the app in that browser. A link to
+the front page from a guide still shows it, as does adding `?home` to its address.
+
 **Install it like an app.** Settings → **Install the app** (or the command palette's) adds it to
 your home screen: on Android, Chrome asks to install it; on an iPhone or iPad, tap **Share** and
 **Add to Home Screen**. It then opens from its own icon, full screen, and once it has rendered a

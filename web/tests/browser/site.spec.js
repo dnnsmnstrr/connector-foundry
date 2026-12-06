@@ -24,6 +24,48 @@ test("the landing page explains the parts and leads into the app", async ({ page
   await expect(page.locator(".part-card a").first()).toHaveAttribute("href", /^\/app\/#mode=bench&bench=/);
 });
 
+// Settings > "Open the app directly" (src/lib/uiPrefs.js, read by the front
+// page's inline script): a returning visitor lands in the app, and the
+// front page stays reachable.
+test("Open the app directly sends a returning visitor from the front page to the app", async ({ page }) => {
+  // Off, as it is for everyone at first: the front page stays.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  // Turned on in the app's Settings.
+  await page.goto("/app/");
+  await page.getByRole("button", { name: /Settings/ }).click();
+  const setting = page.getByRole("checkbox", { name: /Open the app directly/ });
+  await expect(setting).not.toBeChecked();
+  await setting.check();
+  await page.keyboard.press("Escape");
+
+  // Opened again from outside (typed, a bookmark): straight to the app.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/app\/$/);
+  await expect(page.locator(".part-button").first()).toBeVisible();
+
+  // The palette's toggle turns it off again.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox").fill("open the app directly");
+  await expect(page.getByRole("option", { name: /Open the app directly/ })).toContainText("On");
+  await page.keyboard.press("Enter");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("with Open the app directly on, the front page still shows when it is asked for", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("connector-foundry.openAppDirectly", "1"));
+  // By name, by one of its sections, or from a guide on this site.
+  await page.goto("/?home");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/#download");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/", { referer: new URL("/docs/", page.url()).href });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+});
+
 test("the terminal demo keeps one height as it types, so the Download section below stays put", async ({
   page,
 }) => {

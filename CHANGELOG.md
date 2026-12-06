@@ -17,6 +17,10 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   which slicer or CAD program (PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, Fusion, FreeCAD,
   Onshape, Tinkercad, Blender, OpenSCAD, SolidCraft, Layerling), what each import format does, how
   a bench moves between devices, and why there is no STEP export.
+- **Open the app directly.** A new setting (Settings, under Editing, and in the command palette)
+  sends you from the website's front page straight to the app when you open it again, in that
+  browser. The front page stays reachable: from a guide, from a link to one of its sections, or
+  with `?home` after its address.
 - **Open a model with the app.** The desktop app takes an STL, STEP or 3MF file from Finder's
   **Open With** menu, a drop on its Dock icon, Windows' **Open with** or the command line, and a
   `.bench.json` the same way. The installed web app is offered for those model files by the file

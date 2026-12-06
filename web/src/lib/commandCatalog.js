@@ -112,6 +112,13 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["bench follows library"],
     action: "Toggle",
   },
+  "app.openAppDirectly": {
+    // Not "website" in the title: a search for that is for Open the website.
+    title: "Open the app directly",
+    section: "Settings",
+    keywords: ["launch", "start", "front page", "landing page", "home page", "skip", "startup"],
+    action: "Toggle",
+  },
   "app.exportSettings": {
     title: "Export settings…",
     section: "Settings",
