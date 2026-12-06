@@ -3,6 +3,7 @@ import { DrawerTabPanel } from "./components/DrawerTabs.jsx";
 import ParamsEditor from "./components/ParamsEditor.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import PartBrowser from "./components/PartBrowser.jsx";
+import PartNote from "./components/PartNote.jsx";
 import PrintSheet from "./components/PrintSheet.jsx";
 import SidebarResizer from "./components/SidebarResizer.jsx";
 import SidebarToggle from "./components/SidebarToggle.jsx";
@@ -732,7 +733,7 @@ export default function Library({
                     Print…
                   </button>
                 </div>
-                <p className="print-note">{selected.print_note}</p>
+                <PartNote key={selected.id} text={selected.print_note} />
                 {/* The line keeps its height while a render is in flight
                     (dimensions is null until it lands), so the form and the
                     viewer below don't jump up and back on every edit. */}

@@ -7,6 +7,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **A part's note in the Library is three lines.** The longer ones ran to seventeen and pushed the
+  parameters and the preview down the page; the rest is behind "Show more" under the note.
 - **The GoPro buckles are the Double-prong and the Triple-prong buckle.** `gopro/male` and
   `gopro/female` are now `gopro/double` and `gopro/triple` (files `parts/gopro/double.scad` and
   `triple.scad`, modules `gopro_double()` and `gopro_triple()`); searching for "male", "female",
