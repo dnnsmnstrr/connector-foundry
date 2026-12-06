@@ -866,10 +866,10 @@ export function presetGroups() {
  * @type {{ id: string, title: string, groups: string[] }[]}
  */
 export const PRESET_CATEGORIES = [
-  { id: "drill", title: "Drill", groups: ["Plain", "Generic shapes"] },
+  { id: "drill", title: "Drill & Cut", groups: ["Plain", "Generic shapes"] },
   {
     id: "tap",
-    title: "Tap",
+    title: "Tap & Thread",
     groups: [
       "Socket head cap (ISO 4762)",
       "Countersunk (ISO 10642)",

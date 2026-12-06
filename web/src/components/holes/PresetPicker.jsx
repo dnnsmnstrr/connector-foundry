@@ -10,8 +10,8 @@ import ScrewIcon from "./ScrewIcon.jsx";
 // caller copies its spec into whatever it is editing (the next hole, or
 // the selected one).
 //
-// The groups stand under their category (Drill, Tap, Standards &
-// Systems, Things: screwPresets.js's PRESET_CATEGORIES), a label that
+// The groups stand under their category (Drill & Cut, Tap & Thread,
+// Standards & Systems, Things: screwPresets.js's PRESET_CATEGORIES), a label that
 // neither opens nor closes: four of them fit a sidebar, and they are the
 // way in. A search box over them filters by name, short label, group and
 // category; every word typed has to match, and a category with nothing

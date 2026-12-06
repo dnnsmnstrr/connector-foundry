@@ -288,7 +288,7 @@ test("every group of hole types stands under exactly one category, in the catego
   const sections = presetCategories();
   assert.deepEqual(
     sections.map((section) => section.title),
-    ["Drill", "Tap", "Standards & Systems", "Things"],
+    ["Drill & Cut", "Tap & Thread", "Standards & Systems", "Things"],
   );
   assert.equal(sections.flatMap((s) => s.groups).flatMap((g) => g.presets).length, SCREW_PRESETS.length);
   assert.equal(categoryOfGroup("Heat-set insert").id, "tap");

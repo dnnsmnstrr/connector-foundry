@@ -1372,7 +1372,7 @@ test("the hole types stand under four categories, and a search keeps only those 
   await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
   await expect.poll(async () => (await jobs(page)).length).toBe(1);
   const titles = page.locator(".holes-preset-category-title");
-  await expect(titles).toHaveText(["Drill", "Tap", "Standards & Systems", "Things"]);
+  await expect(titles).toHaveText(["Drill & Cut", "Tap & Thread", "Standards & Systems", "Things"]);
   // A group is found under its category, and opens there as before.
   const things = page.getByRole("region", { name: "Things" });
   await things.getByRole("button", { name: /^Batteries/ }).click();

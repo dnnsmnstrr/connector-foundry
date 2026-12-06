@@ -7,9 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
-- **The hole types are sorted into four categories.** Drill, Tap, Standards & Systems and Things
-  head the Holes tab's groups, which were one list of 27; the palette's "Hole type…" follows the
-  same order, and a category's name finds everything under it.
+- **The hole types are sorted into four categories.** Drill & Cut, Tap & Thread, Standards &
+  Systems and Things head the Holes tab's groups, which were one list of 27; the palette's
+  "Hole type…" follows the same order, and a category's name finds everything under it.
 - **`/` in the Holes tab searches the hole types.** With a model open it focuses the search over
   the presets (opening the sidebar if needed) instead of leaving for the Library's part search;
   "Search the hole types" in the command palette does the same, and the empty box shows the key.
