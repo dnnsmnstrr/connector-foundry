@@ -10,7 +10,7 @@ const LABELS = {
 };
 
 export const SOLIDCRAFT_SEND_TITLE =
-  "Inserts the model (every body on the Bench, each a mesh body of its own) into the design open in the SolidCraft desktop app";
+  "Adds the model to the design open in the SolidCraft desktop app (on the Bench, each body separately)";
 
 /**
  * State for a "Send to SolidCraft" button in the desktop app: `send(bodiesPromise, filename)`

@@ -83,16 +83,16 @@ export function friendlyRenderError(message) {
   // the message used to send those to `body: none`).
   if (WASM_STACK_SYMPTOMS.test(message)) {
     return (
-      "This combination nests too deep for this browser's OpenSCAD build to preview " +
-      '(a known limitation, not a bad model). Try "fused" for a bolted/snap/pin joint, or fuse one of ' +
-      "the joints in a stacked chain. The generated .scad still renders with a native OpenSCAD install."
+      "This bench is too deeply nested to preview in the browser (a limit of the browser's OpenSCAD, " +
+      'not a fault in your model). Set one of the joints to "fused" and try again, or use Download ' +
+      "OpenSCAD project and render it in the OpenSCAD desktop app."
     );
   }
   if (WASM_MEMORY_SYMPTOMS.test(message)) {
     return (
       "The browser most likely ran out of memory while OpenSCAD rendered this (a phone or tablet " +
       "has far less than a computer). Close other tabs or apps and try again, try a smaller size or " +
-      "fewer parts, or download the .scad and render it with a native OpenSCAD install."
+      "fewer parts, or use Download OpenSCAD project and render it in the OpenSCAD desktop app."
     );
   }
   return message;

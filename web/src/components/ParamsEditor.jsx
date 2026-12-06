@@ -29,7 +29,7 @@ export default function ParamsEditor({
   part,
   params,
   onChange,
-  emptyText = "No parameters.",
+  emptyText = "This part has no parameters.",
   allowSavedDefaults = true,
   showSavedNote = false,
   className,
@@ -91,7 +91,7 @@ export default function ParamsEditor({
             type="button"
             className="bench-modal-cancel params-defaults-button"
             onClick={resetAllToCatalogue}
-            title="Set every parameter back to the catalogue default"
+            title="Set every parameter back to its default"
           >
             Reset all
           </button>

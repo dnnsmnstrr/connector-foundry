@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DrawerTabPanel } from "./components/DrawerTabs.jsx";
 import ParamsEditor from "./components/ParamsEditor.jsx";
+import ExportPanel from "./components/ExportPanel.jsx";
 import PartBrowser from "./components/PartBrowser.jsx";
 import PrintSheet from "./components/PrintSheet.jsx";
 import SidebarResizer from "./components/SidebarResizer.jsx";
@@ -8,6 +9,7 @@ import SidebarToggle from "./components/SidebarToggle.jsx";
 import StlViewer from "./components/StlViewer.jsx";
 import UndoRedoButtons from "./components/UndoRedoButtons.jsx";
 import { downloadBlob } from "./lib/download.js";
+import { ignoresShortcut } from "./lib/isEditableTarget.js";
 import { getCachedRender, renderPart } from "./lib/openscad-client.js";
 import { resolveParams } from "./lib/userOverrides.js";
 import { isFinishedEdit, listedParts, slugify } from "./lib/catalogueUtils.js";
@@ -28,6 +30,8 @@ import { recordLibrary, redoLibrary, subscribeLibraryRequest, undoLibrary } from
 import { meshBounds, meshExtents } from "./lib/meshExtents.js";
 import { outsideDimensions } from "./lib/outsideDimensions.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { callArgs } from "./lib/scadLiteral.js";
+import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
 import {
   axisLetter,
   boxEdges,
@@ -427,11 +431,44 @@ export default function Library({
     save(stlBuffer, `${slugify(selected.id)}.stl`, "model/stl");
   }
 
+  // D downloads the STL, as the button over the 3D view does: not while
+  // typing in a field, with a dialog open or with a modifier held
+  // (lib/isEditableTarget.js), and once per press.
+  const downloadKeyRef = useRef(downloadStl);
+  downloadKeyRef.current = downloadStl;
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.defaultPrevented || e.repeat || ignoresShortcut(e)) return;
+      if (e.key === "d" || e.key === "D") downloadKeyRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   function download3mf() {
     if (!canDownload) return;
     try {
       const bytes = stlBodiesTo3mf([{ name: selected.name, stl: stlBuffer }]);
       downloadBlob(bytes, `${slugify(selected.id)}.3mf`, "model/3mf");
+    } catch (err) {
+      preview.setError(err.message);
+    }
+  }
+
+  // The part as an OpenSCAD project (lib/scadProject.js): the two lines a
+  // render compiles, written as a file in assemblies/ with everything
+  // they include beside it. Needs no finished render, only the part.
+  /** @param {import("./lib/download.js").SaveFile} [save] */
+  async function downloadProject(save = downloadBlob) {
+    if (!selected) return;
+    try {
+      const { filename, bytes } = await buildScadProject({
+        name: slugify(selected.id),
+        mainSource: `include <../${selected.file}>\n${selected.module}(${callArgs(params)});\n`,
+        overrides: globalOverrides,
+        parts: [projectPart(selected)],
+      });
+      save(bytes, filename, "application/zip");
     } catch (err) {
       preview.setError(err.message);
     }
@@ -508,6 +545,7 @@ export default function Library({
         }),
       selected && builtin("library.downloadStl", { disabled: waiting, run: downloadStl }),
       selected && builtin("library.download3mf", { disabled: waiting, run: download3mf }),
+      selected && builtin("library.downloadProject", { run: downloadProject }),
       selected &&
         builtin("library.print", {
           when: drawer,
@@ -566,7 +604,7 @@ export default function Library({
   // the same values again. Beside the error, as on the Bench and Holes.
   const retryButton = selected && (status === "error" || status === "idle") && (
     <button type="button" className="render-button library-retry" onClick={preview.retry}>
-      Retry preview
+      Retry the preview
     </button>
   );
   const paramsPanel = selected && (
@@ -575,7 +613,7 @@ export default function Library({
         part={selected}
         params={params}
         onChange={editParams}
-        emptyText="No parameters — defaults only."
+        emptyText="This part has no parameters."
         showSavedNote
       />
       <p className="source-note">
@@ -588,6 +626,48 @@ export default function Library({
           selected.source
         )}
       </p>
+      {/* The ways out other than the Download STL over the 3D view, laid
+          out as in the Bench's and the Holes tab's sidebars. No EasyPrint
+          row: on a computer its sheet could only hand over the file
+          Download STL saves, and on a phone the header has Print…. */}
+      <h3 className="export-heading">Export</h3>
+      <ExportPanel
+        formats={[
+          {
+            key: "3mf",
+            label: "Download 3MF",
+            onClick: download3mf,
+            disabled: !canDownload,
+            title: "The part as a 3MF: a fifth of the size of the STL, with its units and name",
+          },
+          {
+            key: "project",
+            label: "Download OpenSCAD project",
+            onClick: () => downloadProject(),
+            title: OPENSCAD_PROJECT_TITLE,
+          },
+        ]}
+        sendTo={[
+          ...(solidcraft.available
+            ? [
+                {
+                  key: "solidcraft",
+                  label: solidcraft.label,
+                  onClick: sendToSolidCraft,
+                  disabled: !canDownload || solidcraft.sending,
+                  title: SOLIDCRAFT_SEND_TITLE,
+                },
+              ]
+            : []),
+          {
+            key: "layerling",
+            label: layerling.label,
+            onClick: copyToLayerling,
+            disabled: !canDownload || layerling.copying,
+            title: LAYERLING_COPY_TITLE,
+          },
+        ]}
+      />
       {/* In the drawer it would be out of sight: the header has it there. */}
       {renderError && !drawer && (
         <p className="error-text" role="alert">
@@ -686,7 +766,7 @@ export default function Library({
                   type="button"
                   className="render-button bench-open-button"
                   onClick={() => onOpenInBench(selected, params)}
-                  title="Start a new bench with this part and its current parameters as the base"
+                  title="Start a new bench with this part and its current parameters as the base part"
                 >
                   Open in Bench
                 </button>
@@ -696,7 +776,7 @@ export default function Library({
                   onClick={() => onAddHoles(selected, params)}
                   title="Drill holes into this part, with its current parameters, in the Holes tab"
                 >
-                  Add Holes
+                  Add holes
                 </button>
               </div>
             </header>
@@ -747,26 +827,6 @@ export default function Library({
                 )}
                 {stlBuffer && (
                   <div className="viewer-actions">
-                    <button
-                      type="button"
-                      className="download-button layerling-button"
-                      onClick={copyToLayerling}
-                      disabled={!canDownload || layerling.copying}
-                      title={LAYERLING_COPY_TITLE}
-                    >
-                      {layerling.label}
-                    </button>
-                    {solidcraft.available && (
-                      <button
-                        type="button"
-                        className="download-button layerling-button"
-                        onClick={sendToSolidCraft}
-                        disabled={!canDownload || solidcraft.sending}
-                        title={SOLIDCRAFT_SEND_TITLE}
-                      >
-                        {solidcraft.label}
-                      </button>
-                    )}
                     {slicer.available && (
                       <button
                         type="button"

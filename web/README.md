@@ -416,6 +416,11 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/openscad-client.js`, `src/worker/openscad-worker.js`, `src/lib/openscadRun.js` | The render pipeline: promise wrapper + cache (bounded by bytes only) + the worker warm-up (`warmRenderer()`) on the main thread, OpenSCAD WASM in the worker; `openscadRun.js` is one render (bundle mounted, `callMain()`, STL read back), which the worker runs and the client runs on the main thread when the worker ran out of stack (Safari, see "Known limit — nesting depth") |
 | `src/lib/share.js` | Handing a file or a link to the device (see "Phones, tablets and offline"): `canShareFile()` (Chromium's share allowlist, which `canShare()` ignores), `shareOrDownload()`, `shareOrCopyLink()`, and EasyPrint's link and steps as data |
 | `src/lib/threeMfWrite.js` | 3MF export: `indexedFromStl()` welds a binary STL exactly, `write3mf()` writes core-spec 3MF (millimetres, one object per body) zipped with three.js's fflate, `stlBodiesTo3mf()` both |
+| `src/lib/scadProject.js` | "Download OpenSCAD project": `projectClosure()` is what a main source reaches in the bundle, `scadProjectFiles()` lays the main file, that closure, the meshes it imports, a bench's imported meshes, the Settings overrides (`overrideAssignments()`) and a README out in the repository's folders, `writeScadProject()` zips it |
+| `src/lib/scadProjectClient.js` | The browser side of it: fetches the source bundle (and the bundled meshes when the closure reaches an importer) and builds the zip; `projectPart()` is a part's licence and origin for the README |
+| `src/components/ExportPanel.jsx` | The Export section all three tabs share: the filled Download STL (one per body on the Bench), then "Other formats" and "Send to" as lists of rows. A tab passes its actions in |
+| `src/lib/launchFiles.js`, `desktop/launch-files.cjs` | A file from outside the app. In the browser: `watchLaunchFiles()` takes what the installed app is opened with (the manifest's `file_handlers`, the browser's `launchQueue`), `takeSharedFile()` what was shared to it on Android (the manifest's `share_target`: `src/sw.js` receives the POST, keeps the file in a cache of its own and redirects to `?shared=1`). In the desktop app: the main process takes a path from `open-file` (macOS) or the arguments of a launch or a second launch, reads only the types the app imports, and the page takes it through the preload. `App.jsx` gives the file to the mounted tab's drop target (`useCommandDrop()`), so it is imported exactly as a dropped file is |
+| `scripts/check-scad-projects.mjs` | Not part of `npm test` (two minutes): packs every catalogue part and a bolted bench into an OpenSCAD project, renders each from nothing but the zip's files through openscad-wasm, and compares bounding box, volume and warnings with the app's own render; with `OPENSCAD_BIN` set it also unzips each project into an empty folder and renders it with that native OpenSCAD, as someone who downloads the zip does. Run it after a change to `scadProject.js`, `scadIncludes.js` or the bundle's shape |
 | `src/components/PrintSheet.jsx` | "Print with EasyPrint…": a row per body (Share/Download STL, 3MF), every body in one 3MF on the Bench, Open EasyPrint, the steps |
 | `src/sw.js`, `scripts/vite-plugin-sw.mjs`, `public/gate.js`, `scripts/check-dist-compat.mjs`, `public/app/manifest.webmanifest`, `scripts/web-icons.mjs` | The service worker and its build step (`sw.js` at the base, `__PUBLIC_VERSIONS__`), the unsupported-browser gate and the build-output check for the same floor, the web app manifest and its icons (see "Phones, tablets and offline") |
 | `src/lib/nativeApp.js`, `capacitor.config.json`, `ios/`, `android/`, `scripts/native-assets.mjs` | The iOS and Android store apps (Capacitor, docs/MOBILE.md): whether the page runs in one, and saving an export into the app's own folder (Files › Foundry on iOS, Documents › Connector Foundry on Android) through the Filesystem plugin, imported only there; the native projects; their icons and launch screens from `desktop/icon.svg` |
@@ -1493,7 +1498,7 @@ the implementation notes:
 
 ## Bench configs and presets (`src/lib/benchConfig.js`, `src/lib/benchPresets.js`)
 
-A bench setup as a document — the Bench's "Download config" / "Import config…" buttons and its
+A bench setup as a document — the Bench's "Download bench file" / "Import bench file…" buttons and its
 "Presets" list are all one serialisation with two destinations (a file, or a named entry in
 localStorage), so a preset can always become a file and a file a preset with no conversion.
 
@@ -1533,7 +1538,7 @@ localStorage), so a preset can always become a file and a file a preset with no 
   the picker stays up until a file is chosen and shows a bad file's error itself; in a running
   bench's sidebar the panel has the name field + Save (reads "Replace" when the name is taken) and
   its own import button (`ConfigImportButton`, a button fronting a hidden file input), and
-  "Download config" joins the STL/.scad buttons under Export. Both are in the command palette too. Loading over an existing
+  "Download bench file" joins the STL/.scad buttons under Export. Both are in the command palette too. Loading over an existing
   bench and deleting a preset each ask first via `window.confirm` — the only two places the app
   uses it.
 

@@ -31,6 +31,8 @@ import {
 const MARKER_COLOR = 0x2ecc71;
 const MARKER_HOVER_COLOR = 0xffd23f;
 const MODEL_COLOR = 0x5b8ff9;
+// The same colour as styles.css's --viewer-bg, which the panel shows
+// before the canvas has drawn.
 const BACKGROUND_COLOR = 0x1a1b1e;
 const DEFAULT_MARKER_RADIUS = 2;
 const HIGHLIGHT_COLOR = 0xffd23f;
@@ -805,7 +807,9 @@ export default function StlViewer({
           const hit = hidden(spot);
           if (!hit) return spot;
           if (!slide) return null;
-          const next = clampInView(spot[0], slide > 0 ? hit[1] + clear : hit[1] - clear - h, w, h);
+          // A pixel past it, not flush: the transform below is rounded to a
+          // tenth, which could leave the readout a hair over the handle.
+          const next = clampInView(spot[0], slide > 0 ? hit[1] + clear + 1 : hit[1] - clear - h - 1, w, h);
           // Pinned at the viewer's edge: it can go no further.
           if (next[1] === spot[1]) return null;
           spot = next;
@@ -2313,7 +2317,7 @@ export default function StlViewer({
         <button
           type="button"
           className="viewer-tool viewer-fit"
-          aria-label="Fit view"
+          aria-label="Fit the view"
           title={fitBox ? "Fit the view to the selection (F)" : "Fit the view to the model (F)"}
           onClick={() => sceneRef.current?.view.fit()}
         >

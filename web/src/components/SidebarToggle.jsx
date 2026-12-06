@@ -290,8 +290,8 @@ export default function SidebarToggle({ collapsed, onToggle, title, tabs }) {
   const label = drawer
     ? `${collapsed ? "Show" : "Hide"} the ${title.toLowerCase()}`
     : collapsed
-      ? "Show sidebar"
-      : "Hide sidebar";
+      ? "Show the sidebar"
+      : "Hide the sidebar";
   const tabbed = drawer && tabs;
   const handle = (
     <button

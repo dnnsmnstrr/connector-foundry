@@ -109,11 +109,12 @@ or deleted, a field typed (one step per field), a Repeat, a new model and "Pick 
 too — and Shift+Cmd+Z (Shift+Ctrl+Z or Ctrl+Y) redoes; so do the Undo and Redo buttons in the
 viewer's toolbar, which say what they would undo. After "Pick another model" the start picker
 offers Undo, and Cmd/Ctrl+Z works in its search straight away. The history keeps the last 100 steps and
-lasts until the page reloads, through switches to the other tabs. `?` lists every shortcut. The
+lasts until the page reloads, through switches to the other tabs. `A` selects every hole and `D`
+downloads the STL; `?` lists every shortcut. The
 model and its holes come back after a reload or a relaunch (the app keeps the workspace in this
 browser), but the undo history does not: the first undo after reopening stays within this session.
 
-**Repeat…** turns the selected hole into a pattern of the same hole on its face: a row (count,
+**Repeat…** (or `R`) turns the selected hole into a pattern of the same hole on its face: a row (count,
 spacing, across or up the face), a grid (holes and spacing both ways, every other row optionally
 staggered half a step, or set to a **standard spacing** — the systems Measure shows, above;
 Gridfinity's lays out a cell's 2 × 2 magnet or screw holes) or a circle (count and radius round the hole's spot, the hole itself moving

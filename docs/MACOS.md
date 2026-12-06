@@ -193,7 +193,7 @@ builds do not run this macOS step.
   parameter editor, and Bench sidebar have independent scroll areas. The empty
   Bench picker scrolls below the header. Electron keeps this pane layout when
   zoomed; narrow browser windows still use the mobile layout.
-- **Import STL / STEP** and **Import config…** open the native macOS file picker.
+- **Import STL / STEP** and **Import bench file…** open the native macOS file picker.
   Imported files still pass through the app's mesh/config validation; a STEP
   file is tessellated in a Web Worker by the bundled OpenCASCADE WASM module,
   which loads from the app's own origin on first use (no network).

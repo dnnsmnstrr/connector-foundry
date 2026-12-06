@@ -85,6 +85,7 @@ export const SHORTCUT_SECTIONS = [
   {
     title: "Library",
     rows: [
+      { keys: [["D"]], action: "Download the part's STL" },
       {
         keys: [["Mod", "Z"]],
         action: "Undo a resize or another parameter change, or a switch to another part",
@@ -103,9 +104,18 @@ export const SHORTCUT_SECTIONS = [
         keys: [["Delete"], ["Backspace"]],
         action: "Remove the selected part and everything on it (never the base part)",
       },
+      { keys: [["B"]], action: "Select the base part" },
       { keys: [["M"]], action: "Move the selected part: then click the slot it goes to" },
+      {
+        keys: [["R"], ["Shift", "R"]],
+        action: "Turn the selected part a quarter turn on its slot: clockwise, or counter-clockwise",
+      },
       { keys: [["Arrows"]], action: "Step the selected part to the next open slot that way" },
-      { keys: [["Mod", "Z"]], action: "Undo — a removed part, Start over and a loaded config too" },
+      {
+        keys: [["D"]],
+        action: "Download the bench: its STL, or one 3MF with every body when it prints as several",
+      },
+      { keys: [["Mod", "Z"]], action: "Undo — a removed part, Start over and a loaded bench file too" },
     ],
     note:
       "Handles resize the selected part, the base or an attached one (click it, or Select base); a " +
@@ -124,7 +134,10 @@ export const SHORTCUT_SECTIONS = [
         action: "A cutout's square handles resize it, keeping the opposite edge ({Alt}: from the centre)",
       },
       { keys: [["Arrows"]], action: "Nudge the selected holes one grid step along their face (Shift: ten)" },
+      { keys: [["A"]], action: "Select every hole" },
+      { keys: [["R"]], action: "Repeat the selected hole in a row, a grid or a circle" },
       { keys: [["Delete"], ["Backspace"]], action: "Delete the selected holes" },
+      { keys: [["D"]], action: "Download the model's STL, holes drilled" },
       { keys: [["Esc"]], action: "Drop the selection" },
       { keys: [["Mod", "Z"]], action: "Undo — Pick another model too" },
     ],
@@ -304,6 +317,15 @@ export function chordText(chord, mac = isMacPlatform()) {
 export function platformText(text, mac) {
   const names = mac ? MAC_KEY_NAMES : OTHER_KEY_NAMES;
   return text.replace(/\{(Mod|Ctrl|Alt|Shift)\}/g, (_, key) => names[key]);
+}
+
+/**
+ * What the Alt key is called here, for a hint in running text: "Option"
+ * on a Mac, "Alt" elsewhere.
+ * @param {boolean} [mac]
+ */
+export function altKeyName(mac = isMacPlatform()) {
+  return mac ? MAC_KEY_NAMES.Alt : OTHER_KEY_NAMES.Alt;
 }
 
 /**

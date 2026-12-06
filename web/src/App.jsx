@@ -779,7 +779,7 @@ export default function App() {
   function installApp() {
     if (webApp.install === "prompt") {
       promptInstall().then((installed) => {
-        if (installed) showCommandHud("Installed: open it from your home screen");
+        if (installed) showCommandHud("Installed. Open it from its own icon.");
       });
     } else if (webApp.install) setInstallSheet(webApp.install);
   }
@@ -899,7 +899,7 @@ export default function App() {
   // The same, for the browser's AI agent where it has WebMCP
   // (lib/webmcp.js): the palette's commands, and what the palette has no
   // rows for — parts with parameters, the state of each tab, a bench
-  // config loaded whole (an undo step, as Import config… is).
+  // config loaded whole (an undo step, as Import bench file… is).
   useWebMcp({
     registry: commandRegistry,
     parts,
@@ -964,7 +964,7 @@ export default function App() {
             type="button"
             className="mode-tab palette-tab"
             onClick={openPalette}
-            aria-label="Command palette"
+            aria-label="Search commands and parts"
             aria-haspopup="dialog"
             title={`Command palette (${PALETTE_KEYS})`}
           >
@@ -990,7 +990,7 @@ export default function App() {
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             aria-haspopup="dialog"
-            title="Settings (s)"
+            title="Settings (S)"
           >
             <SettingsIcon />
             <span className="settings-label"> Settings</span>

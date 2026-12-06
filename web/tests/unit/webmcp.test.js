@@ -763,7 +763,7 @@ test("load_bench takes get_app_state's config back, putting the meshes' bytes ba
   assert.equal(config.imports[0].stl, "(left out)");
 });
 
-test("load_bench rejects what Import config… would, before anything changes", () => {
+test("load_bench rejects what Import bench file… would, before anything changes", () => {
   const { deps, calls } = sampleDeps();
   const { load_bench } = tools(deps);
   const doc = () => ({

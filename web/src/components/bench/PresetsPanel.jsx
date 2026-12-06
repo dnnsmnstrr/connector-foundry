@@ -122,7 +122,7 @@ export default function PresetsPanel({
   );
 }
 
-// "Import config…": a button fronting a hidden file input, so it can sit
+// "Import bench file…": a button fronting a hidden file input, so it can sit
 // in a toolbar next to "Import STL…" and look like it. Hands the chosen
 // File to `onFile`; the input is cleared after each pick so the same file
 // can be chosen again after a failed load.
@@ -151,9 +151,9 @@ export function ConfigImportButton({ onFile, className = "bench-modal-cancel" })
         type="button"
         className={className}
         onClick={() => fileInputRef.current?.click()}
-        title="Load a bench config file (.bench.json) exported with “Download config”"
+        title="Load a bench file (.bench.json) saved with “Download bench file”"
       >
-        Import config…
+        Import bench file…
       </button>
     </>
   );

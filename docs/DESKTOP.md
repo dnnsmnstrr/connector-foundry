@@ -123,7 +123,7 @@ says what each release changed.
 - **Offline.** Everything the app needs is inside it: the interface, the OpenSCAD engine, the part
   sources and the meshes some parts are built from. It never goes online to render; the only thing
   it fetches is its own updates, from GitHub, which you can turn off.
-- **Open in Slicer.** Every tab has an **Open in Slicer** button (and a command palette entry): it
+- **Open in slicer.** Every tab has an **Open in slicer** button (and a command palette entry): it
   writes the model as a temporary `.3mf` file — on the Bench, every body in one file — and opens it
   straight in your default slicer (or an installed copy of OrcaSlicer, Bambu Studio, PrusaSlicer,
   SuperSlicer or UltiMaker Cura), with no Save dialog.
@@ -134,14 +134,19 @@ says what each release changed.
   Assistant > "Let AI agents connect" there. The two apps talk on your computer only; nothing is
   uploaded. SolidCraft's browser version can't be reached this way: use **Download 3MF** and drop
   the file on it.
-- **Native file dialogs.** **Import STL / STEP / 3MF…** and **Import config…** open your system's file
-  picker, and every export (**Download STL**, **Download 3MF**, **Download .scad**, **Download config**) opens a Save
+- **Open With.** The app opens STL, STEP and 3MF files handed to it: from Finder's **Open With**
+  menu or a file dropped on the Dock icon on macOS, from **Open with** on Windows, or as an argument
+  on the command line. The model lands in the Bench's import (in Holes's, when that is the open
+  tab); a `.bench.json` loads that bench. It never becomes the default app for these types:
+  [Other tools](INTEROP.md#open-a-file-with-the-app).
+- **Native file dialogs.** **Import STL / STEP / 3MF…** and **Import bench file…** open your system's file
+  picker, and every export (**Download STL**, **Download 3MF**, **Download .scad**, **Download bench file**) opens a Save
   dialog where you choose the name and the folder. The folder of the last export is offered again
   until you quit. A coding agent's exports skip the dialog (see below).
 - **Its own storage.** Preferences, saved defaults and presets are kept by the app, not by your
   browser, so the two start out separate. To bring your web settings over, use **Export settings…**
   in the web app's Settings and **Import settings…** in the desktop app's; a bench moves the same way,
-  with **Download config** and **Import config…**.
+  with **Download bench file** and **Import bench file…**.
 - **One window.** Opening the app again brings the running window to the front. On Windows the
   window controls sit at the right end of the app's own header, which doubles as the title bar.
 - **Same version as its release.** The web app always runs the latest code from the main branch; the

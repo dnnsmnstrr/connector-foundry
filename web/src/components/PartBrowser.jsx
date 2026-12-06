@@ -1,3 +1,4 @@
+import { confidenceHint } from "../lib/catalogueUtils.js";
 import { useMemo, useState } from "react";
 import { useHiddenLibrary } from "../hooks/useHiddenLibrary.js";
 import { useSystemOrder } from "../hooks/useSystemOrder.js";
@@ -96,7 +97,9 @@ export default function PartBrowser({ parts, activeId, onPick, toolbar, autoFocu
                   onClick={() => onPick(part)}
                 >
                   <span>{part.name}</span>
-                  <span className={`badge badge-${part.confidence}`}>{part.confidence}</span>
+                  <span className={`badge badge-${part.confidence}`} title={confidenceHint(part.confidence)}>
+                    {part.confidence}
+                  </span>
                 </button>
               </li>
             ))}

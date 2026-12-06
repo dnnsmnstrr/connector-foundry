@@ -144,8 +144,8 @@ test("the Bench's sheet has a file per body, named after the bench", async ({ pa
   await page.goto("/app/#mode=bench");
   const chooser = page.waitForEvent("filechooser");
   await page
-    .getByRole("option", { name: "Import config…", exact: true })
-    .or(page.getByRole("button", { name: "Import config…", exact: true }))
+    .getByRole("option", { name: "Import bench file…", exact: true })
+    .or(page.getByRole("button", { name: "Import bench file…", exact: true }))
     .click();
   await (
     await chooser

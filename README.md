@@ -126,7 +126,14 @@ and screwed. What each one is, and what it exports: [docs/JOINTS.md](docs/JOINTS
 
 The web app's Bench tab is a visual editor: pick a base part, click a slot marker, attach a part
 with a joint, repeat. Its controls, resizing the base part, undo, STL/STEP/3MF import, export
-naming, configs and presets: [docs/BENCH.md](docs/BENCH.md).
+naming, bench files and presets: [docs/BENCH.md](docs/BENCH.md).
+
+## Other tools
+
+Models leave as STL or 3MF for any slicer, as a self-contained OpenSCAD project (a zip with the
+model's source and every file it includes), or straight into a slicer, SolidCraft or Layerling;
+STL, STEP and 3MF files come in. Which file suits which slicer or CAD program, and why there is no
+STEP export: [docs/INTEROP.md](docs/INTEROP.md).
 
 ## Holes
 

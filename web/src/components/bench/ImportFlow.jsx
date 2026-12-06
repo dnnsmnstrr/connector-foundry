@@ -1,3 +1,4 @@
+import { altKeyName } from "../../lib/shortcuts.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import {
@@ -344,16 +345,16 @@ export default function ImportFlow({ mode, onCancel, onConfirm, initialFile = nu
       className="bench-import-modal"
       title={
         mode === "mesh"
-          ? "Import a mesh"
-          : `Import a mesh ${mode === "root" ? "as base part" : "to attach here"}`
+          ? "Import a model"
+          : `Import a model ${mode === "root" ? "as the base part" : "to attach here"}`
       }
     >
       {stage === "pick" && (
         <>
           <p className="muted">
             STL, STEP (.step / .stp) or 3MF. An STL is used as it is; a STEP file is converted to a mesh and a
-            3MF unpacked (and scaled to millimetres) here in your browser. Either way your file stays local to
-            this session: it's never uploaded anywhere or saved into this repo.
+            3MF unpacked (and scaled to millimetres) here in your browser. Either way your file stays on this
+            device: it's never uploaded anywhere.
           </p>
           <FileDropzone
             accept={MESH_FILE_ACCEPT}
@@ -417,14 +418,14 @@ export default function ImportFlow({ mode, onCancel, onConfirm, initialFile = nu
 
       {stage === "validating" && (
         <p className="muted" role="status">
-          Checking watertightness and winding…
+          Checking the model is a closed solid…
         </p>
       )}
 
       {stage === "rejected" && (
         <>
           <p className="error-text" role="alert">
-            This mesh can't be used as-is:
+            This model can't be used as it is:
           </p>
           <ul className="bench-report">
             {validation.report.map((line, i) => (
@@ -450,12 +451,12 @@ export default function ImportFlow({ mode, onCancel, onConfirm, initialFile = nu
             ))}
           </ul>
           <p className="muted">
-            {part.name}: {part.extents.map(formatMm).join(" × ")} mm. The validated mesh is what gets drilled;
-            your file itself is never changed.
+            {part.name}: {part.extents.map(formatMm).join(" × ")} mm. Holes are drilled into this checked
+            copy; your file itself is never changed.
           </p>
           <div className="bench-import-actions">
             <button type="button" className="render-button" onClick={() => onConfirm(part)}>
-              Use this mesh
+              Use this model
             </button>
           </div>
         </>
@@ -470,8 +471,8 @@ export default function ImportFlow({ mode, onCancel, onConfirm, initialFile = nu
           </ul>
           <p className="muted">
             Hover a flat face to see its snap guides before placing slots. The first click can use any guided
-            position; later clicks add slots on that face. Turn on Measure, or hold Option, to see distances
-            from the pointer to the face edges and center.
+            position; later clicks add slots on that face. Turn on Measure, or hold {altKeyName()}, to see
+            distances from the pointer to the face edges and centre.
           </p>
           <div className="bench-import-viewer">
             <StlViewer
@@ -495,7 +496,7 @@ export default function ImportFlow({ mode, onCancel, onConfirm, initialFile = nu
                   className="viewer-tool viewer-measure"
                   aria-pressed={measureOn}
                   aria-label="Measure distances"
-                  title="Show distances from the pointed-at spot to the face's edges and center; hold Option"
+                  title={`Show distances from the pointer to the face's edges and centre (or hold ${altKeyName()})`}
                   onClick={() => {
                     if (!measureOn) setMeasurePoint(hoverPoint.current);
                     setMeasureOn((on) => !on);

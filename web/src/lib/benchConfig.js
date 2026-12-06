@@ -2,8 +2,8 @@
 // enough verbatim) plus every imported STL it references, embedded
 // base64 so the one file is self-contained — a config that named an
 // upload the receiving browser has never seen would be unloadable.
-// Saved to disk by the Bench's "Download config" button, read back by
-// "Import config…", and stored as-is by benchPresets.js, so a preset and
+// Saved to disk by the Bench's "Download bench file" button, read back by
+// "Import bench file…", and stored as-is by benchPresets.js, so a preset and
 // a config file are the same document; the only difference is where it
 // lives.
 //
@@ -375,7 +375,7 @@ function isUnrepaired(validation) {
 
 // A part's STL bytes never change after import, but the bench they are
 // in is serialised on every change to its imported parts (App.jsx's
-// session mirror, "Download config", presets) — tens of milliseconds a
+// session mirror, "Download bench file", presets) — tens of milliseconds a
 // mesh, every time, for the same text. Once per buffer instead.
 const base64ByBuffer = new WeakMap();
 

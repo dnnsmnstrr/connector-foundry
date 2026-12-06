@@ -7,6 +7,50 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Download OpenSCAD project.** Every tab can now save the model as a zip that opens in OpenSCAD
+  on its own: the model's source, every file it includes (and only those), the meshes it imports,
+  any models you imported, and your printer and grid settings, with a README that says which file
+  to open and what each part's licence is. **Download .scad** alone only ever worked inside a
+  checkout of the repository. A bench too deeply nested to preview in the browser renders from its
+  project in the OpenSCAD desktop app, and the error now says so.
+- **An [Other tools](https://connectorfoundry.org/docs/interop/) guide.** Which file to use for
+  which slicer or CAD program (PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, Fusion, FreeCAD,
+  Onshape, Tinkercad, Blender, OpenSCAD, SolidCraft, Layerling), what each import format does, how
+  a bench moves between devices, and why there is no STEP export.
+- **Open a model with the app.** The desktop app takes an STL, STEP or 3MF file from Finder's
+  **Open With** menu, a drop on its Dock icon, Windows' **Open with** or the command line, and a
+  `.bench.json` the same way. The installed web app is offered for those model files by the file
+  manager on a computer (Chrome, Edge) and in Android's share sheet. The model opens in the Bench's
+  import, or in Holes's when that is the open tab. Neither app makes itself the default for these
+  types. A bench file dropped on the Bench now loads too. See
+  [Other tools](https://connectorfoundry.org/docs/interop/#open-a-file-with-the-app).
+- **One Export section, the same in every tab.** The Bench's and the Holes tab's stack of buttons
+  is now one filled **Download STL** with two short lists under it, **Other formats** and **Send
+  to**; the Library has the same section under its parameters, which gives it **Download 3MF** as a
+  button for the first time. "Download config" and "Import config…"
+  are now **Download bench file** and **Import bench file…** (searching the palette for "config"
+  still finds them).
+- **More keys.** `D` downloads the model in every tab (a bench that prints as several bodies: one
+  3MF with all of them). On the Bench, `B` selects the base part and `R` / `Shift+R` turn the
+  selected part a quarter turn. In Holes, `A` selects every hole and `R` repeats the selected one.
+  All are on the `?` sheet and beside their commands in the palette.
+- **Clearer words.** Hints name the key your keyboard has (Alt on Windows and Linux, Option on a
+  Mac) instead of always "Option". An imported file is a "model" and a Library part a "Library
+  part" everywhere; holes are "deleted" and bench parts "removed", in buttons, tooltips and undo
+  alike. The "exact" and "parametric" badges say what they mean when you rest the pointer on them,
+  and the errors for a bench too complex for the browser say what to do next.
+- **A tidier look.** Every button now answers the pointer with a hover state, a disabled button
+  no longer shows the "busy" cursor, an empty tab has one filled button and one outlined one
+  instead of two filled, checkboxes use the app's blue, and section headings and the palette's
+  secondary text are light enough to read (they were under the 4.5:1 contrast WCAG asks for). The
+  command palette's field, the sidebar's resize handle and the collapsed sidebar's button show
+  keyboard focus, which they did not. Under it, the app's colours, corner radii, type sizes and
+  shadows are now one short list of design tokens instead of some 80 colours and 18 sizes written
+  out rule by rule, many a shade or a fraction of a pixel apart: keycaps, the pills over the 3D
+  view, error messages and section headings each look the same wherever they appear, and a
+  disabled control looks disabled the same way everywhere. **Open in Slicer** is now **Open in
+  slicer**, like the other buttons, and "catalogue default" is plainly "the default".
+
 - **A [Licences](https://connectorfoundry.org/docs/licences/) guide.** Each licence in the
   catalogue in plain words: whether you may sell prints or files, when to credit the designer,
   what ShareAlike asks of a changed part, and which licence a part combined on the Bench carries.

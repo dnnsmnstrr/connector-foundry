@@ -170,7 +170,7 @@ export default function HoleSpecFields({ spec, mixed = NOTHING_MIXED, onChange, 
       ? `How deep the thread runs. A full-size screw's thread is ${THREAD.fullLength} mm long, a lite one's ${THREAD.liteLength} mm; a little more lets it seat on its head.`
       : `How deep the thread runs. A tile's is ${thread.fullLength} mm; a bolt's thread is longer, so through is usual.`;
     const clearanceHint = openGrid
-      ? `Added to the thread's ${THREAD.diameter} mm diameter. ${THREAD.clearance} mm is upstream's; more if the screw is hard to turn.`
+      ? `Added to the thread's ${THREAD.diameter} mm diameter. ${THREAD.clearance} mm is the original design's value; use more if the screw is hard to turn.`
       : `Added to the thread's ${thread.diameter} mm diameter. 0 cuts it as a tile does; more if the bolt is hard to turn.`;
     return (
       <div className="holes-spec">
