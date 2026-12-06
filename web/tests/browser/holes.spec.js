@@ -1386,3 +1386,40 @@ test("the hole types stand under four categories, and a search keeps only those 
   await expect(titles).toHaveText(["Things"]);
   await expect(page.getByRole("option", { name: /^USB-C port/ })).toBeVisible();
 });
+
+test("a slice from the plain group cuts one side of the model off, and turns", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  test.skip(!(await hasWebgl(page)), "a face is picked in a WebGL preview");
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("slice");
+  await expect(page.locator(".holes-preset-category-title")).toHaveText(["Drill & Cut"]);
+  await page.getByRole("option", { name: /^Slice/ }).click();
+  await search.fill("");
+  await drillAtFaceCenter(page);
+  await expect.poll(async () => (await jobs(page)).length).toBe(2);
+  // The cutter is a block from the plane on, not a hole.
+  expect((await jobs(page))[1].scadSource).toMatch(/translate\(\[-[\d.]+, 0, -[\d.]+\]\) cube\(/);
+  // It has a direction and nothing else to set; a quarter turn re-renders.
+  const direction = page.getByRole("spinbutton", { name: /Direction/ });
+  await expect(direction).toHaveValue("0");
+  await direction.fill("90");
+  await direction.press("Enter");
+  await expect.poll(async () => (await jobs(page)).length).toBe(3);
+  expect((await jobs(page))[2].scadSource).toContain("multmatrix([[0, -1, 0,");
+  // The pill's button keeps the other side: half a turn on.
+  await page.locator(".holes-pill");
+  await page.getByRole("button", { name: "Cut off the other side" }).click();
+  await expect(direction).toHaveValue("270");
+  await expect.poll(async () => (await jobs(page)).length).toBe(4);
+  expect((await jobs(page))[3].scadSource).toContain("multmatrix([[0, 1, 0,");
+  // A hole that is no slice has no such button.
+  await page.getByRole("option", { name: "Plain 3 mm hole" }).click();
+  await expect(page.getByRole("button", { name: "Cut off the other side" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

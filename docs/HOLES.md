@@ -70,8 +70,8 @@ and a **BitBeam / LEGO Technic pin hole** — a beam's own hole (Ø4.8 with the 
 checked against bitbeam-lib's beam), one beam (8 mm) deep with a groove at its bottom too, or through. Clearances are ISO 273 medium;
 treat every one as a starting point for your printer and measure the first print. The presets are
 grouped by kind under headings that open and close (closed but for the group of the preset in use,
-and remembered), and the groups stand under four categories: **Drill & Cut** (plain holes and the generic
-shapes), **Tap & Thread** (screws, inserts and nuts), **Standards & Systems** (a system's own slot, thread
+and remembered), and the groups stand under four categories: **Drill & Cut** (plain holes, the generic
+shapes and the slice), **Tap & Thread** (screws, inserts and nuts), **Standards & Systems** (a system's own slot, thread
 or pattern: openGrid, Multiboard, Skådis, MOLLE, 2020, VESA and the rest) and **Things** (room for
 a device or a part: USB ports, memory cards, batteries, magnets, MagSafe). A search box over them
 matches names, groups and categories (`/` puts the cursor in
@@ -200,6 +200,14 @@ Multiboard's own bolts screw into the part: "Big" (Ø22.5 mm, 2.5 mm pitch) for 
 "Small" (Ø7.03 mm, 3 mm pitch) for a small-thread one. Both go through, since a bolt's thread runs
 on past a tile's 6.4 mm; depth and clearance are editable. The numbers are the community's
 measurements, not yet checked against a printed tile ([Systems](SYSTEMS.md#multiboard)).
+
+The **Slice** preset, in the Plain group, cuts no hole: it cuts the model in two on a plane and
+keeps one side. The plane stands square on the face you click, through the point you click, and
+everything the way the arrow points is cut off, right through the model — to shorten a part, take
+a corner off (turn it 45°), or open up one side. The viewer draws the plane's line on the face
+and the arrow. The button with the two arrows on the selected cut's label keeps the other side
+instead ("Cut off the other side" in the command palette); turn it in the sidebar for a cut at
+an angle, and move it by its handle, where it snaps to the face's points and lines as a hole does.
 
 The **Generic shapes** cut a plain cutout of any size instead of a fastener's hole: a **round** one
 (a diameter and a depth, or through) and a **rectangle** (width, height, depth, and a corner radius

@@ -2194,6 +2194,7 @@ a.mode-tab {
   margin: 0;
 }
 
+.bench-rotate-flip,
 .bench-rotate-delete,
 .bench-rotate-close {
   display: inline-flex;
@@ -2211,6 +2212,7 @@ a.mode-tab {
   color: var(--danger);
 }
 
+.bench-rotate-flip:hover,
 .bench-rotate-close:hover {
   color: var(--text);
 }
@@ -3850,6 +3852,7 @@ a.bench-modal-header-button {
   .holes-preset-button,
   .spin-button,
   .bench-rotate-pill,
+  .bench-rotate-flip,
   .bench-rotate-delete,
   .bench-rotate-close,
   .field-reset,

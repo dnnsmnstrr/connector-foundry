@@ -929,6 +929,11 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     if (multi) setDoc((d) => rotateHoles(d, selectedIds, delta), { label: "turn" });
     else applySpec({ ...editingSpec, spin: editingSpec.spin + delta }, editingPresetId, { label: "turn" });
   }
+  // A slice keeps the other side when it is turned half way round: the
+  // one change to a cut that is wanted often enough for a button of its
+  // own, on the selection's pill.
+  const slicesSelected = selectedHoles.length > 0 && selectedHoles.every((h) => h.spec.kind === "slice");
+  const invertSlices = () => rotateSelection(180);
 
   // --- undo ----------------------------------------------------------
   // The document's history (lib/holesSession.js; every setDoc() above
@@ -1497,6 +1502,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         title: count > 1 ? `Delete the ${count} selected holes` : "Delete the selected hole",
         run: () => deleteHoles(selectedIds),
       }),
+      builtin("holes.invertSlice", { when: slicesSelected, run: invertSlices }),
       builtin("holes.repeat", { when: Boolean(selected), run: () => setRepeatOpen(true) }),
       builtin("holes.snap", {
         checked: snapOn,
@@ -2153,6 +2159,27 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
                       </>
                     )}
                   </span>
+                  {slicesSelected && (
+                    <button
+                      type="button"
+                      className="bench-rotate-flip"
+                      onClick={invertSlices}
+                      aria-label="Cut off the other side"
+                      title="Cut off the other side"
+                    >
+                      {/* The plane on edge, an arrow to either side of it. */}
+                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M8 1.5v13M5.5 8H1.8m1.9-2L1.8 8l1.9 2M10.5 8h3.7m-1.9-2 1.9 2-1.9 2"
+                        />
+                      </svg>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="bench-rotate-delete"

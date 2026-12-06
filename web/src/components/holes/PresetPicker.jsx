@@ -179,6 +179,8 @@ function shortName(preset) {
 }
 
 function describe(spec) {
+  if (spec.kind === "slice")
+    return "Cuts off everything on one side of a plane square to the face, through the point you click";
   if (spec.kind === "openconnect")
     return `openConnect slot, lock nub ${spec.lock}, ${spec.sideClearance} mm side / ${spec.depthClearance} mm depth clearance`;
   if (spec.kind === "thread")

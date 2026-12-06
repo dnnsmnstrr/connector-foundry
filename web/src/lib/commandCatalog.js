@@ -414,6 +414,11 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["find", "preset", "screw", "filter"],
     keys: [["/"]],
   },
+  "holes.invertSlice": {
+    title: "Cut off the other side",
+    section: "Holes",
+    keywords: ["slice", "invert", "flip", "swap", "plane", "keep"],
+  },
   "holes.repeat": {
     title: "Repeat the selected hole…",
     section: "Holes",

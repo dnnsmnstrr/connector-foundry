@@ -11,6 +11,7 @@ import {
   frameMatrix,
   holeAtSpot,
   holeFootprintRadius,
+  hasDirection,
   holeLabel,
   holeMeta,
   holesToScad,
@@ -231,6 +232,7 @@ test("every preset has a usable spec and a drawable screw", () => {
           "klippt",
           "deckmate",
           "magsafe",
+          "slice",
         ].includes(preset.spec.kind),
         `${preset.id} kind`,
       );
@@ -296,6 +298,39 @@ test("every group of hole types stands under exactly one category, in the catego
   assert.equal(categoryOfGroup("Batteries").id, "things");
   // A group nobody listed still shows, at the end.
   assert.equal(categoryOfGroup("Something new").id, "things");
+});
+
+test("a slice cuts off the side its arrow points to, right through the model", () => {
+  const { spec } = getPreset("slice");
+  assert.deepEqual(normalizeSpec(spec), spec);
+  assert.deepEqual(normalizeSpec({ kind: "slice", spin: "x", depth: 3 }), { kind: "slice", spin: 0 });
+  let { doc, hole: made } = addHole(plateDoc(), {
+    point: [5, -3, 4],
+    normal: [0, 0, 1],
+    spec,
+    presetId: "slice",
+  });
+  let scad = holesToScad(doc, partsById, { throughLength: 50 });
+  // On a top face the frame is the part's own: the block starts at the
+  // plane through the point (y = -3) and reaches 100 past it in +Y, and
+  // 100 either way across and through — further than any model `through`
+  // was measured for.
+  assert.match(scad, /multmatrix\(\[\[1, 0, 0, 5\], \[0, 1, 0, -3\], \[0, 0, 1, 4\], \[0, 0, 0, 1\]\]\)/);
+  assert.match(scad, /translate\(\[-100, 0, -100\]\) cube\(\[200, 100, 200\]\);/);
+  assert.doesNotMatch(scad, /use </);
+  // Turned a quarter, it is the -X side that goes.
+  doc = updateHole(doc, made.id, { spec: { ...spec, spin: 90 } });
+  scad = holesToScad(doc, partsById, { throughLength: 50 });
+  assert.match(scad, /multmatrix\(\[\[0, -1, 0, 5\], \[1, 0, 0, -3\], \[0, 0, 1, 4\], \[0, 0, 0, 1\]\]\)/);
+  // Its mark on the face: a line along the plane, an arrow into the cut.
+  const hole = doc.holes[0];
+  assert.ok(hasDirection(hole.spec));
+  const outline = slotOutline(hole);
+  assert.ok(outline.length > 0);
+  // Every point of the line is on the plane x = 5; the arrow's tip is 7 mm into -X.
+  assert.ok(outline.some((s) => Math.abs(s.b[0] - (5 - 7)) < 1e-9 && Math.abs(s.b[1] + 3) < 1e-9));
+  assert.ok(outline.filter((s) => s.dashed).every((s) => Math.abs(s.a[0] - 5) < 1e-9));
+  assert.equal(holeLabel(hole), "Slice, 90°");
 });
 
 test("battery holes clear the largest cell of their size", () => {

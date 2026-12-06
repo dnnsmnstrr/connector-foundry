@@ -7,6 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Slice, in the Holes tab.** A preset in the Plain group that cuts off everything on one side
+  of a plane: square to the face you click, through the point you click, the side the arrow
+  points to. A button on its label swaps the side that goes; turn it for a cut at an angle.
 - **The hole types are sorted into four categories.** Drill & Cut, Tap & Thread, Standards &
   Systems and Things head the Holes tab's groups, which were one list of 27; the palette's
   "Hole type…" follows the same order, and a category's name finds everything under it.

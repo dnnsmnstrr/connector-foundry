@@ -40,6 +40,9 @@
 // through its countersunk centre) gets the same pocket, and a variant
 // with a clearance hole through the floor for its screw.
 //
+// The slice (kind "slice") is in the plain group because it is the plain
+// tool it sounds like: no size, only the side of its plane that goes.
+//
 // The Skådis slot is a pill (kind "rectangle"): the board's 5 × 15 mm slot,
 // 0.2 mm wider so a printed one still takes a moulded hook. The Repeat
 // form's "Skådis spacing" lays a board's pattern out from it.
@@ -668,6 +671,14 @@ export const SCREW_PRESETS = [
     group: "Plain",
     spec: screw({ diameter: 6.1, depth: 12, head: "none", headDiameter: 0, headDepth: 0, sinkAngle: 90 }),
     screw: { style: "pin", nominal: 6, headDiameter: 0, headHeight: 0 },
+  },
+  {
+    id: "slice",
+    name: "Slice: cut off one side",
+    short: "Slice",
+    group: "Plain",
+    spec: { kind: "slice", spin: 0 },
+    screw: { style: "shape" },
   },
   openConnect("oc-slot", "openConnect slot", "Lock left", "left"),
   openConnect("oc-slot-both", "openConnect slot, lock both sides", "Lock both", "both"),
