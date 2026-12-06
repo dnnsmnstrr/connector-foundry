@@ -64,6 +64,20 @@
 //     29.6 × 38.5 × 3.8.
 // Starting points like everything here: makers' shells differ by tenths.
 //
+// The battery presets stand a cell in a hole half its length deep, as a
+// card stands in a holder's slot, 0.25 mm a side over the largest the
+// standard allows (IEC 60086 for the primaries), so a cell at the top of
+// its tolerance still drops in and tips out:
+//   - round cells (kind "cylinder"): AAA Ø10.5 × 44.5, AA Ø14.5 × 50.5,
+//     C Ø26.2 × 50, D Ø34.2 × 61.5, CR123A Ø17 × 34.5, and the lithium-ion
+//     18650 (Ø18.6 × 65.2) and 21700 (Ø21.7 × 70.2), whose protected
+//     versions run a few mm longer, which a half-deep hole does not mind;
+//   - the 9 V block (a rectangle): 26.5 × 17.5 × 48.5;
+//   - coin cells lie flat in a pocket their own height plus 0.2 mm:
+//     CR2032 / CR2025 / CR2016 Ø20 × 3.2 / 2.5 / 1.6, CR2450 Ø24.5 × 5,
+//     LR44 Ø11.6 × 5.4.
+// They only make room: a contact or a spring is the part's own business.
+//
 // The MOLLE presets are rectangles too: a rigid panel's opening as
 // molle/rigid_panel cuts it (the nominal 1.5" × 1", 38.1 × 25.4, plus the
 // 0.5 mm a printed opening needs, so molle/insert fits it), and a
@@ -445,6 +459,32 @@ function pocket(id, name, short, d, h) {
   };
 }
 
+// A hole that stands a round cell `d` × `l` in it, half its length deep,
+// 0.25 mm a side over.
+function cell(id, name, short, d, l) {
+  return {
+    id,
+    name,
+    short,
+    group: "Batteries",
+    spec: round({ diameter: round1(d + 0.5), depth: round1(l / 2) }),
+    screw: { style: "shape" },
+  };
+}
+
+// A pocket a coin cell `d` × `h` lies flat in: as loose across as a
+// standing cell, so it lifts out, and 0.2 mm deeper than the cell is high.
+function coinCell(id, name, short, d, h) {
+  return {
+    id,
+    name,
+    short,
+    group: "Batteries",
+    spec: round({ diameter: round1(d + 0.5), depth: round1(h + 0.2) }),
+    screw: { style: "shape" },
+  };
+}
+
 // A pot magnet's pocket over a through hole for the screw that holds it
 // down (ISO 273 clearance for M`nominal`): a counterbore the cup's size.
 function potMagnet(id, name, short, d, h, nominal) {
@@ -708,6 +748,26 @@ export const SCREW_PRESETS = [
   pocket("magnet-pot-25x4-5", "25 × 4.5 mm pot magnet", "Pot 25", 25, 4.5),
   potMagnet("magnet-pot-25x4-5-m4", "25 × 4.5 mm pot magnet, M4 screw through", "Pot 25 M4", 25, 4.5, 4),
   pocket("bearing-608", "608 bearing (22 × 7 mm)", "608", 22, 7),
+  cell("battery-aaa", "AAA cell (Ø10.5 mm)", "AAA", 10.5, 44.5),
+  cell("battery-aa", "AA cell (Ø14.5 mm)", "AA", 14.5, 50.5),
+  cell("battery-c", "C cell (Ø26.2 mm)", "C", 26.2, 50),
+  cell("battery-d", "D cell (Ø34.2 mm)", "D", 34.2, 61.5),
+  cell("battery-cr123a", "CR123A cell (Ø17 mm)", "CR123A", 17, 34.5),
+  cell("battery-18650", "18650 cell (Ø18.6 mm)", "18650", 18.6, 65.2),
+  cell("battery-21700", "21700 cell (Ø21.7 mm)", "21700", 21.7, 70.2),
+  {
+    id: "battery-9v",
+    name: "9 V block (26.5 × 17.5 mm)",
+    short: "9 V",
+    group: "Batteries",
+    spec: { kind: "rectangle", width: 27, height: 18, cornerRadius: 2, depth: 24.3, chamfer: 0, spin: 0 },
+    screw: { style: "shape" },
+  },
+  coinCell("battery-cr2032", "CR2032 coin cell (20 × 3.2 mm)", "CR2032", 20, 3.2),
+  coinCell("battery-cr2025", "CR2025 coin cell (20 × 2.5 mm)", "CR2025", 20, 2.5),
+  coinCell("battery-cr2016", "CR2016 coin cell (20 × 1.6 mm)", "CR2016", 20, 1.6),
+  coinCell("battery-cr2450", "CR2450 coin cell (24.5 × 5 mm)", "CR2450", 24.5, 5),
+  coinCell("battery-lr44", "LR44 button cell (11.6 × 5.4 mm)", "LR44", 11.6, 5.4),
   magsafe("magsafe-puck", "MagSafe charger puck, with its cable channel", "Puck", "puck", {
     diameter: 56.3,
     innerDiameter: 45.8,

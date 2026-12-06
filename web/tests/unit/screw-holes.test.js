@@ -269,6 +269,44 @@ test("USB and memory card openings clear what they are named for", () => {
   assert.equal(getPreset("microsd-stand").spec.depth, 7.5);
 });
 
+test("battery holes clear the largest cell of their size", () => {
+  // [preset, the cell's largest diameter, its length or height]
+  const cells = [
+    ["battery-aaa", 10.5, 44.5],
+    ["battery-aa", 14.5, 50.5],
+    ["battery-c", 26.2, 50],
+    ["battery-d", 34.2, 61.5],
+    ["battery-cr123a", 17, 34.5],
+    ["battery-18650", 18.6, 65.2],
+    ["battery-21700", 21.7, 70.2],
+  ];
+  for (const [id, d, l] of cells) {
+    const { spec } = getPreset(id);
+    assert.equal(spec.kind, "cylinder", id);
+    assert.ok(spec.diameter > d && spec.diameter - d <= 0.6, `${id} diameter ${spec.diameter} for ${d}`);
+    // Half in: enough to stand, enough out to grip.
+    assert.ok(Math.abs(spec.depth - l / 2) < 0.06, `${id} depth ${spec.depth} for ${l}`);
+  }
+  const coins = [
+    ["battery-cr2032", 20, 3.2],
+    ["battery-cr2025", 20, 2.5],
+    ["battery-cr2016", 20, 1.6],
+    ["battery-cr2450", 24.5, 5],
+    ["battery-lr44", 11.6, 5.4],
+  ];
+  for (const [id, d, h] of coins) {
+    const { spec } = getPreset(id);
+    assert.ok(spec.diameter > d && spec.diameter - d <= 0.6, `${id} diameter ${spec.diameter} for ${d}`);
+    // The whole cell goes in, and no deeper than a fingernail still reaches.
+    assert.ok(spec.depth >= h && spec.depth - h <= 0.3, `${id} depth ${spec.depth} for ${h}`);
+  }
+  const block = getPreset("battery-9v").spec;
+  assert.equal(block.kind, "rectangle");
+  assert.ok(block.width > 26.5 && block.height > 17.5 && block.depth < 48.5);
+  // None of them belongs to a system's spacing.
+  assert.equal(presetSpacingId("battery-aa"), null);
+});
+
 test("a connector slot is cut by the repo's own library in a frame whose +Y is the face's up", () => {
   let { doc } = addHole(plateDoc(), {
     point: [5, -3, 4],

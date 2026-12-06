@@ -7,6 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Holes for batteries.** A Batteries group in the Holes tab: holes that stand an AAA, AA, C, D,
+  CR123A, 18650 or 21700 cell or a 9 V block half in, and pockets for CR2032, CR2025, CR2016,
+  CR2450 and LR44 coin cells, each 0.5 mm over the largest cell of its size.
 - **A Picatinny rail and a clip for it.** The slotted accessory rail of MIL-STD-1913, any number
   of slots long, for lights and other clamp-on accessories, and a clip that snaps onto the rail
   from above, held in a recoil slot by a rib (or sliding, without one). Parametric: not yet tried

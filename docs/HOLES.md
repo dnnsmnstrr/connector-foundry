@@ -248,6 +248,14 @@ that insert's usual size along; a ring's inner diameter of 0 cuts the whole disc
 disc. Magnet rings come in the same outlines, 1.5 or 2.5 mm thick: set the depth to match.
 `magsafe/mount` is the same pocket on a round plate of its own.
 
+The **Batteries** presets make room for cells, for a battery tray or a caddy. A round cell stands
+in a hole half its length deep: AAA, AA, C, D, CR123A, and the lithium-ion 18650 and 21700. The
+9 V block stands the same way in a rounded rectangle. Coin cells lie flat in a pocket their own
+height: CR2032, CR2025, CR2016, CR2450 and the LR44 button cell. Each is 0.5 mm over the largest
+cell its standard allows, so a cell drops in and tips out again; set the depth to the cell's whole
+length for one that should sit flush, or tick through for a tube. They cut the room only: contacts
+and springs are the part's own business. Repeat a row or a grid of them for a tray.
+
 Two print options go on the holes they make sense for. **Chamfer** (round, rectangle and 2020
 cutouts) bevels the opening at 45°, as a lead-in and to absorb the flared first layers of a hole
 printed opening-down. **Teardrop on walls** (round and screw holes, and the 2020 socket's bolt hole)
