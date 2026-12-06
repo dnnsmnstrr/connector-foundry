@@ -2671,7 +2671,8 @@ a.bench-modal-header-button {
 
 /* The palette's own labels: its title and its section names. */
 .command-palette-title,
-.command-palette-section {
+.command-palette-section,
+.holes-preset-category-title {
   font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -3521,7 +3522,17 @@ a.bench-modal-header-button {
   padding-right: 2.2rem;
 }
 
-.holes-preset-group h4 {
+/* A category of hole types: a label over its groups, with air above all
+   but the first. */
+.holes-preset-category-title {
+  margin: 0.7rem 0 0.2rem;
+}
+
+.holes-preset-category:first-of-type .holes-preset-category-title {
+  margin-top: 0.2rem;
+}
+
+.holes-preset-group h5 {
   margin: 0;
   font-size: var(--fs-2xs);
   font-weight: 500;

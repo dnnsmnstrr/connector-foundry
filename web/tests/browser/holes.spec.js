@@ -1358,3 +1358,27 @@ test("/ in Holes focuses the hole type search, opening the sidebar for it", asyn
   await page.keyboard.press("Enter");
   await expect(search).toBeFocused();
 });
+
+test("the hole types stand under four categories, and a search keeps only those with a match", async ({
+  page,
+}) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/#mode=holes");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await expect.poll(async () => (await jobs(page)).length).toBe(1);
+  const titles = page.locator(".holes-preset-category-title");
+  await expect(titles).toHaveText(["Drill", "Tap", "Standards & Systems", "Things"]);
+  // A group is found under its category, and opens there as before.
+  const things = page.getByRole("region", { name: "Things" });
+  await things.getByRole("button", { name: /^Batteries/ }).click();
+  await expect(things.getByRole("option", { name: /^AA cell/ })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search hole types" });
+  await search.fill("skådis");
+  await expect(titles).toHaveText(["Standards & Systems"]);
+  // A category's own name finds everything under it.
+  await search.fill("things");
+  await expect(titles).toHaveText(["Things"]);
+  await expect(page.getByRole("option", { name: /^USB-C port/ })).toBeVisible();
+});

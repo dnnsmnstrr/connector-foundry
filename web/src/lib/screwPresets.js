@@ -838,18 +838,96 @@ export function presetSpacingId(presetId) {
 
 // The presets in display order, grouped: [{ group, presets: [...] }].
 export function presetGroups() {
-  const groups = [];
   const index = new Map();
   for (const preset of SCREW_PRESETS) {
     let entry = index.get(preset.group);
     if (!entry) {
-      entry = { group: preset.group, presets: [] };
+      entry = { group: preset.group, category: categoryOfGroup(preset.group).title, presets: [] };
       index.set(preset.group, entry);
-      groups.push(entry);
     }
     entry.presets.push(preset);
   }
-  return groups;
+  // In the categories' order, so every list of hole types (the sidebar's,
+  // the palette's) reads the same way; a group no category names keeps its
+  // place at the end, in the last one.
+  const rank = new Map(PRESET_CATEGORIES.flatMap((c) => c.groups).map((group, i) => [group, i]));
+  return [...index.values()].sort(
+    (a, b) => (rank.get(a.group) ?? Infinity) - (rank.get(b.group) ?? Infinity),
+  );
+}
+
+/**
+ * What a group of presets is for, as the picker's sections: twenty-odd
+ * groups in a row were a list to read through, and what one comes with is
+ * a job — a plain hole, a screw, a system's own slot, a thing to make room
+ * for. Each group belongs to exactly one (a unit test holds that), in the
+ * order it is listed in.
+ *
+ * @type {{ id: string, title: string, groups: string[] }[]}
+ */
+export const PRESET_CATEGORIES = [
+  { id: "drill", title: "Drill", groups: ["Plain", "Generic shapes"] },
+  {
+    id: "tap",
+    title: "Tap",
+    groups: [
+      "Socket head cap (ISO 4762)",
+      "Countersunk (ISO 10642)",
+      "Button head (ISO 7380)",
+      "Heat-set insert",
+      "Thread-forming (screw into plastic)",
+      "Nut trap (ISO 4032)",
+      "Wood screw (countersunk)",
+    ],
+  },
+  {
+    id: "systems",
+    title: "Standards & Systems",
+    groups: [
+      "openConnect (openGrid)",
+      "MultiConnect",
+      "openGrid thread (screw connectors)",
+      "Multiboard",
+      "Skådis",
+      "Pegboard (US)",
+      "MOLLE",
+      "MOD-GRID",
+      "2020 extrusion",
+      "KLIPPT",
+      "DeckMate",
+      "VESA (monitor mounts)",
+      "Tripod thread (camera)",
+    ],
+  },
+  {
+    id: "things",
+    title: "Things",
+    groups: ["USB ports", "Memory cards", "Batteries", "Magnets & bearings", "MagSafe"],
+  },
+];
+
+/**
+ * The category a group is listed under; the last one for a group none
+ * names, so a preset added without a category still shows.
+ *
+ * @param {string} group
+ */
+export function categoryOfGroup(group) {
+  return PRESET_CATEGORIES.find((c) => c.groups.includes(group)) ?? PRESET_CATEGORIES.at(-1);
+}
+
+/**
+ * presetGroups() under their categories, for the picker's sections.
+ *
+ * @returns {{ id: string, title: string, groups: ReturnType<typeof presetGroups> }[]}
+ */
+export function presetCategories() {
+  const groups = presetGroups();
+  return PRESET_CATEGORIES.map(({ id, title }) => ({
+    id,
+    title,
+    groups: groups.filter((entry) => entry.category === title),
+  }));
 }
 
 // Does `spec` still match what `presetId` prescribes? A hole keeps its

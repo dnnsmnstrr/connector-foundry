@@ -70,7 +70,11 @@ and a **BitBeam / LEGO Technic pin hole** — a beam's own hole (Ø4.8 with the 
 checked against bitbeam-lib's beam), one beam (8 mm) deep with a groove at its bottom too, or through. Clearances are ISO 273 medium;
 treat every one as a starting point for your printer and measure the first print. The presets are
 grouped by kind under headings that open and close (closed but for the group of the preset in use,
-and remembered), with a search box over them that matches names and groups (`/` puts the cursor in
+and remembered), and the groups stand under four categories: **Drill** (plain holes and the generic
+shapes), **Tap** (screws, inserts and nuts), **Standards & Systems** (a system's own slot, thread
+or pattern: openGrid, Multiboard, Skådis, MOLLE, 2020, VESA and the rest) and **Things** (room for
+a device or a part: USB ports, memory cards, batteries, magnets, MagSafe). A search box over them
+matches names, groups and categories (`/` puts the cursor in
 it, opening the sidebar if it was closed; with no model yet, `/` is the Library's part search as
 in the other tabs); the command palette
 (Cmd/Ctrl+K) finds them too — "m4 counter" and `Enter` — and so does its "Hole type…". A selected hole

@@ -1,6 +1,6 @@
 import { memo, useId, useMemo, useRef, useState } from "react";
 import { threadOf } from "../../lib/screwHoles.js";
-import { presetGroups } from "../../lib/screwPresets.js";
+import { presetCategories } from "../../lib/screwPresets.js";
 import { getPresetGroupsOpen, setPresetGroupOpen } from "../../lib/uiPrefs.js";
 import ScrewIcon from "./ScrewIcon.jsx";
 
@@ -10,9 +10,12 @@ import ScrewIcon from "./ScrewIcon.jsx";
 // caller copies its spec into whatever it is editing (the next hole, or
 // the selected one).
 //
-// A search box over the groups filters by name, short label and group;
-// every word typed has to match. Each group's heading opens and closes
-// it. Closed by default, except the group holding the preset in effect;
+// The groups stand under their category (Drill, Tap, Standards &
+// Systems, Things: screwPresets.js's PRESET_CATEGORIES), a label that
+// neither opens nor closes: four of them fit a sidebar, and they are the
+// way in. A search box over them filters by name, short label, group and
+// category; every word typed has to match, and a category with nothing
+// left is not shown. Each group's heading opens and closes it. Closed by default, except the group holding the preset in effect;
 // a group opened or closed by hand stays that way (uiPrefs.js). While
 // searching, every group with a match shows open.
 //
@@ -26,16 +29,21 @@ function PresetPicker({ value, onPick }) {
   const searchRef = useRef(null);
   const [query, setQuery] = useState("");
   const [openByHand, setOpenByHand] = useState(getPresetGroupsOpen);
-  const groups = useMemo(() => presetGroups(), []);
+  const categories = useMemo(() => presetCategories(), []);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = words.length
-    ? groups
-        .map(({ group, presets }) => ({
-          group,
-          presets: presets.filter((preset) => matches(preset, group, words)),
+  const shown = (
+    words.length
+      ? categories.map((category) => ({
+          ...category,
+          groups: category.groups
+            .map(({ group, presets }) => ({
+              group,
+              presets: presets.filter((preset) => matches(preset, `${group} ${category.title}`, words)),
+            }))
+            .filter(({ presets }) => presets.length),
         }))
-        .filter(({ presets }) => presets.length)
-    : groups;
+      : categories
+  ).filter(({ groups }) => groups.length);
 
   return (
     <div className="holes-presets">
@@ -79,59 +87,67 @@ function PresetPicker({ value, onPick }) {
           No hole types match "{query}".
         </p>
       )}
-      {shown.map(({ group, presets }) => {
-        const holdsValue = presets.some((preset) => preset.id === value);
-        const open = words.length > 0 || (openByHand[group] ?? holdsValue);
-        const gridId = `${id}-${slug(group)}`;
-        return (
-          <section
-            key={group}
-            className={open ? "holes-preset-group is-open" : "holes-preset-group"}
-            aria-label={group}
-          >
-            <h4>
-              <button
-                type="button"
-                className="holes-preset-group-toggle"
-                aria-expanded={open}
-                aria-controls={gridId}
-                disabled={words.length > 0}
-                onClick={() => setOpenByHand(setPresetGroupOpen(group, !open))}
+      {shown.map((category) => (
+        <section key={category.id} className="holes-preset-category" aria-label={category.title}>
+          <h4 className="holes-preset-category-title">{category.title}</h4>
+          {category.groups.map(({ group, presets }) => {
+            const holdsValue = presets.some((preset) => preset.id === value);
+            const open = words.length > 0 || (openByHand[group] ?? holdsValue);
+            const gridId = `${id}-${slug(group)}`;
+            return (
+              <section
+                key={group}
+                className={open ? "holes-preset-group is-open" : "holes-preset-group"}
+                aria-label={group}
               >
-                <span className="holes-preset-group-caret" aria-hidden="true" />
-                <span>{group}</span>
-                <span className="holes-preset-group-count">{presets.length}</span>
-              </button>
-            </h4>
-            {open && (
-              <div id={gridId} className="holes-preset-grid" role="listbox" aria-label={group}>
-                {presets.map((preset) => (
+                <h5>
                   <button
-                    key={preset.id}
                     type="button"
-                    role="option"
-                    aria-selected={preset.id === value}
-                    className={preset.id === value ? "holes-preset-button is-active" : "holes-preset-button"}
-                    onClick={() => onPick(preset)}
-                    aria-label={preset.name}
-                    title={`${preset.name} — ${describe(preset.spec)}`}
+                    className="holes-preset-group-toggle"
+                    aria-expanded={open}
+                    aria-controls={gridId}
+                    disabled={words.length > 0}
+                    onClick={() => setOpenByHand(setPresetGroupOpen(group, !open))}
                   >
-                    <ScrewIcon spec={preset.spec} screw={preset.screw} />
-                    <span className="holes-preset-name">{shortName(preset)}</span>
+                    <span className="holes-preset-group-caret" aria-hidden="true" />
+                    <span>{group}</span>
+                    <span className="holes-preset-group-count">{presets.length}</span>
                   </button>
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })}
+                </h5>
+                {open && (
+                  <div id={gridId} className="holes-preset-grid" role="listbox" aria-label={group}>
+                    {presets.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        role="option"
+                        aria-selected={preset.id === value}
+                        className={
+                          preset.id === value ? "holes-preset-button is-active" : "holes-preset-button"
+                        }
+                        onClick={() => onPick(preset)}
+                        aria-label={preset.name}
+                        title={`${preset.name} — ${describe(preset.spec)}`}
+                      >
+                        <ScrewIcon spec={preset.spec} screw={preset.screw} />
+                        <span className="holes-preset-name">{shortName(preset)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </section>
+      ))}
     </div>
   );
 }
 
 export default memo(PresetPicker);
 
-// Every word somewhere in the preset's name, short label or group.
+// Every word somewhere in the preset's name, short label, group or
+// category (`group` here carries both).
 function matches(preset, group, words) {
   const text = `${preset.name} ${preset.short ?? ""} ${group}`.toLowerCase();
   return words.every((word) => text.includes(word));

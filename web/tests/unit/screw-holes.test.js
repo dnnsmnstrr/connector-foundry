@@ -32,8 +32,12 @@ import {
   updateHole,
 } from "../../src/lib/screwHoles.js";
 import {
+  PRESET_CATEGORIES,
   SCREW_PRESETS,
+  categoryOfGroup,
   getPreset,
+  presetCategories,
+  presetGroups,
   presetSpacingId,
   presetSpecFor,
   specMatchesPreset,
@@ -267,6 +271,31 @@ test("USB and memory card openings clear what they are named for", () => {
   assert.equal(getPreset("sd-slot").spec.depth, 0);
   assert.equal(getPreset("sd-stand").spec.depth, 16);
   assert.equal(getPreset("microsd-stand").spec.depth, 7.5);
+});
+
+test("every group of hole types stands under exactly one category, in the categories' order", () => {
+  const groups = new Set(SCREW_PRESETS.map((preset) => preset.group));
+  const listed = PRESET_CATEGORIES.flatMap((category) => category.groups);
+  // Listed once, and nothing listed that no preset has: a group renamed
+  // in one place and not the other would otherwise drop to the end.
+  assert.equal(new Set(listed).size, listed.length);
+  assert.deepEqual([...groups].sort(), [...listed].sort());
+  // Every list of hole types reads in that order.
+  assert.deepEqual(
+    presetGroups().map((entry) => entry.group),
+    listed,
+  );
+  const sections = presetCategories();
+  assert.deepEqual(
+    sections.map((section) => section.title),
+    ["Drill", "Tap", "Standards & Systems", "Things"],
+  );
+  assert.equal(sections.flatMap((s) => s.groups).flatMap((g) => g.presets).length, SCREW_PRESETS.length);
+  assert.equal(categoryOfGroup("Heat-set insert").id, "tap");
+  assert.equal(categoryOfGroup("Skådis").id, "systems");
+  assert.equal(categoryOfGroup("Batteries").id, "things");
+  // A group nobody listed still shows, at the end.
+  assert.equal(categoryOfGroup("Something new").id, "things");
 });
 
 test("battery holes clear the largest cell of their size", () => {

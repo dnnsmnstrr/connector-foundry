@@ -107,6 +107,7 @@ import {
 } from "./lib/screwHoles.js";
 import {
   getPreset,
+  categoryOfGroup,
   presetGroups,
   presetSpacingId,
   presetSpecFor,
@@ -1467,7 +1468,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       title: preset.name,
       subtitle: preset.group,
       section: "Hole types",
-      keywords: preset.short ? [preset.short, preset.group] : [preset.group],
+      keywords: [...(preset.short ? [preset.short] : []), preset.group, categoryOfGroup(preset.group).title],
       icon: <ScrewIcon spec={preset.spec} screw={preset.screw} />,
       checked: editingPresetId === preset.id,
       actions: [{ title: useFor, run: () => pickPreset(preset) }],
