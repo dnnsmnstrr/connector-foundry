@@ -955,3 +955,48 @@ test("? opens the shortcuts sheet and puts it away again; in a field it is a cha
   await page.keyboard.press("Escape");
   await expect(settings).toHaveCount(0);
 });
+
+// components/InfoTip.jsx: a "?" tip opens under its field, but the last
+// field a scrolling dialog shows has no room there, and the tip was cut
+// off at the dialog's edge.
+test("a ? tip opens above its field when it would not fit below, inside the dialog", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  // A window short enough that Settings has to scroll.
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const button = dialog.getByRole("button", { name: "About the grid" });
+  const tip = dialog.locator(".info-tip", { has: page.getByRole("button", { name: "About the grid" }) });
+  const text = tip.locator(".info-tip-text");
+  // Where the tip and the "?" sit in the box that scrolls, and so clips
+  // the tip: the nearest ancestor with a scrolling overflow.
+  const measure = (locator, scrollTo) =>
+    locator.evaluate((element, edge) => {
+      let frame = element.parentElement;
+      while (frame && !/auto|scroll/.test(getComputedStyle(frame).overflowY)) frame = frame.parentElement;
+      const bounds = frame.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      // Scrolled so the element is the last thing in view, or the first.
+      if (edge === "bottom") frame.scrollTop += box.bottom - bounds.bottom + 12;
+      if (edge === "top") frame.scrollTop += box.top - bounds.top - 40;
+      return box.top >= bounds.top && box.bottom <= bounds.bottom;
+    }, scrollTo);
+  const fits = () => measure(text);
+  const toEdge = (edge) => measure(button, edge);
+
+  await toEdge("bottom");
+  await button.hover();
+  await expect(text).toBeVisible();
+  await expect(tip).toHaveClass(/opens-up/);
+  expect(await fits()).toBe(true);
+
+  // With room below, it opens below as before.
+  await page.mouse.move(0, 0);
+  await toEdge("top");
+  await button.hover();
+  await expect(text).toBeVisible();
+  await expect(tip).not.toHaveClass(/opens-up/);
+  expect(await fits()).toBe(true);
+});

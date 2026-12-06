@@ -1566,6 +1566,690 @@ parts:
       - name: three-eighths
         params: { size: "3/8", diameter: 24, depth: 10 }
 
+  - id: camera/arca_clamp
+    system: Camera
+    name: Arca-style clamp
+    file: parts/camera/arca_clamp.scad
+    module: arca_clamp
+    confidence: parametric
+    source: >-
+      lib/camera.scad's Arca-Swiss-style dovetail (Wimberley's published
+      figure), as a channel; the one-screw lock is this repo's design.
+      Checked only against this catalogue's own plate.
+    source_url: https://www.tripodhead.com/products/product-details2.cfm?product=arca-swiss-geometry
+    keywords: [quick release, receiver, tripod head]
+    print_note: >-
+      Opening on the bed, no supports: the channel's floor bridges 38mm, so
+      print it with the channel along the bridging direction your printer
+      does best, or stand it on an end. A plate slides in from either end.
+      Drop an M5 nut into the pocket beside the channel and turn an M5 x 16
+      screw (a thumb screw is handiest) in from the side to lock the plate.
+      It has no moving jaw, so it holds a light camera or an accessory, not
+      a long lens. "mount" is the back, which goes on whatever carries the
+      clamp.
+    anchors: [bot]
+    # parts/camera/arca_clamp.scad asserts all of these.
+    minimums:
+      length: 15
+      wall: 8
+      floor: 5
+    labels:
+      length: Length (mm)
+      wall: Side wall (mm)
+      floor: Back thickness (mm)
+    defaults:
+      length: 40
+      wall: 10
+      floor: 6
+    resize:
+      y: { param: length }
+      z: { param: floor }
+    variants:
+      - name: long
+        params: { length: 80 }
+
+  - id: camera/cold_shoe_foot
+    system: Camera
+    name: Cold shoe foot
+    file: parts/camera/cold_shoe_foot.scad
+    module: cold_shoe_foot
+    confidence: parametric
+    source: >-
+      ISO 518's accessory shoe (18.6mm channel, 2mm high, 12.5mm between
+      the lips), less FIT_CLEARANCE; neck height and plate are this repo's
+      choice. Not checked against the standard's own drawing or a camera.
+    source_url: https://en.wikipedia.org/wiki/Hot_shoe
+    keywords: [hot shoe, accessory shoe, flash shoe, ISO 518]
+    print_note: >-
+      Foot on the bed, no supports. It slides into a camera's accessory
+      shoe, or a cold shoe on a cage, along its length, and holds by
+      friction: nothing clamps it, so keep what it carries light, and print
+      one to try before fusing it onto a part. It has no contacts and
+      touches none. "mount" is the plate on top.
+    anchors: [bot]
+    # parts/camera/cold_shoe_foot.scad asserts all of these; 12.2 is the
+    # neck's width at the default FIT_CLEARANCE.
+    minimums:
+      length: 8
+      plate_w: 12.2
+      plate_t: 1
+    labels:
+      length: Length (mm)
+      plate_w: Plate width (mm)
+      plate_t: Plate thickness (mm)
+    defaults:
+      length: 18
+      plate_w: 20
+      plate_t: 3
+    resize:
+      y: { param: length }
+      z: { param: plate_t }
+    variants:
+      - name: wide-plate
+        params: { plate_w: 30 }
+
+  - id: camera/cold_shoe
+    system: Camera
+    name: Cold shoe
+    file: parts/camera/cold_shoe.scad
+    module: cold_shoe
+    confidence: parametric
+    source: >-
+      ISO 518's accessory shoe (18.6mm channel, 2mm high, 12.5mm between
+      the lips), plus FIT_CLEARANCE; lip thickness and walls are this
+      repo's choice. Not checked against the standard's own drawing or a
+      bought foot.
+    source_url: https://en.wikipedia.org/wiki/Hot_shoe
+    keywords: [hot shoe, accessory shoe, flash shoe, ISO 518]
+    print_note: >-
+      Lips on the bed, no supports: the channel's roof bridges 19mm. A
+      flash, a microphone or a light slides in from the front; stop closes
+      the far end, as on a camera. A foot's clamping wheel tightens against
+      the printed lips, so do not overdo it. "mount" is the back, which
+      goes on whatever carries the shoe.
+    anchors: [bot]
+    # parts/camera/cold_shoe.scad asserts all of these.
+    minimums:
+      length: 8
+      wall: 1
+      floor: 1
+    labels:
+      length: Channel length (mm)
+      wall: Wall (mm)
+      floor: Back thickness (mm)
+      stop: End stop
+    defaults:
+      length: 18
+      wall: 2
+      floor: 2
+      stop: true
+    resize:
+      y: { param: length }
+      z: { param: floor }
+    variants:
+      - name: open
+        params: { stop: false }
+
+  - id: camera/ball
+    system: Camera
+    name: Ball stud
+    file: parts/camera/ball.scad
+    module: ball_stud
+    confidence: parametric
+    source: >-
+      A sphere of the stated diameter on a neck; the diameters are the
+      ones ball mounts are sold in (1" and 1.5" for double-socket arms, 17
+      and 20mm for phone and sat-nav holders). Not checked against a
+      bought socket.
+    keywords: [ball mount, ball joint, ball head, 1 inch ball, 17mm ball]
+    print_note: >-
+      Print it turned over, base on the bed. The ball's underside
+      overhangs near the neck: supports there, or a neck over 0.7 of the
+      diameter, which needs none. Layers run across the neck, its weak
+      direction, so keep the neck thick and the load small. It goes into
+      the ball socket at the same diameter, or a bought socket arm: 25.4 is
+      the 1" ball, 38.1 the 1.5". "mount" is the base's face.
+    holes_guides: { round: true }
+    anchors: [bot]
+    # parts/camera/ball.scad asserts all of these.
+    minimums:
+      diameter: 10
+      neck_d: 4
+      neck_h: 0
+      base_t: 1
+    labels:
+      diameter: Ball diameter (mm)
+      neck_d: Neck diameter (mm)
+      neck_h: Neck height (mm)
+      base_d: Base diameter (mm)
+      base_t: Base thickness (mm)
+    defaults:
+      diameter: 25.4
+      neck_d: 12
+      neck_h: 8
+      base_d: 30
+      base_t: 3
+    resize:
+      z: { param: neck_h }
+    variants:
+      - name: d17
+        params: { diameter: 17, neck_d: 8, neck_h: 6, base_d: 20 }
+      - name: d20
+        params: { diameter: 20, neck_d: 10, neck_h: 6, base_d: 24 }
+      - name: d38
+        params: { diameter: 38.1, neck_d: 18, neck_h: 10, base_d: 40 }
+
+  - id: camera/ball_socket
+    system: Camera
+    name: Ball socket
+    file: parts/camera/ball_socket.scad
+    module: ball_socket
+    confidence: parametric
+    source: >-
+      This repo's design: a four-finger cup round a ball of the stated
+      diameter, closed by the ball collar on a 3mm-pitch thread (BOSL2's
+      threaded_rod()). Checked only against this catalogue's own ball and
+      collar.
+    keywords: [ball mount, ball joint, ball head, collet]
+    print_note: >-
+      Print it turned over, head on the bed, fingers up: no supports. Print
+      the ball collar at the same diameter with it. To assemble, pass the
+      ball through the collar, snap the ball in between the fingers, then
+      screw the collar up the fingers until the joint is as stiff as you
+      want it. diameter is the ball's: 25.4 for a 1" ball, 38.1 for a 1.5".
+      The ball sits FIT_CLEARANCE loose before the collar closes on it.
+      "mount" is the head's face.
+    holes_guides: { round: true }
+    anchors: [bot]
+    # parts/camera/ball_socket.scad asserts both.
+    minimums:
+      diameter: 10
+      top: 1
+    labels:
+      diameter: Ball diameter (mm)
+      top: Head thickness (mm)
+    defaults:
+      diameter: 25.4
+      top: 3
+    resize:
+      z: { param: top }
+    variants:
+      - name: d17
+        params: { diameter: 17 }
+      - name: d20
+        params: { diameter: 20 }
+      - name: d38
+        params: { diameter: 38.1 }
+
+  - id: camera/ball_collar
+    system: Camera
+    name: Ball collar
+    file: parts/camera/ball_collar.scad
+    module: ball_collar
+    confidence: parametric
+    source: >-
+      This repo's design: the nut for the ball socket's thread (BOSL2's
+      threaded_rod() as a mask), with a 45° cone that closes the socket's
+      fingers. Checked only against this catalogue's own socket.
+    keywords: [ball mount, ball joint, nut, ring, collet]
+    print_note: >-
+      Lip on the bed, thread up, no supports. It only does anything on a
+      ball socket of the same diameter: over the ball's neck first, then
+      up the socket's thread. The thread is opened up by twice
+      FIT_CLEARANCE across; raise FIT_CLEARANCE if it binds.
+    holes_guides: { round: true }
+    # parts/camera/ball_collar.scad asserts all of these; 3 is one turn of
+    # the thread.
+    minimums:
+      diameter: 10
+      thread_l: 3
+      grip: 2
+    labels:
+      diameter: Ball diameter (mm)
+      thread_l: Thread length (mm)
+      grip: Rim thickness (mm)
+    defaults:
+      diameter: 25.4
+      thread_l: 8
+      grip: 4
+    # The thread is the render time: 12mm of it is four turns.
+    resize:
+      z: { param: thread_l, max: 12 }
+    variants:
+      - name: d17
+        params: { diameter: 17 }
+      - name: d20
+        params: { diameter: 20 }
+      - name: d38
+        params: { diameter: 38.1 }
+
+  - id: camera/rod_clamp
+    system: Camera
+    name: Rod clamp
+    file: parts/camera/rod_clamp.scad
+    module: rod_clamp
+    confidence: parametric
+    source: >-
+      This repo's design: a pinch clamp for a camera rig's rods, at the
+      sizes rigs use (Ø15 rods 60mm apart, Ø19 for studio rigs). Not
+      checked against a rig.
+    keywords: [15mm rod, rail, rig, LWS, lightweight support, 19mm rod]
+    print_note: >-
+      Bottom on the bed, no supports: the bores bridge. The rods run
+      through along the clamp's length. For each rod, drop an M5 nut into
+      the pocket in the bottom and put an M5 x 20 screw in from the side;
+      tightening it closes the slit. rods 2 clamps a pair, spacing apart
+      (60 on a 15mm rig), with a screw in from each side. "mount" is the
+      top.
+    anchors: [bot]
+    # parts/camera/rod_clamp.scad asserts all of these.
+    minimums:
+      rod_d: 6
+      rods: 1
+      length: 12
+      wall: 3
+    maximums:
+      rods: 2
+    labels:
+      rod_d: Rod diameter (mm)
+      rods: Rods
+      spacing: Rod spacing (mm)
+      length: Length (mm)
+      wall: Wall (mm)
+    defaults:
+      rod_d: 15
+      rods: 1
+      spacing: 60
+      length: 20
+      wall: 5
+    resize:
+      y: { param: length }
+    variants:
+      - name: pair
+        params: { rods: 2 }
+      - name: studio
+        params: { rod_d: 19 }
+
+  - id: camera/spigot
+    system: Camera
+    name: Light-stand spigot
+    file: parts/camera/spigot.scad
+    module: spigot
+    confidence: parametric
+    source: >-
+      The 5/8" (15.9mm) light-stand stud, the one size every maker agrees
+      on; the waist's place and size are this repo's choice, and no
+      standard gives them. Not checked against a bought receiver.
+    keywords: [baby pin, 5/8 stud, 16mm, light stand, grip, lighting]
+    print_note: >-
+      Print it turned over, base on the bed, no supports. Layers run
+      across the pin, its weak direction: it is for a small light or a
+      microphone, not a studio head. waist is the narrow middle a
+      receiver's lock screw drops into; turn it off for a plain pin if
+      your receiver's screw lands elsewhere. "mount" is the base's face.
+    holes_guides: { round: true }
+    anchors: [bot]
+    # parts/camera/spigot.scad asserts all of these: 22 is the waist's end
+    # plus 4mm, and 15.875 the pin's own diameter.
+    minimums:
+      length: 22
+      base_d: 15.875
+      base_t: 1
+    labels:
+      length: Pin length (mm)
+      waist: Waist
+      base_d: Base diameter (mm)
+      base_t: Base thickness (mm)
+    defaults:
+      length: 32
+      waist: true
+      base_d: 30
+      base_t: 4
+    resize:
+      z: { param: length }
+    variants:
+      - name: plain
+        params: { waist: false }
+
+  - id: camera/spigot_receiver
+    system: Camera
+    name: Spigot receiver
+    file: parts/camera/spigot_receiver.scad
+    module: spigot_receiver
+    confidence: parametric
+    source: >-
+      This repo's design: a bore for the 5/8" light-stand stud with one
+      lock screw. Not checked against a light stand.
+    keywords: [baby pin, 5/8 receiver, 16mm, light stand, grip, lighting]
+    print_note: >-
+      Mouth on the bed, no supports. It goes over a light stand's 5/8"
+      stud. Push an M5 nut into the pocket from the side and turn an M5 x
+      16 screw (a thumb screw is handiest) in through the wall: it locks
+      the stud, and lands in its waist when the stud is in to the end of
+      the bore. "mount" is the closed top.
+    anchors: [bot]
+    # parts/camera/spigot_receiver.scad asserts all of these: 19 is the
+    # waist's middle plus 6mm.
+    minimums:
+      depth: 19
+      wall: 8
+      top: 1
+    labels:
+      depth: Bore depth (mm)
+      wall: Wall (mm)
+      top: Top thickness (mm)
+    defaults:
+      depth: 32
+      wall: 8
+      top: 4
+    resize:
+      z: { param: depth }
+
+  # Bike: fittings for the points a bicycle offers (lib/bike.scad). The
+  # two clamps are each one half of a pair: `cap` is the other half.
+  - id: bike/bar_clamp
+    system: Bike
+    name: Bar clamp
+    file: parts/bike/bar_clamp.scad
+    module: bar_clamp
+    confidence: parametric
+    source: >-
+      This repo's design: a two-piece clamp at the tube diameters bikes
+      use (31.8, 25.4 and 22.2mm handlebars, 27.2mm seatposts). Not
+      checked on a bike.
+    keywords: [handlebar, seatpost, tube clamp, pipe clamp, bicycle]
+    print_note: >-
+      Print two: this half, and one with cap on. Stand each on an end (a
+      face the bar passes through), so the layers ring the bar: no
+      supports, and it is the strong way round. Push an M5 nut into each
+      side pocket of this half, put the halves round the bar and close
+      them with two socket-head M5 screws through the cap: M5 x 30 at
+      31.8, M5 x 25 at 22.2. bar_d is the bar where the clamp sits: 31.8
+      beside the stem, 22.2 by the grips, 27.2 for most seatposts. Wrap
+      the bar in a strip of inner tube against slipping and marks. "mount"
+      is the top, away from the bar.
+    anchors: [bot]
+    # parts/bike/bar_clamp.scad asserts all of these.
+    minimums:
+      bar_d: 10
+      width: 12
+      wall: 4
+    labels:
+      bar_d: Bar diameter (mm)
+      width: Width along the bar (mm)
+      wall: Wall over the bar (mm)
+      cap: Cap half
+    defaults:
+      bar_d: 31.8
+      width: 20
+      wall: 6
+      cap: false
+    resize:
+      y: { param: width }
+      z: { param: wall }
+    variants:
+      - name: cap
+        params: { cap: true }
+      - name: grip-22
+        params: { bar_d: 22.2 }
+      - name: seatpost-27
+        params: { bar_d: 27.2 }
+
+  - id: bike/bottle_boss_plate
+    system: Bike
+    name: Bottle boss plate
+    file: parts/bike/bottle_boss_plate.scad
+    module: bottle_boss_plate
+    confidence: parametric
+    source: >-
+      The bottle cage mount every frame has: two M5 bosses 64mm apart.
+      Plate, slots and counterbores are this repo's choice. Not checked on
+      a frame.
+    keywords: [bottle cage, water bottle, frame mount, bicycle, 64mm]
+    print_note: >-
+      Frame side on the bed, no supports. It bolts onto a frame's bottle
+      cage bosses with two socket-head M5 x 12 screws, their heads sunk
+      flush; adjust is how far it can slide along the frame before you
+      tighten them. Fuse a part onto "mount", the top between the screws:
+      whatever covers a screw's head has to come off to reach it.
+    anchors: [bot]
+    # parts/bike/bottle_boss_plate.scad asserts all of these, from the
+    # screw head's size: length at the default adjust.
+    minimums:
+      length: 81.5
+      width: 13.5
+      thickness: 7.2
+      adjust: 0
+    labels:
+      length: Length (mm)
+      width: Width (mm)
+      thickness: Thickness (mm)
+      adjust: Slot travel (mm)
+    defaults:
+      length: 84
+      width: 18
+      thickness: 8
+      adjust: 4
+    resize:
+      x: { param: width }
+      y: { param: length }
+      z: { param: thickness }
+    variants:
+      - name: wide
+        params: { width: 30 }
+
+  - id: bike/saddle_rail_clamp
+    system: Bike
+    name: Saddle rail clamp
+    file: parts/bike/saddle_rail_clamp.scad
+    module: saddle_rail_clamp
+    confidence: parametric
+    source: >-
+      This repo's design: a two-piece clamp across a saddle's rails, Ø7
+      and 44mm apart as seatposts clamp them. Not checked on a saddle.
+    keywords: [saddle, seat rails, rear light, saddle bag, bicycle]
+    print_note: >-
+      Print two: this half, and one with cap on. Grooves on the bed, no
+      supports. Push an M5 nut into this half's side pocket, put the
+      halves either side of the rails behind the seatpost's clamp, and
+      close them with one socket-head M5 x 25 through the cap. It fits
+      round Ø7 rails (steel, titanium, alloy), not the oval carbon ones.
+      "mount" is the top, away from the rails: print this half for
+      whichever side, above or below the rails, the part should be on.
+    anchors: [bot]
+    # parts/bike/saddle_rail_clamp.scad asserts all of these; 12 is the
+    # thickness the nut's pocket needs (a cap can be thinner).
+    minimums:
+      length: 12
+      thickness: 12
+      margin: 2
+    labels:
+      length: Length along the rails (mm)
+      thickness: Thickness (mm)
+      margin: Margin outside the rails (mm)
+      cap: Cap half
+    defaults:
+      length: 24
+      thickness: 12
+      margin: 5
+      cap: false
+    resize:
+      x: { param: margin, per: 2 }
+      y: { param: length }
+      z: { param: thickness }
+    variants:
+      - name: cap
+        params: { cap: true }
+
+  - id: bike/quarter_turn_tab
+    system: Bike
+    name: Quarter-turn tab
+    file: parts/bike/quarter_turn_tab.scad
+    module: quarter_turn_tab
+    confidence: parametric
+    source: >-
+      lib/bike.scad: the socket's dimensions, measured from one community
+      model of the bike computer mount (Bent Derailleur, CC BY-NC, only
+      measured), less 0.2mm a side. No published dimensions exist; not
+      checked in a bought mount.
+    source_url: https://www.printables.com/model/1277460-garmin-quarter-turn-mount
+    keywords: [Garmin, Edge, Varia, bike computer, twist lock, quarter turn, bicycle]
+    print_note: >-
+      Tabs on the bed. The plate overhangs the boss by a few millimetres,
+      3mm up: supports under its rim, or set plate_d to 24.8, the boss's
+      own width, for none. It goes into a bike computer's mount with the
+      tabs through the gaps, then a quarter turn. Makers' mounts differ in
+      how hard they click: print one and try it before fusing it onto a
+      part. "mount" is the plate.
+    holes_guides: { round: true }
+    anchors: [bot]
+    # parts/bike/quarter_turn_tab.scad asserts both; 24.8 is the boss.
+    minimums:
+      plate_d: 24.8
+      plate_t: 1
+    labels:
+      plate_d: Plate diameter (mm)
+      plate_t: Plate thickness (mm)
+    defaults:
+      plate_d: 30
+      plate_t: 3
+    resize:
+      z: { param: plate_t }
+    variants:
+      - name: no-overhang
+        params: { plate_d: 24.8 }
+
+  - id: bike/quarter_turn_socket
+    system: Bike
+    name: Quarter-turn socket
+    file: parts/bike/quarter_turn_socket.scad
+    module: quarter_turn_socket
+    confidence: parametric
+    source: >-
+      lib/bike.scad: the cavity, lips and gaps measured from one community
+      model of the bike computer mount (Bent Derailleur, CC BY-NC, only
+      measured); the ridge detent is this repo's design, in place of the
+      sprung fingers of a bought mount. No published dimensions exist; not
+      checked with a bike computer.
+    source_url: https://www.printables.com/model/1277460-garmin-quarter-turn-mount
+    keywords: [Garmin, Edge, Varia, bike computer, twist lock, quarter turn, bicycle]
+    print_note: >-
+      Print it turned over, back on the bed: the lips are a 2mm overhang,
+      which prints without supports. The device goes in with its tabs
+      through the two gaps, then a quarter turn either way until it clicks
+      between the ridges. detent is the ridges' height: raise it if the
+      device turns out too easily, lower it if it will not turn in; 0
+      leaves them out. Try it with the quarter-turn tab before trusting a
+      bike computer to it, and use the computer's tether. "mount" is the
+      back.
+    holes_guides: { round: true }
+    anchors: [bot]
+    # parts/bike/quarter_turn_socket.scad asserts all of these; 32 is the
+    # cavity and a 1.5mm wall.
+    minimums:
+      diameter: 32
+      floor: 1
+      detent: 0
+    maximums:
+      detent: 1
+    labels:
+      diameter: Diameter (mm)
+      floor: Back thickness (mm)
+      detent: Detent height (mm)
+    defaults:
+      diameter: 34
+      floor: 2
+      detent: 0.3
+    resize:
+      xy: { param: diameter }
+      z: { param: floor }
+    variants:
+      - name: no-detent
+        params: { detent: 0 }
+
+  - id: vesa/plate
+    system: VESA
+    name: VESA plate
+    file: parts/vesa/plate.scad
+    module: vesa_plate
+    confidence: parametric
+    source: >-
+      VESA's Flat Display Mounting Interface, MIS-D: four M4 threads on a
+      75 or a 100mm square. The plate round them is this repo's choice.
+      Not checked on a display.
+    source_url: https://en.wikipedia.org/wiki/Flat_Display_Mounting_Interface
+    keywords: [monitor, display, television, monitor arm, FDMI, MIS-D, 75x75, 100x100]
+    print_note: >-
+      Flat on the bed, no supports. It bolts to the back of a monitor with
+      four M4 screws (the display's threads are usually 10mm deep: M4 x 12
+      through the default plate), or onto a monitor arm's plate with
+      screws and nuts. pattern both drills the 75 and the 100mm squares.
+      Fuse a part onto "mount", the top; keep it clear of the holes you
+      use. A printed plate is for a small computer, a hub or a light
+      behind a display, not for hanging the display itself.
+    anchors: [bot]
+    # parts/vesa/plate.scad asserts both; 4.25 is the hole's radius and
+    # 2mm of plate outside it.
+    minimums:
+      thickness: 2
+      margin: 4.25
+    labels:
+      pattern: Hole pattern
+      thickness: Thickness (mm)
+      margin: Margin outside the holes (mm)
+    defaults:
+      pattern: "100"
+      thickness: 4
+      margin: 10
+    options:
+      pattern: ["75", "100", both]
+    resize:
+      xy: { param: margin, per: 2 }
+      z: { param: thickness }
+    variants:
+      - name: v75
+        params: { pattern: "75" }
+      - name: both
+        params: { pattern: both }
+
+  - id: dinrail/clip
+    system: DIN rail
+    name: DIN rail clip
+    file: parts/dinrail/clip.scad
+    module: din_rail_clip
+    confidence: parametric
+    source: >-
+      The 35mm top-hat rail of EN 60715 (TS 35: 35mm across the flanges,
+      1mm thick); the hook and the sprung latch are this repo's design.
+      Not checked on a rail.
+    source_url: https://en.wikipedia.org/wiki/DIN_rail
+    keywords: [TS35, top hat rail, EN 60715, control cabinet, enclosure, electronics]
+    print_note: >-
+      Print it on its side, the profile on the bed: no supports, and the
+      latch's arm bends along its layers, not across them. Hook the fixed
+      side over the rail's upper flange and press the other side home
+      until the latch snaps; lift the latch with a screwdriver to take it
+      off. PETG suits the latch better than PLA. Keep thickness at 9 or
+      over, which is what makes the latch's arm long enough to bend.
+      "mount" is the front, away from the rail.
+    anchors: [bot]
+    # parts/dinrail/clip.scad asserts both.
+    minimums:
+      width: 5
+      thickness: 5
+    labels:
+      width: Width along the rail (mm)
+      thickness: Body thickness (mm)
+    defaults:
+      width: 20
+      thickness: 9
+    resize:
+      x: { param: width }
+      z: { param: thickness }
+    variants:
+      - name: wide
+        params: { width: 45 }
+
   - id: magsafe/mount
     system: MagSafe
     name: MagSafe mount

@@ -7,6 +7,18 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **More camera parts.** A cold shoe and the foot that slides into one (ISO 518), a ball joint in
+  the usual ball sizes (a ball stud, a socket and the threaded collar that closes it), an
+  Arca-style clamp for the plate the catalogue already had, a clamp for one Ø15 rig rod or a pair
+  60 mm apart, and a 5/8" light-stand spigot with its receiver. The clamps lock with an M5 screw
+  and nut. All are marked parametric: none has been checked against bought gear yet.
+- **Bike parts.** A new Bike system: a two-piece clamp for a handlebar, a seatpost or any round
+  tube, a plate that bolts onto a frame's bottle cage bosses, a clamp across a saddle's rails, and
+  both halves of the quarter-turn mount bike computers twist into. Fuse a GoPro buckle, a ball stud
+  or a cold shoe onto one on the Bench. Also parametric, and not yet checked on a bike.
+- **A VESA plate and a DIN rail clip.** A plate with a monitor's 75 mm or 100 mm hole pattern (or
+  both), and a clip that snaps onto a 35 mm top-hat rail. Both parametric, neither tried on the
+  real thing yet.
 - **Download OpenSCAD project.** Every tab can now save the model as a zip that opens in OpenSCAD
   on its own: the model's source, every file it includes (and only those), the meshes it imports,
   any models you imported, and your printer and grid settings, with a README that says which file
@@ -17,6 +29,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   which slicer or CAD program (PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, Fusion, FreeCAD,
   Onshape, Tinkercad, Blender, OpenSCAD, SolidCraft, Layerling), what each import format does, how
   a bench moves between devices, and why there is no STEP export.
+- **Tips that stay in view.** The explanation behind a **?** opens above its field when there is
+  no room for it below, instead of running out of the bottom of the dialog.
 - **Open the app directly.** A new setting (Settings, under Editing, and in the command palette)
   sends you from the website's front page straight to the app when you open it again, in that
   browser. The front page stays reachable: from a guide, from a link to one of its sections, or

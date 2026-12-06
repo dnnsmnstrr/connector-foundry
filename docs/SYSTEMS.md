@@ -299,18 +299,65 @@ own.
 
 ### Camera
 
-Two standards: the tripod screw (1/4"-20 on cameras, 3/8"-16 on tripod heads, ISO 1222), and the
-Arca-Swiss-style dovetail of quick-release plates, which no one has published as a standard and
-makers vary by tenths of a millimetre.
+Two published standards: the tripod screw (1/4"-20 on cameras, 3/8"-16 on tripod heads, ISO 1222)
+and the accessory shoe on top of a camera (the cold shoe, ISO 518: an 18.6 mm channel, 2 mm high,
+under lips 12.5 mm apart). The rest is convention. The Arca-Swiss-style dovetail of quick-release
+plates is published by no one, and makers vary by tenths of a millimetre. Light stands end in a
+5/8" stud (the "baby pin"), rigs run on Ø15 mm rods 60 mm apart, and ball mounts come in a few
+ball sizes (1" and 1.5" on double-socket arms, 17 and 20 mm on phone holders).
 
-- **In the catalogue:** `camera/arca_plate`, `camera/tripod_socket`; `basics/bolt` in both tripod
-  threads, a printed camera screw; the Holes tab traps tripod nuts.
+- **In the catalogue:** `camera/arca_plate` and `camera/arca_clamp`; `camera/tripod_socket`;
+  `camera/cold_shoe_foot` and `camera/cold_shoe`; `camera/ball`, `camera/ball_socket` and
+  `camera/ball_collar`, a ball joint closed by a threaded collar; `camera/rod_clamp`;
+  `camera/spigot` and `camera/spigot_receiver`; `basics/bolt` in both tripod threads, a printed
+  camera screw; the Holes tab traps tripod nuts. The clamps lock with an M5 screw and nut. Only
+  the tripod socket is checked against another model; the others are starting points to try on
+  your own gear.
 - **Reference:** Wimberley's
   [Arca-Swiss style geometry](https://www.tripodhead.com/products/product-details2.cfm?product=arca-swiss-geometry)
   and [compatibility notes](https://www.tripodhead.com/products/WH-Compatibility.cfm);
   [the tripod thread](https://threadingtoolsguide.com/en/blog/tripod-thread-din-4503-1-iso-1222/)
-  (ISO 1222, DIN 4503-1).
+  (ISO 1222, DIN 4503-1); the [accessory shoe](https://en.wikipedia.org/wiki/Hot_shoe) (ISO 518).
 - **OpenSCAD:** [BOSL2](https://github.com/BelfrySCAD/BOSL2)'s UTS threads cut the tripod socket.
+
+### Bike
+
+No one system, but a bicycle has a few mounting points every maker agrees on. Handlebars are
+Ø31.8 mm at the stem (25.4 on older bikes) and Ø22.2 mm at the grips; most round seatposts are
+27.2 mm. Bottle cages bolt to two M5 bosses 64 mm apart. A saddle's rails are Ø7 mm, 44 mm apart
+where the seatpost clamps them.
+
+- **In the catalogue:** `bike/bar_clamp`, a two-piece clamp for a handlebar, seatpost or any round
+  tube; `bike/bottle_boss_plate`, which bolts on where a bottle cage would; `bike/saddle_rail_clamp`.
+  All three close with M5 screws. `bike/quarter_turn_tab` and `bike/quarter_turn_socket` are the
+  twist mount bike computers use: Garmin publishes no dimensions for it, so these are measured
+  from a community model that fits, and the socket's click is a printed ridge where a bought
+  mount has a spring. None of the five has been checked on a bike yet.
+- **Reference:** [Garmin quarter turn mount](https://www.printables.com/model/1277460-garmin-quarter-turn-mount)
+  by Bent Derailleur on Printables (CC BY-NC), measured for the socket's sizes.
+- **Related:** [GoPro](#gopro), whose buckle most bike mounts end in, and [Camera](#camera) for a
+  ball joint on top of a clamp.
+
+### VESA
+
+The four threaded holes on the back of a monitor or television: VESA's Flat Display Mounting
+Interface. Displays up to about 14 kg use MIS-D, M4 threads at the corners of a 75 or a 100 mm
+square; larger ones use 200 mm and up with M6 or M8.
+
+- **In the catalogue:** `vesa/plate`, with the 75 mm pattern, the 100 mm one or both. It is for
+  putting a small computer, a hub or a light behind a display, not for carrying the display.
+- **Reference:** [Flat Display Mounting Interface](https://en.wikipedia.org/wiki/Flat_Display_Mounting_Interface).
+
+### DIN rail
+
+The 35 mm top-hat rail in control cabinets and distribution boards (EN 60715, TS 35): 35 mm across
+its two flanges, 7.5 or 15 mm deep, 1 mm steel. Breakers, terminals and power supplies hook over
+one flange and latch under the other.
+
+- **In the catalogue:** `dinrail/clip`, a hook and a sprung latch under a mount face, for a
+  printed enclosure or a board carrier. The latch is this repo's design and has not been tried on
+  a rail yet.
+- **Reference:** [DIN rail](https://en.wikipedia.org/wiki/DIN_rail).
 
 ### MagSafe
 
