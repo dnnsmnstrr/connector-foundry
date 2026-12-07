@@ -1,0 +1,207 @@
+/* The intro video's page (web/intro/index.html). The rest comes from
+   site.css. The video comes first and is sized to be seen whole: its
+   frame takes the layout's proportions (data-layout on <main>, which
+   intro.js sets with the video) before the file has loaded, so nothing
+   below it moves when it does. */
+
+.container.intro-main {
+  /* The height a video may take: the window under the header, with a
+     little air. svh where there is one, so a phone's toolbars don't cover
+     the controls. */
+  --stage-room: calc(100vh - var(--header-height) - 48px);
+  --stage-tall: min(440px, calc(var(--stage-room) * 9 / 16));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "stage"
+    "head"
+    "share";
+  gap: 28px 44px;
+  max-width: calc(1080px + 2 * var(--gutter));
+  padding-block: 24px 88px;
+}
+
+@supports (height: 100svh) {
+  .container.intro-main {
+    --stage-room: calc(100svh - var(--header-height) - 48px);
+  }
+}
+
+.intro-stage {
+  grid-area: stage;
+  justify-self: center;
+  width: 100%;
+  max-width: calc(var(--stage-room) * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+
+.intro-main[data-layout="vertical"] .intro-stage {
+  max-width: var(--stage-tall);
+  aspect-ratio: 9 / 16;
+}
+
+.intro-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  object-fit: contain;
+}
+
+.intro-head {
+  grid-area: head;
+}
+
+.intro-kicker {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  color: var(--orange);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.intro-head h1 {
+  margin-top: 10px;
+  font-size: clamp(1.9rem, 4.4vw, 3rem);
+  font-weight: 820;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.intro-lede {
+  margin-top: 16px;
+  max-width: 34rem;
+  font-size: 1.06rem;
+  color: var(--text-2);
+}
+
+.intro-share {
+  grid-area: share;
+  align-self: start;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.intro-share h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.intro-controls {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+/* display: grid above would show what the hidden attribute hides. */
+.intro-controls[hidden],
+.intro-field[hidden] {
+  display: none;
+}
+
+.intro-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.intro-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.intro-field select,
+.intro-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.intro-field input {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+}
+
+.intro-field select:hover,
+.intro-field input:hover {
+  border-color: var(--steel);
+}
+
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.intro-actions .button {
+  flex: 1 1 auto;
+}
+
+/* Wide enough for "Couldn't copy": the button keeps its width while it
+   says what happened, and the one beside it stays where it is. */
+#intro-copy {
+  min-width: 9.5rem;
+}
+
+.intro-facts {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.intro-noscript {
+  margin-top: 14px;
+}
+
+.intro-next {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Beside each other where there is room: the landscape video across the
+   top with the words and the links under it, the vertical one down the
+   left with both to its right. */
+@media (min-width: 900px) {
+  .container.intro-main {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    grid-template-areas:
+      "stage stage"
+      "head share";
+    padding-top: 32px;
+  }
+
+  .container.intro-main[data-layout="vertical"] {
+    grid-template-columns: var(--stage-tall) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "stage head"
+      "stage share";
+    column-gap: 56px;
+  }
+
+  .intro-main[data-layout="vertical"] .intro-head {
+    padding-top: 24px;
+  }
+
+  .intro-main[data-layout="vertical"] .intro-share {
+    max-width: 440px;
+  }
+}

@@ -285,13 +285,14 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
 
 ## The website: landing page, app and guides
 
-The build has three kinds of page, all from this one Vite project (a multi-page build,
+The build has four kinds of page, all from this one Vite project (a multi-page build,
 `appType: "mpa"`, so a mistyped path is a 404 rather than the landing page):
 
 | Path | Page | Source |
 | --- | --- | --- |
 | `/` | The landing page | `index.html`, `src/site/landing.js` |
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
+| `/intro/` | The intro video | `intro/index.html`, `src/site/intro.js` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
 | any other address | The 404 page | `404.html`, `src/site/not-found.js` (GitHub Pages serves it for an address with no page) |
 
@@ -328,7 +329,7 @@ before.
   a canonical address, Open Graph and Twitter card tags built from its own `<title>` and
   description (so a page has one place for them; tags a page writes itself are replaced), and the
   landing page a schema.org `SoftwareApplication` description. The 404 page is `noindex`. The
-  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app and every
+  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page and every
   published guide. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
@@ -338,7 +339,22 @@ before.
   (1080×1920), at `/video/` on the site. They are not in `public/`, because the build is also
   what the desktop installers, their interface updates and the store apps package, and each
   would carry them: `deploy-web.yml` copies the folder into `dist/` after the build. A local
-  build or `npm run dev` does not have them.
+  build does not have them; `npm run dev` and `npm run preview` serve the folder as the site
+  does (with byte ranges, which Safari needs to play a video at all).
+- The intro page (`/intro/`) plays those videos. Its versions are one table,
+  `src/site/introVideos.js`: a video added to `site-only/video/` gets a row there (and its first
+  frame beside it as the poster), and the page's Length and Layout fields offer whatever the
+  table holds, a field showing only once it has two values to choose from. A phone held upright
+  gets the vertical layout and anything else the landscape one, until the visitor picks one; the
+  direct link and the download follow the version shown. The page names the files only from its
+  script: Vite bundles a `<video src>` it finds in a page, and these are not part of the build.
+- The videos themselves are made by `scripts/intro-video/`: `node scripts/intro-video/build.mjs`
+  builds this checkout's site, films its landing page and its app through Playwright under a
+  paused clock, synthesises the soundtrack and encodes four cuts (22 s and 29.9 s, landscape and
+  vertical) into `../out/intro-video/`, which git ignores. Only the scripts are committed. Its
+  `README.md` says what it needs (ffmpeg, Python with numpy and scipy, a GPU) and how a rebuilt
+  cut gets onto the site; `PLAN.md` is the storyboard.
+  The page itself is in every build (a few kilobytes), but only the website has its videos.
 
 The landing page's demos run the app's own code rather than imitations of it: the Library demo
 drives a real catalogue entry through `lib/resize.js` (its width, depth and height handles,
@@ -443,8 +459,10 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `index.html`, `src/site/landing.js`, `landing.css`, `site.css`, `common.js`, `partials/` | The website's landing page (see "The website" above): the hero's headline and pager, scroll-in, the gallery filter, the platform detection behind the download buttons; the styles every page of the site shares, and its header and footer |
 | `src/site/hero.js`, `heroPairs.js`, `heroMeshes.js`, `assets/hero-parts.bin` | The hero's 3D view: the pairs, their meshes packed small (indexed, 16-bit), and the scene that drops each attached part onto its base's slot marker, turns the pair and follows the drag |
 | `src/site/demos/` | The landing page's demos: `resize.js` (lib/resize.js on an isometric bin), `joints.js` (the five joints as cut-aways), `holes.js` (a plate's snap points and hole presets), `palette.js` (the app's commands, ranked by lib/commands.js), `terminal.js`, `gallery.js` |
+| `intro/index.html`, `src/site/intro.js`, `intro.css`, `introVideos.js` | The intro video's page: the versions' table and which one a choice of length and layout gets, the player that follows the screen until a layout is picked, the direct link and the download |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
+| `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
 | `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`; drawing the preview picture; the 404 page |
 
 ## Shell (`src/App.jsx`)
