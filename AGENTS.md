@@ -29,10 +29,10 @@ web/ ────────── the website: landing page (/), React app (/a
 - Where the web app needs to know a geometric fact without rendering (slot positions, mount
   offsets, where a resize handle's next render will land), it mirrors the `.scad` logic in
   `web/src/lib/` and a Python test holds the two together. Change both sides or neither.
-- The website is one Vite build with three kinds of page: the landing page at the root, the app
+- The website is one Vite build with four kinds of page: the landing page at the root, the app
   at `/app/` (old `/#mode=…` links are forwarded there; the desktop shell serves the app at its
-  own root), and the guides at `/docs/`, generated from `docs/*.md` (`DOC_GROUPS` in
-  `web/scripts/build-docs.mjs` says which). The landing page's catalogue figures are filled in at
+  own root), the intro video's page at `/intro/`, and the guides at `/docs/`, generated from
+  `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which). The landing page's catalogue figures are filled in at
   build time, and its demos import the app's `lib/` code; its 3D hero shows committed meshes
   (`web/scripts/hero-parts.mjs` re-renders them). `web/README.md`, "The website", has the rest.
 

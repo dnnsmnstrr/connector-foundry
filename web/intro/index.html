@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- The intro video's page, at /intro/. The videos are files only the
+     website serves (site-only/video/), so the player's source is set by
+     src/site/intro.js and never written here: Vite would try to bundle a
+     <video src> it finds in a page. Without scripts the page still links
+     to both files. The site plugin adds the header, the footer and the
+     link-preview tags. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0f12" />
+    <title>Intro video · Connector Foundry</title>
+    <meta
+      name="description"
+      content="Connector Foundry in 22 seconds: size a printable part, combine it with another mounting system, drill it. Watch it, link to it or download it, landscape or vertical."
+    />
+    <link rel="icon" href="/desktop/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/site/intro.js"></script>
+  </head>
+  <body class="intro-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- site:header -->
+    <main id="main" class="container intro-main" data-layout="landscape">
+      <div class="intro-head">
+        <p class="intro-kicker">Intro video</p>
+        <h1>Size it. Combine it. Drill it.</h1>
+        <p class="intro-lede">
+          The whole app in one short video: drag a part to size, attach another mounting system to it, drill
+          the holes, and download the file to print.
+        </p>
+      </div>
+
+      <div class="intro-stage">
+        <video
+          id="intro-video"
+          class="intro-video"
+          controls
+          playsinline
+          preload="metadata"
+          aria-label="Connector Foundry intro video"
+        ></video>
+      </div>
+
+      <section class="intro-share" aria-labelledby="intro-share-title">
+        <h2 id="intro-share-title">Share it</h2>
+        <noscript>
+          <p class="intro-noscript">
+            <a href="{{base}}video/intro-short.mp4">Landscape (1920×1080)</a> ·
+            <a href="{{base}}video/intro-vertical.mp4">Vertical (1080×1920)</a>
+          </p>
+        </noscript>
+        <div class="intro-controls" id="intro-controls" hidden>
+          <div class="intro-fields">
+            <label class="intro-field" id="intro-length-field">
+              <span>Length</span>
+              <select id="intro-length"></select>
+            </label>
+            <label class="intro-field" id="intro-layout-field">
+              <span>Layout</span>
+              <select id="intro-layout"></select>
+            </label>
+          </div>
+          <label class="intro-field intro-link-field">
+            <span>Direct link</span>
+            <input id="intro-link" type="url" readonly spellcheck="false" />
+          </label>
+          <div class="intro-actions">
+            <button type="button" class="button button-secondary" id="intro-copy">Copy link</button>
+            <a class="button button-primary" id="intro-download" href="#" download>Download</a>
+          </div>
+          <p class="intro-facts" id="intro-facts"></p>
+          <p class="visually-hidden" id="intro-status" role="status"></p>
+        </div>
+        <p class="intro-next">
+          <a class="text-link" href="{{base}}app/">Open the app</a>
+        </p>
+      </section>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>

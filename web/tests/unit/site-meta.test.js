@@ -66,6 +66,7 @@ test("the sitemap lists every page but the 404, landing page first, and robots.t
   assert.deepEqual(locs, [
     "https://connectorfoundry.org/",
     "https://connectorfoundry.org/app/",
+    "https://connectorfoundry.org/intro/",
     "https://connectorfoundry.org/docs/",
     "https://connectorfoundry.org/docs/cli/",
   ]);

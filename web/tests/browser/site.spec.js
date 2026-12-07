@@ -243,3 +243,76 @@ test.describe("with reduced motion", () => {
     await expect(page).toHaveURL(/\/docs\/bench\/$/);
   });
 });
+
+// The intro video's page (intro/index.html). The videos are files only
+// the website serves (site-only/), which the preview server hands out as
+// the deployed site does. Playwright's Chromium has no H.264 decoder, so
+// these read what the page asks the player to show, not the picture.
+test("the intro page shows the landscape video, hands out its link and downloads the chosen version", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/intro/");
+  await expect(page).toHaveTitle("Intro video · Connector Foundry");
+  const video = page.locator("#intro-video");
+  await expect(video).toHaveAttribute("src", /\/video\/intro-short\.mp4$/);
+  await expect(page.locator("#main")).toHaveAttribute("data-layout", "landscape");
+  await expect(page.getByLabel("Layout")).toHaveValue("landscape");
+  // One length so far: no field to choose it with.
+  await expect(page.getByLabel("Length")).toBeHidden();
+
+  // The file and its poster are there, and the file in ranges (Safari
+  // plays a video from no server that sends it whole).
+  const part = await page.request.get("/video/intro-short.mp4", { headers: { Range: "bytes=0-99" } });
+  expect(part.status()).toBe(206);
+  expect(part.headers()["content-type"]).toBe("video/mp4");
+  expect(part.headers()["content-range"]).toMatch(/^bytes 0-99\/\d+$/);
+  expect((await page.request.get(await video.getAttribute("poster"))).status()).toBe(200);
+
+  await expect(page.getByLabel("Direct link")).toHaveValue("http://127.0.0.1:4175/video/intro-short.mp4");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "http://127.0.0.1:4175/video/intro-short.mp4",
+  );
+
+  await page.getByLabel("Layout").selectOption("vertical");
+  await expect(video).toHaveAttribute("src", /\/video\/intro-vertical\.mp4$/);
+  await expect(page.getByLabel("Direct link")).toHaveValue(/\/video\/intro-vertical\.mp4$/);
+  const download = page.waitForEvent("download");
+  // In the page, not the header's link to the front page's downloads.
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /^Download/ })
+    .click();
+  expect((await download).suggestedFilename()).toBe("connector-foundry-intro-vertical.mp4");
+});
+
+test("on an upright phone the intro page shows the vertical video, whole, and follows the phone when it is turned", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/intro/");
+  const video = page.locator("#intro-video");
+  await expect(video).toHaveAttribute("src", /\/video\/intro-vertical\.mp4$/);
+  await expect(page.getByLabel("Layout")).toHaveValue("vertical");
+  // The frame has the video's proportions before the file has loaded, and
+  // fits on the screen under the header.
+  const frame = await page.locator(".intro-stage").boundingBox();
+  expect(frame.height / frame.width).toBeCloseTo(16 / 9, 1);
+  expect(frame.y + frame.height).toBeLessThanOrEqual(844);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(video).toHaveAttribute("src", /\/video\/intro-short\.mp4$/);
+  await expect(page.getByLabel("Layout")).toHaveValue("landscape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(video).toHaveAttribute("src", /\/video\/intro-vertical\.mp4$/);
+
+  // A layout picked by hand stays, however the phone is held.
+  await page.getByLabel("Layout").selectOption("landscape");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(video).toHaveAttribute("src", /\/video\/intro-short\.mp4$/);
+});

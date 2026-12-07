@@ -7,6 +7,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The intro video has a page.** https://connectorfoundry.org/intro/ plays the 22-second video,
+  in the vertical layout on a phone held upright and the landscape one everywhere else (turn the
+  phone and it follows, carrying on where it was). A Layout field picks either by hand, and
+  "Copy link" and "Download" give the direct link to, or the file of, the version shown.
+
 ## 0.7.0 — 2026-12-06
 
 - **The front page's 3D view can be paused.** A pause button after the example pairs holds the

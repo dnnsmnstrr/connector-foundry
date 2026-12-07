@@ -1,6 +1,7 @@
 // The website around the app: the landing page (index.html), the app
-// itself (app/index.html) and the guides (docs/**, rendered from the
-// repository's docs/*.md by build-docs.mjs). This plugin
+// itself (app/index.html), the intro video's page (intro/index.html) and
+// the guides (docs/**, rendered from the repository's docs/*.md by
+// build-docs.mjs). This plugin
 //
 // - renders the guides whenever Vite starts, and under `npm run dev`
 //   again when one changes, and hands every page to the build as an
@@ -19,6 +20,9 @@
 //   robots.txt and sitemap.xml into the build (scripts/site-meta.mjs);
 // - builds the 404 page (404.html), which GitHub Pages serves for any
 //   address that has no page;
+// - serves the files only the website has (site-only/: the intro videos)
+//   under `npm run dev` and `npm run preview`, where the deploy's copy of
+//   them into the build has not happened;
 // - serves `virtual:site-data` (types in src/site/site-data.d.ts): the
 //   catalogue facts the landing page's scripts need — every listed part
 //   with its picture and Bench link, and the Gridfinity bin the resize
@@ -36,6 +40,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(__dirname, "..");
 const PARTIALS = path.join(WEB, "src", "site", "partials");
 const CATALOGUE = path.join(WEB, "public", "catalogue.json");
+// Files only the website serves, laid out as they are served: the deploy
+// (deploy-web.yml) copies the folder into the build.
+const SITE_ONLY = path.join(WEB, "site-only");
+const SITE_ONLY_TYPES = { ".mp4": "video/mp4", ".jpg": "image/jpeg" };
 const SITE_DATA = "virtual:site-data";
 const SITE_DATA_ID = `\0${SITE_DATA}`;
 // The part the Library demo resizes.
@@ -205,10 +213,71 @@ export function fillPage(html, page, base, catalogue) {
   return out.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO_URL);
 }
 
+/**
+ * The file under site-only/ that an address names, or null: an address
+ * outside the site's base, one that climbs out of the folder, a kind of
+ * file the folder does not hold, or no file at all.
+ * @param {string} url the request's path and query
+ * @param {string} base Vite's base
+ */
+export function siteOnlyFile(url, base) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(url, "http://localhost").pathname);
+  } catch {
+    return null;
+  }
+  if (!pathname.startsWith(base)) return null;
+  // join() has resolved every "..": what is left names the file.
+  const file = path.join(SITE_ONLY, pathname.slice(base.length));
+  if (!file.startsWith(SITE_ONLY + path.sep) || !(path.extname(file) in SITE_ONLY_TYPES)) return null;
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : null;
+}
+
+/**
+ * Serves site-only/ from a dev or preview server, as the deployed site
+ * does. With byte ranges: Safari asks for a video in ranges and will not
+ * play one from a server that answers with the whole file, and seeking
+ * needs them everywhere.
+ * @param {import("vite").Connect.Server} middlewares
+ * @param {() => string} base
+ */
+function serveSiteOnly(middlewares, base) {
+  middlewares.use((req, res, next) => {
+    const file = req.method === "GET" || req.method === "HEAD" ? siteOnlyFile(req.url ?? "", base()) : null;
+    if (!file) return next();
+    const { size } = fs.statSync(file);
+    let start = 0;
+    let end = size - 1;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+    if (range && (range[1] || range[2])) {
+      // "a-b", "a-" (from a to the end) or "-n" (the last n bytes).
+      if (range[1]) {
+        start = Number(range[1]);
+        if (range[2]) end = Math.min(Number(range[2]), end);
+      } else {
+        start = Math.max(size - Number(range[2]), 0);
+      }
+      if (start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` });
+        return res.end();
+      }
+      res.statusCode = 206;
+      res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    }
+    res.setHeader("Content-Type", SITE_ONLY_TYPES[path.extname(file)]);
+    res.setHeader("Content-Length", end - start + 1);
+    res.setHeader("Accept-Ranges", "bytes");
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(file, { start, end }).pipe(res);
+  });
+}
+
 function pageInputs(docPages) {
   const inputs = {
     main: path.join(WEB, "index.html"),
     app: path.join(WEB, "app", "index.html"),
+    intro: path.join(WEB, "intro", "index.html"),
     404: path.join(WEB, "404.html"),
   };
   for (const page of docPages) inputs[page.replace(/\/index\.html$|\.html$/, "")] = path.join(WEB, page);
@@ -217,14 +286,15 @@ function pageInputs(docPages) {
 
 /**
  * The site's pages as the sitemap lists them, the landing page first:
- * "/index.html", "/app/index.html", "/docs/index.html", … (not the 404).
+ * "/index.html", "/app/index.html", "/intro/index.html",
+ * "/docs/index.html", … (not the 404).
  * @param {string[]} docPages the guides' pages, relative to web/
  */
 export function sitePages(docPages) {
   // buildDocs() names them with the system's separator (backslashes on
   // Windows); an address has slashes.
   const docs = docPages.map((page) => `/${page.split(path.sep).join("/")}`);
-  return ["/index.html", "/app/index.html", ...docs, NOT_FOUND_PAGE];
+  return ["/index.html", "/app/index.html", "/intro/index.html", ...docs, NOT_FOUND_PAGE];
 }
 
 export default function sitePlugin() {
@@ -256,7 +326,11 @@ export default function sitePlugin() {
         return fillPage(html, ctx.path, base, readCatalogue);
       },
     },
+    configurePreviewServer(server) {
+      serveSiteOnly(server.middlewares, () => base);
+    },
     configureServer(server) {
+      serveSiteOnly(server.middlewares, () => base);
       server.watcher.add([DOCS_SOURCE, PARTIALS]);
       const onChange = (file) => {
         if (file.startsWith(DOCS_SOURCE) && file.endsWith(".md")) {
