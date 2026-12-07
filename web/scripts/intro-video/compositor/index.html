@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" class="js">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Intro video compositor</title>
+    <!-- video.js puts the built landing page's stylesheets (tokens, hero
+         type, pills) before this one: their names change with every build. -->
+    <link rel="stylesheet" href="video.css" id="own-styles" />
+  </head>
+  <body class="landing">
+    <div id="frame">
+      <!-- The page's backdrop (grid and glow), behind the reveal and the highlights. -->
+      <section class="hero" id="bg"><div class="hero-backdrop"></div></section>
+
+      <!-- Hook and outro: full frames of the real landing hero. -->
+      <img id="full" alt="" />
+
+      <!-- Reveal: the page's own figure over its own system pills. -->
+      <div class="scene" id="reveal">
+        <div class="rows rows-top"></div>
+        <h2 class="hero-title reveal-title">
+          <span class="hero-title-line" data-line="0"
+            ><span class="reel reel-base"
+              ><span class="reel-word is-current"><b data-count="parts"></b> parts across</span></span
+            ></span
+          >
+          <span class="hero-title-line" data-line="1"
+            ><span class="reel reel-attached"
+              ><span class="reel-word is-current"><b data-count="systems"></b> systems</span></span
+            ></span
+          >
+        </h2>
+        <div class="rows rows-bottom"></div>
+      </div>
+
+      <!-- The three highlights share one layout: caption left, the app right. -->
+      <div class="scene" id="highlight">
+        <div class="cap">
+          <p class="feature-tab" data-in="0">
+            <span class="tab-pill" id="cap-tab"></span><kbd id="cap-key"></kbd>
+          </p>
+          <h2 class="hero-title">
+            <span class="hero-title-line" data-in="1"
+              ><span class="reel reel-base"><span class="reel-word is-current" id="cap-verb"></span></span
+            ></span>
+            <span class="hero-title-line" data-in="2"
+              ><span class="reel reel-attached"><span class="reel-word is-current">it.</span></span></span
+            >
+          </h2>
+          <p class="cap-sub" data-in="3" id="cap-sub"></p>
+        </div>
+        <div class="card" id="card">
+          <div class="card-view" id="view">
+            <img id="app" alt="" />
+            <div class="fade" id="fade"></div>
+            <div class="ripple" id="ripple"></div>
+            <svg class="cursor" id="cursor" viewBox="0 0 24 24" width="44" height="44">
+              <path
+                d="M5 2.5v17.2l4.6-4.3 3 6.9 2.9-1.3-3-6.8h6.2z"
+                fill="#fff"
+                stroke="#0d0f12"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="dip"></div>
+      <div class="brand" id="brand"></div>
+    </div>
+    <script type="module" src="video.js"></script>
+  </body>
+</html>

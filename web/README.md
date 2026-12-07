@@ -348,6 +348,12 @@ before.
   gets the vertical layout and anything else the landscape one, until the visitor picks one; the
   direct link and the download follow the version shown. The page names the files only from its
   script: Vite bundles a `<video src>` it finds in a page, and these are not part of the build.
+- The videos themselves are made by `scripts/intro-video/`: `node scripts/intro-video/build.mjs`
+  builds this checkout's site, films its landing page and its app through Playwright under a
+  paused clock, synthesises the soundtrack and encodes four cuts (22 s and 29.9 s, landscape and
+  vertical) into `../out/intro-video/`, which git ignores. Only the scripts are committed. Its
+  `README.md` says what it needs (ffmpeg, Python with numpy and scipy, a GPU) and how a rebuilt
+  cut gets onto the site; `PLAN.md` is the storyboard.
   The page itself is in every build (a few kilobytes), but only the website has its videos.
 
 The landing page's demos run the app's own code rather than imitations of it: the Library demo
@@ -456,6 +462,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `intro/index.html`, `src/site/intro.js`, `intro.css`, `introVideos.js` | The intro video's page: the versions' table and which one a choice of length and layout gets, the player that follows the screen until a layout is picked, the direct link and the download |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
+| `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
 | `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`; drawing the preview picture; the 404 page |
 
 ## Shell (`src/App.jsx`)

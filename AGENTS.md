@@ -109,6 +109,8 @@ Which ones to add on top of `make check`:
   Added a video to a guide (a paragraph that is only a YouTube link): `node
   scripts/video-thumbnails.mjs` in `web/`, and commit the thumbnail it writes. Changed what a
   shared link's picture shows (`public/social-card.png`): `node scripts/social-card.mjs` in `web/`.
+  Remaking the intro videos (`web/site-only/video/`): `node scripts/intro-video/build.mjs` in
+  `web/`; that folder's `README.md` has the rest.
 
 ## Rules that are easy to break
 

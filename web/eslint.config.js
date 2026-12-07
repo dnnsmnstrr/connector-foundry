@@ -121,11 +121,17 @@ export default [
     files: ["scripts/**", "desktop/**", "tests/**", "*.config.js", "eslint.config.js"],
     languageOptions: { globals: globals.node },
   },
-  // Playwright specs (and the Electron test, and the benchmark) run in
-  // Node but hand page.evaluate() callbacks to the browser, where window
-  // and document exist.
+  // Playwright specs (and the Electron test, the benchmark and the intro
+  // video's capture scripts) run in Node but hand page.evaluate() callbacks
+  // to the browser, where window and document exist. The intro video's
+  // compositor page is browser code outright.
   {
-    files: ["tests/browser/**", "tests/desktop/**", "scripts/benchmark-runtime.mjs"],
+    files: [
+      "tests/browser/**",
+      "tests/desktop/**",
+      "scripts/benchmark-runtime.mjs",
+      "scripts/intro-video/**",
+    ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {

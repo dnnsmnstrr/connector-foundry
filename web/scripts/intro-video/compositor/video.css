@@ -1,0 +1,226 @@
+/* The compositor's own rules. Colours, type and pills come from the
+   landing page's stylesheets; 1rem is 24px here, as in the hero footage
+   (a 1280px layout at 1.5 device pixels). */
+html {
+  font-size: 24px;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+#frame {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg);
+}
+#bg {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+#bg .hero-backdrop {
+  inset: 0;
+  /* No 3D stage here: no hole in the grid. */
+  --stage-w: 0px;
+  --stage-h: 0px;
+}
+#full {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  max-width: none;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* --------------------------------------------------------------- brand */
+.brand {
+  position: absolute;
+  left: 100px;
+  top: 58px;
+}
+.brand .site-brand {
+  font-size: 1.12rem;
+  gap: 0.7rem;
+}
+.brand .site-brand img {
+  width: 44px;
+  height: 44px;
+}
+
+/* -------------------------------------------------------------- reveal */
+.reveal-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 372px;
+  text-align: center;
+  font-size: 6.2rem;
+}
+.reveal-title b {
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.rows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 26px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.rows-top {
+  top: 130px;
+}
+.rows-bottom {
+  top: 756px;
+}
+.rows .marquee {
+  margin: 0;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  font-size: 1.25rem;
+}
+.rows .marquee-row {
+  animation: none;
+}
+
+/* ----------------------------------------------------------- highlight */
+.cap {
+  position: absolute;
+  left: 100px;
+  top: 330px;
+  width: 520px;
+}
+.cap .feature-tab {
+  margin-bottom: 1.3rem;
+  font-size: 1.15rem;
+}
+.cap .tab-pill {
+  font-size: 1.05rem;
+}
+.cap .hero-title {
+  font-size: 5.2rem;
+}
+.cap-sub {
+  margin-top: 1.5rem;
+  max-width: 17em;
+  color: var(--text-2);
+  font-size: 1.18rem;
+  line-height: 1.45;
+}
+.card {
+  position: absolute;
+  left: 640px;
+  top: 150px;
+  width: 1200px;
+  height: 804px;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 50px 130px rgb(0 0 0 / 0.65),
+    0 0 0 1px var(--border-strong),
+    0 0 90px rgb(255 152 60 / 0.07);
+}
+.card-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #111317;
+}
+#app {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+}
+.fade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  background: linear-gradient(#101216 30%, transparent);
+  opacity: 0;
+}
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 5px 2.5px;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+.ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border: 3px solid var(--orange-hi);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+#dip {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: 0;
+}
+
+/* ------------------------------------------------------- vertical frame */
+/* 1080 x 1920. What is meant to be read sits between 13% and 80% of the
+   height (y 250-1536), clear of what Reels and Shorts draw over a video. */
+.fmt-v #frame,
+.fmt-v #full {
+  width: 1080px;
+  height: 1920px;
+}
+.fmt-v .brand {
+  left: 64px;
+  top: 262px;
+}
+.fmt-v .reveal-title {
+  top: 792px;
+  font-size: 5.3rem;
+}
+.fmt-v .rows-top {
+  top: 396px;
+}
+.fmt-v .rows-bottom {
+  top: 1196px;
+}
+.fmt-v .cap {
+  left: 64px;
+  top: 334px;
+  width: 960px;
+}
+.fmt-v .cap .feature-tab {
+  margin-bottom: 0.9rem;
+}
+/* "Size it." on one line: the frame is narrow, the card needs the height. */
+.fmt-v .cap .hero-title-line {
+  display: inline-block;
+}
+.fmt-v .cap .hero-title-line + .hero-title-line {
+  margin-left: 0.16em;
+}
+.fmt-v .cap-sub {
+  max-width: none;
+  margin-top: 0.9rem;
+  font-size: 1.35rem;
+}
+.fmt-v .card {
+  left: 40px;
+  top: 636px;
+  width: 1000px;
+  height: 900px;
+}
