@@ -9,12 +9,14 @@
 // though a beam has no strong top/bottom of its own — it's a symmetric
 // bar. Prints flat, no supports needed either way up.
 //
-// Anchors: "mount" on top, and with side_holes on a "ypos_<i>" and a
-// "yneg_<i>" on every side hole (lib/slots.scad's side_row_anchors(), as
-// parts/bitbeam/plate.scad's edges have). They are what the Bench mates
-// two beams side by side through, hole on hole — catalogue.yaml's
-// `side_slots` restates them for the web editor, and tests/test_slots.py
-// holds the two together.
+// Anchors: "mount" on top; "ypos" and "yneg", one on each long side, on
+// its middle hole (lib/slots.scad's side_slot_anchor()), which are the
+// slots the Bench mates two beams side by side through, hole on hole;
+// and with side_holes on a "ypos_<i>" and a "yneg_<i>" on every side
+// hole as well (side_row_anchors(), as parts/bitbeam/plate.scad's edges
+// have), for attaching at one particular hole from OpenSCAD.
+// catalogue.yaml's `side_slots` restates all of them for the web editor,
+// and tests/test_slots.py holds the two together.
 include <../../vendor/BOSL2/std.scad>
 include <../../lib/constants.scad>
 include <../../lib/slots.scad>
@@ -32,9 +34,12 @@ module bitbeam_beam(len = 5, side_holes = true, skip = [], skip_side = [],
                      anchor = BOTTOM, spin = 0, orient = UP) {
     size = [BITBEAM_UNIT * len, BITBEAM_UNIT, BITBEAM_UNIT];
 
-    side_anchors = !side_holes ? [] : concat(
-        side_row_anchors("ypos", size, BITBEAM_UNIT, len),
-        side_row_anchors("yneg", size, BITBEAM_UNIT, len));
+    side_anchors = concat(
+        [side_slot_anchor("ypos", size, BITBEAM_UNIT, len),
+         side_slot_anchor("yneg", size, BITBEAM_UNIT, len)],
+        !side_holes ? [] : concat(
+            side_row_anchors("ypos", size, BITBEAM_UNIT, len),
+            side_row_anchors("yneg", size, BITBEAM_UNIT, len)));
 
     attachable(anchor, spin, orient, size = size,
                anchors = concat([mount_anchor(size.z / 2)], side_anchors)) {

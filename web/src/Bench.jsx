@@ -646,7 +646,13 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   );
 
   const occupied = useMemo(() => (assembly ? occupiedSlotNames(assembly, ROOT_ID) : new Set()), [assembly]);
-  const openSlots = useMemo(() => allSlots.filter((s) => !occupied.has(s.name)), [allSlots, occupied]);
+  // Not the ones slots.js marks `unlisted` (the anchor on each single side
+  // hole): `allSlots` has them so a part an older bench put there is
+  // still placed, and nothing new goes on one.
+  const openSlots = useMemo(
+    () => allSlots.filter((s) => !occupied.has(s.name) && !s.unlisted),
+    [allSlots, occupied],
+  );
 
   // Every root slot's world position, occupied or not — a deeper node's
   // own exposed "bot" marker needs this even when the root slot it (or
@@ -1278,12 +1284,12 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         if (!(key in pinned)) params[key] = value;
       }
     }
-    // A part with side slots of its own (a BitBeam beam's side holes)
-    // goes onto a slot that faces sideways by one of them, not by its
-    // top: the two then lie side by side, hole on hole. Its "Attached
-    // by" list in the sidebar has the other faces.
+    // A part with side slots of its own (a BitBeam beam or plate) goes
+    // onto a slot that faces sideways by one of them, not by its top:
+    // the two then lie side by side, hole on hole. Its "Attached by"
+    // list in the sidebar has the other sides.
     const parentPart = partsById.get(getNode(assembly, slot.parentId)?.partId);
-    const sideAnchor = isSideSlot(parentPart, slot.slotName) ? sideMountAnchor(part, params) : null;
+    const sideAnchor = isSideSlot(parentPart, slot.slotName) ? sideMountAnchor(part) : null;
     const childAnchor = sideAnchor ?? "mount";
     // ...turned so it lies flat there; and a part with an `attached_up`
     // axis (the openConnect head's slide direction) so that axis points
@@ -1487,9 +1493,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       const node = getNode(assembly, id);
       setAssembly((a) => {
         const next = updateNodeParams(a, id, params);
-        // A part mated by one of its side holes stays on a hole it still
-        // has: a beam one hole longer names them all differently, and
-        // with its side holes off it has none (slots.js's reseatedAnchor()).
+        // A part an older bench mated by one single side hole moves to
+        // that side's slot when the edit takes the hole's name away: a
+        // beam one hole longer names them all differently, and with its
+        // side holes off it has none (slots.js's reseatedAnchor()).
         const edited = id === ROOT_ID ? null : getNode(next, id);
         const editedPart = edited && partsById.get(edited.partId);
         if (!editedPart || editedPart.kind === "imported") return next;
@@ -2094,7 +2101,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       // The side anchor is the one for the parameters the part ends up
       // with: the agent's own length may name the holes differently.
       const merged = { ...start.params, ...params };
-      const anchor = start.childAnchor === "mount" ? "mount" : (sideMountAnchor(part, merged) ?? "mount");
+      const anchor = start.childAnchor === "mount" ? "mount" : (sideMountAnchor(part) ?? "mount");
       const id = attachTo(slot, joint, part.id, merged, anchor, start.spin);
       if (!id) throw new Error("The bench is full.");
       return id;

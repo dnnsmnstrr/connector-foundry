@@ -18,7 +18,7 @@
 // +Y, as BOSL2's vector_axis() picks. The root's frame is the world's.
 //
 // A child attached through another of its anchors — a BitBeam beam mated
-// by a side hole ("yneg_0", pointing `a` in its own frame) — gets one
+// by a side slot ("yneg", pointing `a` in its own frame) — gets one
 // more turn first, the one that stands that anchor up:
 //
 //     R(UP -> d) · Rz(spin) · Ry(180) · R(a -> UP)
@@ -40,7 +40,7 @@ const UP = [0, 0, 1];
 
 // A slot's outward direction in its own part's frame: a catalogue
 // part's named faces ("mount…" up, "bot" down, "xpos…" and friends —
-// slots.js's names, side rows "xpos_<i>" included), or an imported
+// slots.js's names, a single side hole's "xpos_<i>" included), or an imported
 // part's anchor normal. null when it can't be told.
 export function slotDirection(part, slotName) {
   if (!part) return null;
@@ -54,8 +54,8 @@ export function slotDirection(part, slotName) {
   return { xpos: [1, 0, 0], xneg: [-1, 0, 0], ypos: [0, 1, 0], yneg: [0, -1, 0] }[face] ?? null;
 }
 
-// Whether a slot faces sideways in its own part's frame: a side row, a
-// plate's "xpos", an imported part's anchor on a wall of it. What the
+// Whether a slot faces sideways in its own part's frame: a beam's side
+// slot, a plate's "xpos", an imported part's anchor on a wall of it. What the
 // Bench mates a part with side slots of its own side to side on
 // (slots.js's sideMountAnchor()).
 export function isSideSlot(part, slotName) {

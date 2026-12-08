@@ -170,7 +170,9 @@ def test_side_rows_sit_where_the_catalogue_says(part, render_dir):
     the part's box, at mid-height, i * pitch along the edge from its
     middle, `count_param` of them. Anchored to one, the part has that
     point on the origin; and the row ends where the count says, and is
-    not there at all with `enabled_param` off."""
+    not there at all with `enabled_param` off. These are the anchors on
+    each single hole, which the web editor places but no longer offers;
+    the slot each side does offer is the next test's."""
     side = part["side_slots"]
     pitch = side["pitch"]
     defaults = part["defaults"]
@@ -201,3 +203,48 @@ def test_side_rows_sit_where_the_catalogue_says(part, render_dir):
             render_variant(
                 part, {face["enabled_param"]: False, "anchor": off}, render_dir, f"anchor-{off}-off"
             )
+
+
+@pytest.mark.parametrize("part", _side_slotted_parts(), ids=lambda p: p["id"])
+def test_each_side_has_its_slot_on_the_middle_hole(part, render_dir):
+    """The one slot a `side_slots` face offers (lib/slots.scad's
+    side_slot_anchor(), slots.js's sideSlotIndex()): an anchor named after
+    the face, on that face of the part's box at mid-height, on the middle
+    hole of its row — of an even row, which has none, the one just below
+    the middle, half a pitch from the face's center. It is the same
+    point as that hole's own anchor, and there with `enabled_param` off."""
+    side = part["side_slots"]
+    pitch = side["pitch"]
+    defaults = part["defaults"]
+    for face in side["faces"]:
+        name = face["name"]
+        normal_axis, bound, row_axis = SIDE_FACES[name]
+        odd = defaults[face["count_param"]] | 1
+        for count, index in ((odd, 0), (odd + 1, -0.5)):
+            sized = {face["count_param"]: count}
+            tag = f"anchor-{name}-{count}"
+            bounds = trimesh.load(render_variant(part, {**sized, "anchor": name}, render_dir, tag)).bounds
+            center = (bounds[0] + bounds[1]) / 2
+            assert bounds[bound][normal_axis] == pytest.approx(0, abs=TOL_MM), (
+                f"{part['id']} anchored {name}: that face is not on the anchor"
+            )
+            assert center[row_axis] == pytest.approx(-index * pitch, abs=TOL_MM), (
+                f"{part['id']} anchored {name} with {count} holes: the anchor is "
+                f"{-center[row_axis]:.3f}mm along the edge, not {index * pitch:g}"
+            )
+            assert center[2] == pytest.approx(0, abs=TOL_MM), (
+                f"{part['id']} anchored {name}: not at mid-height"
+            )
+            hole = f"{name}_{index:g}"
+            same = trimesh.load(
+                render_variant(part, {**sized, "anchor": hole}, render_dir, f"anchor-{hole}-{count}")
+            ).bounds
+            assert bounds == pytest.approx(same, abs=TOL_MM), f"{part['id']}: {name} is not on {hole}"
+        off = trimesh.load(
+            render_variant(
+                part, {face["enabled_param"]: False, "anchor": name}, render_dir, f"anchor-{name}-off"
+            )
+        ).bounds
+        assert off[bound][normal_axis] == pytest.approx(0, abs=TOL_MM), (
+            f"{part['id']} anchored {name} with {face['enabled_param']} off: that face is not on the anchor"
+        )

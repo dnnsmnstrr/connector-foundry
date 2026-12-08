@@ -97,10 +97,12 @@ test("the upright spin points the axis straight up on any side face, and leaves 
 
 // --- Parts mated by a side anchor of their own -------------------------------
 //
-// A 24 x 16 x 8 box with every anchor the Bench names: the six faces and
-// a row of three along its long sides, two along its short ones — a
-// BitBeam plate's anchors, on a box whose three sizes differ, so a wrong
-// turn shows.
+// A 24 x 16 x 8 box with every kind of anchor the Bench names: the six
+// faces at their centres and a row of three along its long sides, two
+// along its short ones, on a box whose three sizes differ, so a wrong
+// turn shows. A probe, not a catalogue part: one of those may not name a
+// face in both `anchors` and `side_slots` (tests/test_catalogue.py), and
+// a lookup here finds the `anchors` one, which is listed first.
 const box = {
   id: "probe/box",
   defaults: { nx: 3, ny: 2, on: true },

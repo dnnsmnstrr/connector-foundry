@@ -1,6 +1,6 @@
 import { childrenOf, getNode, jointsFor, normalizeShift, occupiedSlotNames } from "../../lib/assembly.js";
 import { slotsForNode, stackSlotFor } from "../../lib/benchLayout.js";
-import { sideAnchorLabel, slotLabel } from "../../lib/labels.js";
+import { slotLabel } from "../../lib/labels.js";
 import { sideAnchors } from "../../lib/slots.js";
 import ParamsEditor from "../ParamsEditor.jsx";
 import JointSelect from "./JointSelect.jsx";
@@ -16,7 +16,7 @@ const offsetHint = "Negative sinks it into whatever it's attached to; positive p
 const shiftHint =
   "Slide it sideways on its slot, in mm — across the mating face, along the slot's own x and y (they turn with the rotation). Lines a part up when its slot isn't quite centred on the feature that should sit over the parent's, e.g. an imported buckle whose chosen face is off its middle prong. With the part selected, the arrow keys nudge it a grid step the way they point in the scene (Shift: ten).";
 const anchorHint =
-  "Which of this part's own faces touches the slot. A part with side holes goes onto a side slot by one of them, so both lie flat with their holes in line. Its top stands it on that face instead; another hole slides it along.";
+  "Which of this part's own faces touches the slot. A part with side slots goes onto a side slot by one of them, so both lie flat with their holes in line. Its top stands it on that face instead; Shift X / Y or the arrow keys slide it along.";
 const rotationHint =
   "Turn about the slot it sits on. Positive is counter-clockwise viewed from above the slot; the arrows step by 90°.";
 const cropHint =
@@ -42,9 +42,9 @@ const cropHint =
 // twin of those buttons: type any angle, or step by 90 with the arrows.
 // "Offset" moves the part along the mating axis, "Shift X / Y" across
 // it (assembly.js's `overlap` and `shift`). A part with side slots of
-// its own (slots.js's sideAnchors(): a BitBeam beam's side holes) also
-// has "Attached by": its top, or any of those holes not already holding
-// a part of its own (assembly.js's `childAnchor`).
+// its own (slots.js's sideAnchors(): a BitBeam beam or plate) also has
+// "Attached by": its top, or any of those sides not already holding a
+// part of its own (assembly.js's `childAnchor`).
 /**
  * @param {{
  *   assembly: any,
@@ -75,13 +75,15 @@ export default function NodeTree({
   const selected = selectedId === nodeId;
   const shift = normalizeShift(node.shift);
   // The faces it could be attached by instead: none for a part without
-  // side slots, which has only its "mount".
+  // side slots, which has only its "mount". The anchor it has now is
+  // always in the list, also one single side hole's from a bench made
+  // while each hole was a slot, which sideAnchors() no longer names.
   const taken = occupiedSlotNames(assembly, nodeId);
-  const sides = isImported
-    ? []
-    : sideAnchors(part, { ...(part.defaults ?? {}), ...node.params }).filter(
-        (a) => a.name === node.childAnchor || !taken.has(a.name),
-      );
+  const sideNames = isImported ? [] : sideAnchors(part);
+  const sides = sideNames.filter((name) => name === node.childAnchor || !taken.has(name));
+  if (sideNames.length > 0 && node.childAnchor !== "mount" && !sides.includes(node.childAnchor)) {
+    sides.push(node.childAnchor);
+  }
 
   return (
     <li className={selected ? "bench-tree-node is-selected" : "bench-tree-node"}>
@@ -126,9 +128,9 @@ export default function NodeTree({
             onChange={(e) => actions.setAnchor(nodeId, e.target.value)}
           >
             <option value="mount">Its top</option>
-            {sides.map((a) => (
-              <option key={a.name} value={a.name}>
-                {sideAnchorLabel(a.face, a.number)}
+            {sides.map((name) => (
+              <option key={name} value={name}>
+                {slotLabel(name)}
               </option>
             ))}
           </select>

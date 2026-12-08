@@ -7,11 +7,17 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
-- **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam's side holes,
-  a BitBeam plate's edges) attached to a slot that faces sideways now goes on by one of its side
-  holes, so the two lie flat beside each other with their holes in line, instead of standing on
-  end on that face. "Attached by" in the part's sidebar entry picks another of its holes, or its
-  top. The BitBeam beam's side holes are slots now, ten of them on the default beam.
+- **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam or plate)
+  attached to a slot that faces sideways now goes on by one of them, so the two lie flat beside
+  each other with their holes in line, instead of standing on end on that face. "Attached by"
+  in the part's sidebar entry picks another of its sides, or its top. A BitBeam beam has a slot
+  on each long side now.
+- **One slot on each side of a BitBeam plate**, on its middle hole, in place of one on every
+  side hole and another at the edge's center: four markers round a plate instead of four per
+  edge. A part goes anywhere along the edge with its shift, the arrow keys or Measure's pin. On
+  a plate with an even number of holes along an edge the slot moved half a hole, off the gap
+  between two holes and onto one, and a part a saved bench has there moves with it. A part a
+  saved bench has on one single side hole stays where it is.
 - **The arrow keys nudge the selected part on the Bench.** One step of the Grid setting across
   its slot per press, ten with Shift, in the direction the key points in the scene whichever way
   the part is turned, as they already move a hole in the Holes tab. Stepping a part to the next

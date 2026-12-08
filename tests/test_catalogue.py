@@ -255,10 +255,15 @@ def test_slot_center_is_a_flag_on_a_counted_grid():
 def test_side_slot_params_are_real_parameters():
     """`side_slots.faces[].enabled_param`/`count_param` point at the
     part's own module parameters the same way count_params does; the web
-    editor reads them to decide which side rows exist right now."""
+    editor reads them to decide which hole a side's slot is on and which
+    single holes have an anchor right now. And a face listed there is not
+    in `anchors` as well: both make a slot called after the face, one on
+    the middle hole and one at the face's exact center."""
     problems = []
     for part in _parts():
         for face in part.get("side_slots", {}).get("faces", []):
+            if face.get("name") in part.get("anchors", []):
+                problems.append(f"{part['id']}: {face['name']!r} is in both side_slots and anchors")
             known = set(foundry.module_parameters(part))
             for field in ("enabled_param", "count_param"):
                 name = face.get(field)

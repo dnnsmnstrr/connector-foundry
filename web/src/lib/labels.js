@@ -75,18 +75,6 @@ const FACES = {
   yneg: "Front side",
 };
 
-/**
- * One of a part's own side anchors, for the Bench's "Attached by" list:
- * the face it is on and its place along that face's row, counted from 1
- * (slots.js's sideAnchors()): "Front side 3".
- * @param {string} face "xpos" | "xneg" | "ypos" | "yneg"
- * @param {number} number
- * @returns {string}
- */
-export function sideAnchorLabel(face, number) {
-  return `${FACES[face] ?? face} ${number}`;
-}
-
 /** 1 is "1", 0.5 "½", 1.5 "1½": grid indices are whole or half steps. */
 function steps(n) {
   const whole = Math.floor(n);

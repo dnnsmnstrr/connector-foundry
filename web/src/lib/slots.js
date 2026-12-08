@@ -81,16 +81,22 @@ function sideRowLocal(faceName, extents, pitch, i) {
 
 // meshExtents is the part's own rendered bounding box [x, y, z] in mm —
 // required for a free-subdivision grid (Gridfinity), any face anchor,
-// or any side row; only a feature-locked grid (count_params set) can do
+// or any side slot; only a feature-locked grid (count_params set) can do
 // without it.
 //
 // A part can combine a top grid (`slots`), single box-face anchors
-// (`anchors`), and side rows (`side_slots`) all at once — see
+// (`anchors`), and side slots (`side_slots`) all at once — see
 // catalogue.yaml's schema comments and parts/bitbeam/plate.scad,
 // which declares all three. `slots` alone still skips a separate
 // "mount" entry, same as before: mount_0_0 already sits at that exact
 // point (lib/slots.scad's own convention), so a plain part-without-a-
 // grid is the only case that needs "mount" listed explicitly.
+//
+// A slot marked `unlisted` exists in the part's .scad and is placed like
+// any other, but is not one to offer: the anchor on each single side
+// hole, which the Bench listed as a slot up to 0.7.0 and a saved bench
+// can still have a part on. Whoever shows open slots leaves those out;
+// whoever looks one up by name finds it.
 export function enumerateSlots(part, params, meshExtents) {
   const extents = meshExtents ?? [0, 0, 0];
   const slots = [];
@@ -129,89 +135,91 @@ export function enumerateSlots(part, params, meshExtents) {
     slots.push({ name, x, y, z });
   }
 
-  for (const row of sideRows(part, params)) {
-    for (const i of row.indices) {
-      const [x, y, z] = sideRowLocal(row.face, extents, part.side_slots.pitch, i);
-      slots.push({ name: `${row.face}_${i}`, x, y, z });
+  const faces = sideFaces(part, params);
+  for (const face of faces) {
+    const [x, y, z] = sideRowLocal(face.name, extents, part.side_slots.pitch, sideSlotIndex(face.count));
+    slots.push({ name: face.name, x, y, z });
+  }
+  for (const face of faces) {
+    for (const i of face.holes) {
+      const [x, y, z] = sideRowLocal(face.name, extents, part.side_slots.pitch, i);
+      slots.push({ name: `${face.name}_${i}`, x, y, z, unlisted: true });
     }
   }
 
   return slots;
 }
 
-// The side rows a part has with these parameters (catalogue.yaml's
-// `side_slots`): each face whose row is switched on, with its anchors'
-// indices — centred on 0, so whole numbers for an odd count and halves
-// for an even one, as lib/slots.scad's side_row_anchors() names them.
-function sideRows(part, params = {}) {
-  const rows = [];
+// Which hole of a row of `count` a side's slot is on, as an index along
+// the row from its middle: the middle one, or of an even row, which has
+// none, the one just below the middle. The mirror of lib/slots.scad's
+// side_slot_index(); its comment has the why.
+function sideSlotIndex(count) {
+  return count % 2 === 0 ? -0.5 : 0;
+}
+
+// The side faces a part has slots on (catalogue.yaml's `side_slots`),
+// each with its hole count and the indices of the per-hole anchors it has
+// with these parameters — centred on 0, so whole numbers for an odd
+// count and halves for an even one, as lib/slots.scad's
+// side_row_anchors() names them; none with that face's holes switched
+// off, which leaves the face its slot all the same.
+function sideFaces(part, params = {}) {
+  const faces = [];
   for (const face of part?.side_slots?.faces ?? []) {
-    const enabled = params[face.enabled_param] ?? part.defaults?.[face.enabled_param] ?? true;
-    if (!enabled) continue;
-    const count = Number(params[face.count_param] ?? part.defaults?.[face.count_param]);
+    const count = Number(params?.[face.count_param] ?? part.defaults?.[face.count_param]);
     if (!Number.isFinite(count) || count < 1) continue;
-    const indices = [];
-    for (let i = -(count - 1) / 2; i <= (count - 1) / 2; i++) indices.push(i);
-    rows.push({ face: face.name, indices });
+    const enabled = params?.[face.enabled_param] ?? part.defaults?.[face.enabled_param] ?? true;
+    const holes = [];
+    if (enabled) for (let i = -(count - 1) / 2; i <= (count - 1) / 2; i++) holes.push(i);
+    faces.push({ name: face.name, count, holes });
   }
-  return rows;
+  return faces;
 }
 
 /**
- * Every side anchor a part has with these parameters, row by row, each
- * numbered along its row from 1 (what the Bench's "Attached by" list
- * shows beside the face's name).
+ * The side slots a part can itself be attached by, in the catalogue's
+ * order: the names of its side faces (what the Bench's "Attached by"
+ * list offers beside the part's top). None for a part without
+ * `side_slots`, an imported one included.
  * @param {any} part a catalogue entry
- * @param {Record<string, any>} [params]
- * @returns {{ name: string, face: string, number: number }[]}
+ * @returns {string[]}
  */
-export function sideAnchors(part, params = {}) {
-  return sideRows(part, params).flatMap((row) =>
-    row.indices.map((i, at) => ({ name: `${row.face}_${i}`, face: row.face, number: at + 1 })),
-  );
-}
-
-// The index nearest `target` in a row; of two as near, the lower one.
-function nearestIndex(indices, target) {
-  let best = indices[0];
-  for (const i of indices) if (Math.abs(i - target) < Math.abs(best - target) - 1e-9) best = i;
-  return best;
+export function sideAnchors(part) {
+  return (part?.side_slots?.faces ?? []).map((face) => face.name);
 }
 
 /**
- * The anchor a part with side slots goes onto a side-facing slot by: the
- * middle one of its first row (of an even row, the one just before the
- * middle, so its holes still land on the parent's), or null for a part
- * with none — which attaches by "mount", as every part does on a top or
- * bottom slot. catalogue.yaml's `side_slots` comment has the why.
- * @param {any} part a catalogue entry (an imported part has no rows)
- * @param {Record<string, any>} [params]
+ * The anchor a part with side slots goes onto a side-facing slot by: its
+ * first side slot, or null for a part with none — which attaches by
+ * "mount", as every part does on a top or bottom slot. catalogue.yaml's
+ * `side_slots` comment has the why.
+ * @param {any} part a catalogue entry (an imported part has no side slots)
  * @returns {string | null}
  */
-export function sideMountAnchor(part, params = {}) {
-  const [row] = sideRows(part, params);
-  return row ? `${row.face}_${nearestIndex(row.indices, 0)}` : null;
+export function sideMountAnchor(part) {
+  return sideAnchors(part)[0] ?? null;
 }
 
 /**
  * The anchor a node stays attached by when its parameters change: the
- * one it has, unless that is a side-row anchor the part no longer has —
- * a beam one hole longer names its holes differently (5: -2 … 2; 6:
+ * one it has, unless that is a single side hole's anchor ("yneg_2", from
+ * a bench made while each hole was a slot) which the part no longer has
+ * — a beam one hole longer names its holes differently (5: -2 … 2; 6:
  * -2.5 … 2.5), and a name that stopped existing is BOSL2's "Unknown
- * anchor" on the next render. Then the nearest one left on that side,
- * or, with that row gone altogether (side holes off), another side's
- * middle one, or "mount".
+ * anchor" on the next render. Then that side's own slot, which every
+ * length has.
  * @param {any} part
  * @param {Record<string, any>} params the part's new parameters
  * @param {string} anchor
  * @returns {string}
  */
 export function reseatedAnchor(part, params, anchor) {
-  const row = /^(xpos|xneg|ypos|yneg)_(-?\d+(?:\.\d+)?)$/.exec(anchor ?? "");
-  if (!row || !part?.side_slots) return anchor;
-  const same = sideRows(part, params).find((r) => r.face === row[1]);
-  if (!same) return sideMountAnchor(part, params) ?? "mount";
-  return `${same.face}_${nearestIndex(same.indices, Number(row[2]))}`;
+  const hole = /^(xpos|xneg|ypos|yneg)_(-?\d+(?:\.\d+)?)$/.exec(anchor ?? "");
+  if (!hole) return anchor;
+  const face = sideFaces(part, params).find((f) => f.name === hole[1]);
+  if (!face) return anchor;
+  return face.holes.includes(Number(hole[2])) ? anchor : face.name;
 }
 
 // Mesh bounding boxes carry float noise, so a footprint that is exactly

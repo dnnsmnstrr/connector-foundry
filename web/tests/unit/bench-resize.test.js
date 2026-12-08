@@ -65,7 +65,7 @@ const plate = {
       { name: "yneg", enabled_param: "side_holes", count_param: "grid_x" },
     ],
   },
-  anchors: ["bot", "xpos", "xneg", "ypos", "yneg"],
+  anchors: ["bot"],
   defaults: { grid_x: 3, grid_y: 3, height: 1, side_holes: true },
   resize: {
     x: { param: "grid_x", per: 8, step: 1, max: 10 },
@@ -190,7 +190,14 @@ test("a Gridfinity base's slots follow its measured size", () => {
   assert.deepEqual(guarded.result.params, { gx: 3 });
 });
 
-test("side rows keep their names too, along their own axis", () => {
+test("a side's own slot is there at every size", () => {
+  // "xpos" moves to the new middle hole; its name stays.
+  const guarded = step(plate, {}, boxOf(24, 24, 8), "y+", ["xpos"], 1);
+  assert.deepEqual(guarded.result.params, { grid_y: 4 });
+  assert.deepEqual(guarded.refused, []);
+});
+
+test("a part an older bench has on one side hole keeps that hole's name, along its own axis", () => {
   // xpos runs along Y and counts grid_y: 3 → 4 renames it, so 5.
   let guarded = step(plate, {}, boxOf(24, 24, 8), "y+", ["xpos_0"], 1);
   assert.deepEqual(guarded.result.params, { grid_y: 5 });

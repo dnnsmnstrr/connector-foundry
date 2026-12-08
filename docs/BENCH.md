@@ -23,13 +23,15 @@ attached part has:
   `Shift`: ten steps) the way they point in the scene, however the part is turned: → and ↑ are
   right and away on a face that looks up, right and up on one that looks sideways. A run of
   presses is one undo step, and the part's outline moves ahead of the render.
-- **Attached by** — on a part with side slots of its own (a BitBeam beam's side holes, a BitBeam
-  plate's edges): which of its faces touches the slot. Attached to a slot that faces sideways,
-  such a part goes on by one of its side holes rather than by its top, so the two lie flat side
-  by side with their holes in line: a beam on a beam's side hole makes a wider beam, a beam on a
-  plate's edge extends the plate. "Its top" stands it on that face instead, as any other part
-  attaches; another hole of the same row slides it along by a hole. The part starts turned so
-  its own top faces up; the Rotation field turns it from there. A part attached this way is
+- **Attached by** — on a part with side slots of its own (a BitBeam beam's two long sides, a
+  BitBeam plate's four edges): which of its faces touches the slot. Each of those sides is one
+  slot, on its middle hole (of an even number of holes, the one just before the middle).
+  Attached to a slot that faces sideways, such a part goes on by a side slot of its own rather
+  than by its top, so the two lie flat side by side with their holes in line: a beam on a
+  beam's side makes a wider beam, a beam on a plate's edge extends the plate. "Its top" stands
+  it on that face instead, as any other part attaches; another side turns it round. To slide it
+  along by a hole, shift it 8 mm (the fields above, or the arrow keys). The part starts turned
+  so its own top faces up; the Rotation field turns it from there. A part attached this way is
   resized in the sidebar (its handles are for a part attached by its top).
 - **Rotation (°)** — turn it on its slot. Click a part in the scene (or its name in the sidebar) to
   select it; ↺/↻ buttons above it turn it in 90° steps, the field takes any angle. Only the part

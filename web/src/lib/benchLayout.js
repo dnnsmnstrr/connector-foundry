@@ -96,8 +96,9 @@ export function centeredToWorld([x, y, z], extents) {
 }
 
 // Root's slots as { name, point } in root's centered local frame — a
-// catalogue part's enumerated grid/faces/rows, or an imported part's
-// user-placed anchors.
+// catalogue part's enumerated grid, faces and side slots, or an imported
+// part's user-placed anchors. One marked `unlisted` (slots.js) is there
+// to place a part a saved bench has on it, not to be offered.
 export function rootSlots(rootPart, rootParams, rootExtents) {
   if (!rootPart || !rootExtents) return [];
   if (rootPart.kind === "imported") {
@@ -106,6 +107,7 @@ export function rootSlots(rootPart, rootParams, rootExtents) {
   return enumerateSlots(rootPart, rootParams, rootExtents).map((s) => ({
     name: s.name,
     point: [s.x, s.y, s.z],
+    ...(s.unlisted ? { unlisted: true } : {}),
   }));
 }
 
@@ -301,7 +303,7 @@ export function slotsForNode(assembly, partsById, nodeExtents, nodeId) {
   // also host something else.
   const occupied = occupiedSlotNames(assembly, nodeId);
   if (nodeId !== ROOT_ID) occupied.add(node.childAnchor);
-  return all.filter((s) => !occupied.has(s.name));
+  return all.filter((s) => !occupied.has(s.name) && !s.unlisted);
 }
 
 // Every clickable marker in the scene: root's own open slots, plus one

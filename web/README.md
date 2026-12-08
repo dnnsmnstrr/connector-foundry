@@ -434,7 +434,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/benchFold.js` | Fold for printing: a part's `fold` cut and direction (`foldSpec()`), the body a node is in (`bodyTagOf()`), and `foldPlan()`, which measures that body's unfolded render to pose it for `lib/fold.scad`'s `fold_print()` — the cut on y = 0, the hinge on the far end, where the cut face has to reach for a fold |
 | `src/lib/benchOrientation.js` | The rotation BOSL2's `attach()` gives each node, chained from the root; `nodeSpinAxis()`, the line its spin turns it about; `nodeWorldMount()` / `nodeWorldFrame()`, where its "mount" anchor and its centre are in world space (slot point, joint flanges and Offset, shift, mount offset; checked against renders in `bench-resize.test.js`); and `uprightSpin()`: the starting spin that turns a part's `attached_up` axis up on a side face. A part attached through a side anchor of its own (`childAnchor` "yneg_0", a BitBeam beam's side hole) gets one more turn in the same model, `R(a→UP)`, and `attachSpin()` starts it lying flat beside its parent. `nudgedShift()` is the shift an arrow key leaves a part with (the key's direction in the scene, turned into the slot's frame), and `slotWorldFrame()` any slot's frame in world space |
 | `src/lib/benchMeasure.js` | The Bench's Measure: `snappedOnFace()` (where a click on a face lands: a snap point, a guide line, the grid), `pinTarget()` (the open slot a spot on a face is reached from, and the offset across it), `pinnedShift()` (that offset as the shift of a part with a spin), and `boxClearances()` (a selected part's distances to the sides of the part it sits on, as the viewer's lines and labels) |
-| `src/lib/slots.js` | Slot enumeration for a catalogue part (mirror of `lib/slots.scad`); and a part's own side anchors (`sideAnchors()`), the one it is mated by on a side-facing slot (`sideMountAnchor()`: the middle hole of its first enabled row) and the one it keeps when a parameter takes its hole away (`reseatedAnchor()`) |
+| `src/lib/slots.js` | Slot enumeration for a catalogue part (mirror of `lib/slots.scad`); and a part's own side slots (`sideAnchors()`: one a side, on its middle hole), the one it is mated by on a side-facing slot (`sideMountAnchor()`: the first listed) and the one an older bench's part moves to when a parameter takes its single hole's anchor away (`reseatedAnchor()`) |
 | `src/lib/importedPart.js`, `meshValidate.js`, `faceCluster.js`, `meshTopology.js`, `meshWeld.js` | STL/STEP/3MF import: the part record, the validate/repair gate, face-center snapping, the edge/adjacency builders those two share, and `weldVertices()`: three's `mergeVertices()` for a position-only geometry, the same result to the bit from an integer hash table instead of a string per vertex (10 ms against 174 ms for 200k triangles), which the gate and every Holes preview weld with |
 | `src/lib/meshValidateClient.js`, `src/worker/mesh-worker.js` | The import gate off the main thread: `validateAndRepairAsync()` runs `meshValidate.js`'s `validateAndRepair()` in a worker (0.6-0.7 s per 200k triangles on a laptop, over a second on a phone, which froze the page before the "Checking…" status could paint) and rebuilds its result from transferred arrays (`validationToMessage()` / `validationFromMessage()`; the face adjacency stays packed, which `faceCluster.js`'s `primeNeighbors()` reads as it is); where no worker runs, the same gate runs on the main thread. The browser tests' `Worker` mocks hand this one to the real `Worker` |
 | `src/lib/stepMesh.js`, `stepImport.js`, `src/worker/step-worker.js` | STEP import: file detection, tessellation settings and body/geometry conversion (pure, Node-testable); the promise wrapper; OpenCASCADE WASM (`occt-import-js`) in its own worker |
@@ -1160,10 +1160,19 @@ a part actually has anchors left over. A few implementation notes that don't bel
   `isSideSlot()` on the parent's slot, `sideMountAnchor()` on the child), stored as the node's
   `childAnchor` and emitted as `attach(slot, anchor, spin=)`. BOSL2 would stand such a part on
   end at spin 0, so it starts at `attachSpin()`'s spin: its own +Z as near world up as it goes.
-  The sidebar's "Attached by" select changes the anchor (`updateChildAnchor()`), and a parameter
-  edit that takes the anchor's hole away moves it to the nearest one left (`reseatedAnchor()`),
-  in the same undo step. `tests/test_slots.py` holds the catalogue's `side_slots` rows to the
-  part's anchors, and `bench-orientation.test.js` the placement to renders.
+  The sidebar's "Attached by" select changes the anchor (`updateChildAnchor()`).
+  `tests/test_slots.py` holds the catalogue's `side_slots` to the part's anchors, and
+  `bench-orientation.test.js` the placement to renders.
+- A side face listed in `side_slots` is one slot, named after the face (`"ypos"`) and placed on
+  the middle hole of its row (`sideSlotIndex()`, the mirror of `lib/slots.scad`'s
+  `side_slot_index()`): the name stays through every resize, so nothing attached there needs the
+  resize guard, and two parts mated through theirs sit hole on hole. The `.scad` also has an
+  anchor on every single side hole (`"ypos_1"`), which the Bench offered as slots up to 0.7.0.
+  `enumerateSlots()` still returns those, marked `unlisted`: every lookup by name finds them, so
+  a part a saved bench has on one is placed, picked and guarded as before, and the two places
+  that offer open slots (`Bench.jsx`'s `openSlots`, `slotsForNode()`) leave them out. A part
+  attached *by* one of them moves to that side's slot when an edit takes the hole's name away
+  (`reseatedAnchor()`), in the same undo step.
 - Measure (`measureOn`, the toolbar's ruler, `E`, `bench.measure`) has two halves, both drawn
   through `StlViewer`'s `guides` and `labels`. With an attached part selected it is
   `benchMeasure.js`'s `boxClearances()` over that node's and its parent's pick boxes, so it
@@ -1253,13 +1262,13 @@ a part actually has anchors left over. A few implementation notes that don't bel
   [docs/BENCH.md](../docs/BENCH.md)); the rest of the field, and `FACE_ANCHOR_LOCAL`'s other entries, stay there for root's
   own display and as the seam for whenever off-axis stacking is worth the marker-placement work.
 - `slots.js`'s `enumerateSlots()` combines every slot source a part declares — a top grid
-  (`slots`), single box-face anchors (`anchors`), and now a per-face row (`side_slots`) — instead
+  (`slots`), single box-face anchors (`anchors`), and side slots (`side_slots`) — instead
   of picking exactly one, matching catalogue.yaml's own schema comment that these were always
   meant to be combinable. `bitbeam/plate` is the first part to actually use all three at
-  once: its top grid and side rows both come from `side_slots.faces`' `enabled_param`/`count_param`
-  pointing back at the part's own `side_holes`/`grid_y`-style params, so turning the side holes
-  off or resizing the grid changes what's clickable in the Bench the same render it changes the
-  geometry — see catalogue.yaml's `side_slots` schema comment for the field shapes.
+  once: its side slots come from `side_slots.faces`' `count_param` pointing back at the part's
+  own `grid_y`-style params, so resizing the grid moves an edge's slot to the new middle hole
+  the same render it changes the geometry — see catalogue.yaml's `side_slots` schema comment
+  for the field shapes.
 - Fetching every node's own standalone extents (the bullet above) is a `Promise.allSettled`, not
   `Promise.all`: one node's render hitting the same openscad-wasm resource limit
   `renderError.js`'s `friendlyRenderError()` already has a message for shouldn't cost every *other* node its markers,
