@@ -125,7 +125,8 @@ browser), but the undo history does not: the first undo after reopening stays wi
 side of the model (top, bottom, front, back, left or right) and the two coordinates across it, in
 the model's own millimetres. Each hole starts on the first surface that side shows at the spot,
 so a spot inside an open bin lands on its floor. It gets the type under **New holes**, or one the
-agent names for that call, turned on its face if asked. A spot off the model, on a slope or a
+agent names for that call, turned on its face and with its own sizes if asked (a rectangular
+cutout with a width, a height and a depth is a pocket). A spot off the model, on a slope or a
 curve, or on a hole already there takes no hole, and the agent is told why. One request is one
 undo step, however many holes it made.
 

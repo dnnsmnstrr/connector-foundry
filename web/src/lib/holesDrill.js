@@ -5,7 +5,16 @@
 // (holesRender.js's surfaceCaster()), and each spot is dropped onto the
 // first surface that side shows there. Pure, like the rest of the Holes
 // document's functions (screwHoles.js): the Holes tab applies the result.
-import { addHole, dot, hasDirection, holeAtSpot, holeLabel, REPEAT_MAX_HOLES, unit } from "./screwHoles.js";
+import {
+  addHole,
+  dot,
+  hasDirection,
+  holeAtSpot,
+  holeLabel,
+  normalizeSpec,
+  REPEAT_MAX_HOLES,
+  unit,
+} from "./screwHoles.js";
 import { getPreset, presetSpecFor, specMatchesPreset } from "./screwPresets.js";
 
 // The model's six sides and the way each faces, in the model's own
@@ -59,17 +68,21 @@ export function sideOf(normal) {
 /**
  * The spec and preset a drilled hole gets: the document's "new holes"
  * ones, or a preset's as picking it for new holes would make them
- * (presetSpecFor()), turned to `turn` degrees on its face when that is
- * given. Throws, with a message for whoever asked, for a turn on a hole
- * that has no direction.
+ * (presetSpecFor()), with `size`'s numbers over its own (a cutout's width
+ * and depth: a preset is one size, and a pocket rarely is that one), and
+ * turned to `turn` degrees on its face when that is given. Throws, with a
+ * message for whoever asked, for a turn on a hole that has no direction,
+ * and for a size the type doesn't have or can't be.
  * @param {any} doc a Holes document
  * @param {{ id: string, name: string, spec: any } | null} [preset]
  * @param {number} [turn] degrees
+ * @param {Record<string, number>} [size] mm, by the spec's field names
  * @returns {{ spec: any, presetId: string | null }}
  */
-export function drillSpec(doc, preset = null, turn) {
-  const spec = preset ? presetSpecFor(doc.nextSpec, preset.spec) : doc.nextSpec;
+export function drillSpec(doc, preset = null, turn, size) {
+  const typed = preset ? presetSpecFor(doc.nextSpec, preset.spec) : doc.nextSpec;
   const presetId = preset ? preset.id : (doc.nextPresetId ?? null);
+  const spec = size ? sizedSpec(typed, size, holeTypeLabel({ spec: typed, presetId })) : typed;
   if (turn === undefined) return { spec, presetId };
   if (!hasDirection(spec)) {
     throw new Error(
@@ -78,6 +91,40 @@ export function drillSpec(doc, preset = null, turn) {
     );
   }
   return { spec: { ...spec, spin: turn }, presetId };
+}
+
+/**
+ * The fields of a spec that are sizes: its numbers, but for the way it is
+ * turned, which has its own input.
+ * @param {any} spec a normalized spec
+ * @returns {string[]}
+ */
+export function sizeFields(spec) {
+  return Object.keys(spec).filter((key) => key !== "spin" && typeof spec[key] === "number");
+}
+
+/**
+ * `spec` with `size`'s numbers in place of its own. A name the type has no
+ * size by, and a number it can't be (normalizeSpec() would quietly put the
+ * default back for a negative width), are refused by name, so the hole
+ * that is cut is the one that was asked for.
+ * @param {any} spec
+ * @param {Record<string, number>} size
+ * @param {string} label what the type is called, for the message
+ */
+function sizedSpec(spec, size, label) {
+  const own = normalizeSpec(spec);
+  const fields = sizeFields(own);
+  for (const key of Object.keys(size)) {
+    if (!fields.includes(key)) {
+      throw new Error(`${label} has no size "${key}". It has ${fields.join(", ")}.`);
+    }
+  }
+  const sized = normalizeSpec({ ...own, ...size });
+  for (const [key, value] of Object.entries(size)) {
+    if (sized[key] !== value) throw new Error(`"${key}" can't be ${value} for ${label}.`);
+  }
+  return sized;
 }
 
 /**

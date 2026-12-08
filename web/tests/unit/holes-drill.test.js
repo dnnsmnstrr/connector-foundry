@@ -11,6 +11,7 @@ import {
   SIDES,
   sideAxes,
   sideOf,
+  sizeFields,
 } from "../../src/lib/holesDrill.js";
 import { surfaceCaster } from "../../src/lib/holesRender.js";
 import { createHolesDoc, REPEAT_MAX_HOLES, setNextSpec } from "../../src/lib/screwHoles.js";
@@ -166,4 +167,44 @@ test("holeTypeLabel: the preset's name while the hole still is it, a description
   assert.notEqual(holeTypeLabel({ spec: wider, presetId: "m3-cap" }), "M3 socket cap");
   assert.match(holeTypeLabel({ spec: wider, presetId: "m3-cap" }), /^Ø/);
   assert.match(holeTypeLabel({ spec: doc.nextSpec, presetId: null }), /^Ø/);
+});
+
+test("drillSpec sets a type's sizes, and refuses a name it hasn't got or a number it can't be", () => {
+  const doc = newDoc();
+  const rect = getPreset("shape-rect");
+  assert.deepEqual(sizeFields(drillSpec(doc, rect).spec), [
+    "width",
+    "height",
+    "cornerRadius",
+    "depth",
+    "chamfer",
+  ]);
+
+  const pocket = drillSpec(doc, rect, undefined, { width: 23, height: 23, depth: 2 });
+  assert.equal(pocket.presetId, "shape-rect");
+  assert.deepEqual(pocket.spec, {
+    kind: "rectangle",
+    width: 23,
+    height: 23,
+    cornerRadius: 0,
+    depth: 2,
+    chamfer: 0,
+    spin: 0,
+  });
+  assert.equal(drillSpec(doc, rect, 90, { depth: 2 }).spec.spin, 90, "a size and a turn together");
+  assert.equal(holeTypeLabel(pocket), "Rectangle 23×23, 2 deep");
+  // The next holes' own type takes sizes too.
+  assert.equal(drillSpec(doc, null, undefined, { depth: 6 }).spec.depth, 6);
+
+  assert.throws(
+    () => drillSpec(doc, rect, undefined, { lenght: 5 }),
+    /^Error: Rectangular cutout has no size "lenght"\. It has width, height, cornerRadius, depth, chamfer\.$/,
+  );
+  assert.throws(() => drillSpec(doc, rect, undefined, { spin: 90 }), /has no size "spin"/);
+  assert.throws(() => drillSpec(doc, rect, undefined, { kind: 1 }), /has no size "kind"/);
+  assert.throws(
+    () => drillSpec(doc, rect, undefined, { width: -4 }),
+    /^Error: "width" can't be -4 for Rectangular cutout\.$/,
+  );
+  assert.throws(() => drillSpec(doc, rect, undefined, { width: 0 }), /"width" can't be 0/);
 });

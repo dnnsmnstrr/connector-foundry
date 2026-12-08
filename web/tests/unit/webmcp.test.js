@@ -764,6 +764,42 @@ test("add_holes takes another type for its holes, by id or by its command's, and
   assert.throws(() => add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }], turn: Infinity }), /"turn"/);
 });
 
+test("add_holes sets the type's sizes for a call, and get_app_state reads a hole that is no preset back with them", () => {
+  const { deps, session } = holesDeps();
+  const { add_holes, get_app_state } = tools(deps);
+  const size = { width: 12, height: 8, depth: 2 };
+  const pocket = add_holes.execute({ side: "bottom", at: [{ x: 10, y: 10 }], type: "shape-rect", size });
+  assert.equal(pocket.type, "Rectangle 12×8, 2 deep");
+  assert.deepEqual(session.doc.holes.at(-1).spec, {
+    kind: "rectangle",
+    cornerRadius: 0,
+    chamfer: 0,
+    spin: 0,
+    ...size,
+  });
+  const read = get_app_state.execute({}).holes.placed.at(-1);
+  assert.equal(read.type, undefined, "no longer the preset");
+  assert.equal(read.label, "Rectangle 12×8, 2 deep");
+  assert.deepEqual(read.size, { cornerRadius: 0, chamfer: 0, ...size });
+  assert.equal(get_app_state.execute({}).holes.placed[0].size, undefined, "a preset's sizes are its own");
+
+  const at = [{ x: -10, y: 10 }];
+  assert.throws(
+    () => add_holes.execute({ side: "bottom", at, type: "shape-rect", size: { diameter: 5 } }),
+    /Rectangular cutout has no size "diameter"\. It has width, height/,
+  );
+  assert.throws(
+    () => add_holes.execute({ side: "bottom", at, type: "shape-rect", size: { width: -1 } }),
+    /can't be -1/,
+  );
+  for (const bad of [5, "wide", [20, 10], { width: "20" }, { width: NaN }]) {
+    assert.throws(
+      () => add_holes.execute({ side: "bottom", at, type: "shape-rect", size: bad }),
+      /"size" has to map/,
+    );
+  }
+});
+
 test("add_holes lists the spots that took no hole, and fails when none did", () => {
   const { deps, session } = holesDeps();
   const { add_holes } = tools(deps);

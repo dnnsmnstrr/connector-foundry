@@ -244,15 +244,30 @@ test("an agent opens a part in Holes, drills into its sides and reads the holes 
   ]);
   expect(["rendering", "done"]).toContain(preview.status);
 
+  // A cutout at sizes of the call's own: a pocket in the bottom, read back
+  // with them.
+  const pocket = await call(page, "add_holes", {
+    side: "bottom",
+    at: [{ x: 0, y: 3 }],
+    type: "shape-rect",
+    size: { width: 4, height: 3, depth: 1 },
+  });
+  expect(pocket.type).toBe("Rectangle 4×3, 1 deep");
+  expect((await call(page, "get_app_state")).holes.placed.at(-1)).toEqual({
+    id: pocket.holes[0].id,
+    label: "Rectangle 4×3, 1 deep",
+    size: { width: 4, height: 3, cornerRadius: 0, depth: 1, chamfer: 0 },
+    side: "bottom",
+    at: { x: 0, y: 3, z: -2 },
+  });
+
   // The new hole is the selection, so the selection's commands act on it;
   // and each call was one undo step.
   const { commands } = await call(page, "list_commands", { query: "delete" });
   expect(commands.map((c) => c.id)).toContain("holes.delete");
   await call(page, "run_command", { id: "holes.delete" });
-  await expect(page.getByRole("heading", { name: "Holes (2)" })).toBeVisible();
-  await call(page, "run_command", { id: "holes.undo" });
-  await call(page, "run_command", { id: "holes.undo" });
-  await call(page, "run_command", { id: "holes.undo" });
+  await expect(page.getByRole("heading", { name: "Holes (3)" })).toBeVisible();
+  for (let step = 0; step < 4; step++) await call(page, "run_command", { id: "holes.undo" });
   expect((await call(page, "get_app_state")).holes.holes).toBe(0);
 
   // On another tab there is nothing to drill into.

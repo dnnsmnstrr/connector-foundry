@@ -430,7 +430,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/guideDefaults.js` | `guideDefaults()`: the Holes tab's corner inset and circle radius for a model, from its catalogue entry's `holes_guides` (Gridfinity's magnet inset, a round part's half-way circle) or else its size |
 | `src/lib/holeHandles.js` | The Holes tab's handles on the selected hole: a cutout resized from the opposite edge (Alt: from the centre), the move handle, the arrow-key nudge, the "still on its face?" check, the selection pill's anchor |
 | `src/lib/holesRender.js`, `holesOverlay.js` | The Holes tab's render requests (the base alone, the base with its holes cut, the grounded mesh source), `cachedHoled()` (all of that straight from the render cache, so an undo shows with no render), the surface probe a moved hole is checked against, `surfaceCaster()` (where a side of the model starts at a spot, for holes placed by coordinates), and what it draws over the model (hole rings, snap points, guide lines, the Option-held measurements) |
-| `src/lib/holesDrill.js` | Holes placed by a side of the model and coordinates rather than by a click, for an agent's `add_holes` (`webmcp.js`): the six `SIDES` and the axes a spot on each is given along, `drillSpec()` (the next holes' type or a preset's, turned), and `drillHoles()`, which drops each spot onto the first surface that side shows there and skips, with a reason, one off the model, on a slope or on a hole already there |
+| `src/lib/holesDrill.js` | Holes placed by a side of the model and coordinates rather than by a click, for an agent's `add_holes` (`webmcp.js`): the six `SIDES` and the axes a spot on each is given along, `drillSpec()` (the next holes' type or a preset's, turned and with its own sizes), and `drillHoles()`, which drops each spot onto the first surface that side shows there and skips, with a reason, one off the model, on a slope or on a hole already there |
 | `src/lib/screwHoles.js`, `screwPresets.js`, `snapCandidates.js`, `holesSession.js`, `hooks/useHolesSession.js` | The Holes tab: its document and `difference()` codegen (screw holes; openConnect / MultiConnect slots cut by `lib/openconnect.scad` and `lib/multiconnect.scad`; round and rectangular / pill cutouts; 2020 extrusion sockets cut by `lib/exsocket.scad`; BitBeam pin holes cut by `lib/pinhole.scad`; KLIPPT channels cut by `lib/klippt.scad`; DeckMate sockets cut by `lib/deckmate.scad`; MagSafe charger and ring pockets); the fastener, slot, shape and socket presets; the Repeat form's row / grid / circle patterns (`repeatHole()`, which places only the copies the caller's mesh probe accepts); the face-feature snap points; the live document as module state, with its undo history |
 | `src/lib/benchConfig.js`, `benchPresets.js`, `hooks/useBenchPresets.js` | A bench setup as a file (serialise / check / hydrate), and the localStorage-backed named list of those documents |
 | `src/lib/benchSession.js`, `benchUrlState.js`, `hooks/useBenchSession.js` | The live bench as module state (outlives the Bench component) with its undo history, and its mirror in the URL hash (plus the imported meshes in localStorage) so a reload restores it |
@@ -590,10 +590,11 @@ screen.
   in one call: the palette's attach ends in a second picker, the Bench's own, that only a person
   can use), `add_holes` (holes by a side of the model and the coordinates across it, where a
   person clicks a face: `holesDrill.js` drops each spot onto the first surface that side shows
-  there, in the tab's type for new holes or a preset named for the call, and lists the spots that
-  took none), `get_app_state` (the tab and how its preview render went, the Library's part, the
+  there, in the tab's type for new holes or a preset named for the call, with `size`'s numbers
+  over the type's own (checked against the fields it has), and lists the spots that took none), `get_app_state` (the tab and how its preview render went, the Library's part, the
   bench as its config with imported meshes' STL left out and its open slots, the Holes model with
-  its box, the type its new holes get and each hole's side and position) and
+  its box, the type its new holes get and each hole's side and position, with its sizes when it is
+  no preset any more) and
   `load_bench` (that config back, through `checkBenchConfig()` and `loadBenchConfig()`, an undo
   step named "load bench"; a left-out STL is put back from the bench by id). What only the
   mounted tab knows it hands over through `tabBridge` while mounted (`useWebMcpTab()`, the latest

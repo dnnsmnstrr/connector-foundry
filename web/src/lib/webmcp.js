@@ -57,7 +57,15 @@ import { SECTION_ORDER } from "./commandCatalog.js";
 import { browseSections, rankCommands } from "./commands.js";
 import { desktopBridge } from "./desktopBridge.js";
 import { captureDownload } from "./download.js";
-import { DRILL_MAX_HOLES, drillSpec, holeTypeLabel, SIDE_NAMES, sideAxes, sideOf } from "./holesDrill.js";
+import {
+  DRILL_MAX_HOLES,
+  drillSpec,
+  holeTypeLabel,
+  SIDE_NAMES,
+  sideAxes,
+  sideOf,
+  sizeFields,
+} from "./holesDrill.js";
 import { hasDirection } from "./screwHoles.js";
 import { getPreset, specMatchesPreset } from "./screwPresets.js";
 
@@ -164,6 +172,8 @@ const SLOTS_SHOWN = 12;
 // How many of the Holes tab's holes get_app_state lists: a pattern or two
 // in full, and never a page of them.
 const HOLES_SHOWN = 200;
+// More sizes than any hole type has: a "size" longer than this is not one.
+const SIZE_MAX = 20;
 // The command id a hole type goes by in list_commands, which is where an
 // agent finds one: add_holes takes the id with or without it.
 const PRESET_COMMAND = "holes.preset:";
@@ -606,11 +616,38 @@ function spotOf(point) {
 /**
  * A hole type as add_holes takes it: `type` while the spec still is its
  * preset (the id add_holes' "type" takes), and what the sidebar calls it.
+ * One that is no preset any more (a cutout given its own width and depth)
+ * comes with its sizes, by the names add_holes' "size" takes.
  * @param {{ spec: any, presetId?: string | null }} hole
  */
 function describeHoleType(hole) {
   const preset = hole.presetId && specMatchesPreset(hole.spec, hole.presetId);
-  return { ...(preset ? { type: hole.presetId } : {}), label: holeTypeLabel(hole) };
+  return {
+    ...(preset ? { type: hole.presetId } : {}),
+    label: holeTypeLabel(hole),
+    ...(preset
+      ? {}
+      : { size: Object.fromEntries(sizeFields(hole.spec).map((key) => [key, hole.spec[key]])) }),
+  };
+}
+
+/**
+ * add_holes' sizes, checked for shape: names to finite numbers. Which
+ * names the type has, and which numbers it can be, is drillSpec()'s to say.
+ * @param {unknown} size
+ * @returns {Record<string, number> | undefined}
+ */
+function sizeOf(size) {
+  if (size === undefined || size === null) return undefined;
+  const entries = isObject(size) ? Object.entries(/** @type {object} */ (size)) : null;
+  if (
+    !entries ||
+    entries.length > SIZE_MAX ||
+    !entries.every(([key, v]) => key.length <= TEXT_MAX && typeof v === "number" && Number.isFinite(v))
+  ) {
+    throw new Error('"size" has to map a hole type\'s sizes to numbers of mm: { "width": 20, "depth": 2 }.');
+  }
+  return Object.fromEntries(entries);
 }
 
 /** @param {any} hole */
@@ -986,7 +1023,9 @@ export function createAppTools(get) {
         "side, in mm in the model's own coordinates: get_app_state's holes.bounds is the model's box, and " +
         "holes.placed lists the holes already there. It starts on the first surface that side shows at " +
         "the spot (inside an open bin, its floor). The holes are of the tab's type for new holes " +
-        '(holes.newHoles) unless "type" names another. A spot off the model, on a slope or a curve, or on ' +
+        '(holes.newHoles) unless "type" names another, at that type\'s own sizes unless "size" sets some ' +
+        '(a 2 mm deep pocket is the "shape-rect" type with a width, a height and a depth). A spot off the ' +
+        "model, on a slope or a curve, or on " +
         "a hole already there takes no hole and is listed under skipped with the reason. The new holes end " +
         "up selected, so the Holes commands for a selection (list_commands) act on them, and the user can " +
         "undo the call in one step. The preview renders afterwards: check get_app_state's preview.",
@@ -1018,6 +1057,15 @@ export function createAppTools(get) {
               "For a hole with a direction (a slot, a rectangle, a thread): degrees it is turned on its " +
               "face, counter-clockwise seen from outside. At 0 it points up a side wall (+Z), and along +Y " +
               "on the top and bottom.",
+          },
+          size: {
+            type: "object",
+            additionalProperties: { type: "number" },
+            description:
+              "Sizes in mm for these holes, over the type's own, by its fields' names: a cutout's " +
+              '("shape-rect", "shape-cylinder") width, height, cornerRadius or diameter, and depth (0 goes ' +
+              'through): { "width": 20, "height": 12, "depth": 2 }. A rectangle\'s height runs the way it ' +
+              "points. A name the type doesn't have is refused with the ones it has.",
           },
         },
         required: ["side", "at"],
@@ -1052,7 +1100,12 @@ export function createAppTools(get) {
         if (turn !== undefined && !(typeof turn === "number" && Number.isFinite(turn))) {
           throw new Error('"turn" has to be a number of degrees.');
         }
-        const { spec, presetId } = drillSpec(doc, preset, /** @type {number | undefined} */ (turn));
+        const { spec, presetId } = drillSpec(
+          doc,
+          preset,
+          /** @type {number | undefined} */ (turn),
+          sizeOf(input.size),
+        );
         const { added, skipped } = mounted.drill({ side, spots, spec, presetId });
         const missed = skipped.map(({ index, reason }) => ({ at: spotText(spots[index], side), reason }));
         if (!added.length) {

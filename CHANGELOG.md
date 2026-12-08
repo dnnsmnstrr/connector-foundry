@@ -11,7 +11,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   and for coding agents in the desktop app (MCP): holes in the Holes tab's model by a side of it
   (top, bottom, front, back, left, right) and the coordinates across that side, where a person
   clicks a face. They are of the tab's type for new holes, or one named for the call (an M3
-  screw, a Skådis slot), which can be turned on its face. A spot off the model, on a slope or on
+  screw, a Skådis slot), which can be turned on its face and given its own sizes (a rectangular
+  cutout 23 mm square and 2 mm deep is a pocket). A spot off the model, on a slope or on
   a hole already there takes none, and the agent is told which and why. A call is one step to
   undo, and its holes end up selected. `get_app_state` now gives an agent what it needs to aim:
   the model's box, the type new holes get, and each hole's side and position. Before, an agent
