@@ -1,17 +1,20 @@
 // Where each Bench node's body is in world space — enough of it to hit-
 // test a click on the rendered assembly ("which part did I click?") and
-// to draw a selection outline, without reproducing BOSL2's attach()
-// rotation. Same footing as benchLayout.js's markers: the assembly is one
-// STL, so nothing in the mesh says which triangle belongs to which node;
-// what CAN be known exactly is where a part's mating point landed and how
-// big the part is, and for a vertically mated catalogue part that pins
-// its axis-aligned bounding box down completely (up to the spin-rotated
-// footprint, handled below). Anything else — an imported part, a child
-// on a side face — gets no box, which means it can't be clicked in the
-// scene and its outline isn't drawn; it stays selectable from the
-// sidebar. Pure functions; Bench.jsx wires state to them.
+// to draw a selection outline. Same footing as benchLayout.js's markers:
+// the assembly is one STL, so nothing in the mesh says which triangle
+// belongs to which node; what CAN be known exactly is where a part's
+// mating point landed and how big the part is. For a vertically mated
+// catalogue part that pins its axis-aligned bounding box down without
+// reproducing BOSL2's attach() rotation (up to the spin-rotated
+// footprint, handled below); a catalogue part anywhere else — on a side
+// face, mated by a side anchor of its own — is placed by the rotation
+// model in benchOrientation.js instead. An imported part gets no box,
+// which means it can't be clicked in the scene and its outline isn't
+// drawn; it stays selectable from the sidebar. Pure functions; Bench.jsx
+// wires state to them.
 import { ROOT_ID, getNode } from "./assembly.js";
 import { attachPointWorld, matingDirection, matingRise, shiftWorldXY } from "./benchLayout.js";
+import { nodeWorldFrame } from "./benchOrientation.js";
 import { enumerateSlots } from "./slots.js";
 
 // Half-extents of a w×d rectangle after turning it `spin` degrees about
@@ -39,18 +42,23 @@ export function nodeWorldBox(assembly, partsById, rootSlotWorldPositions, nodeEx
   }
   const node = getNode(assembly, nodeId);
   const part = node && partsById.get(node.partId);
+  // An imported part's anchor could be anywhere on it.
+  if (!part || part.kind === "imported") return null;
   // A catalogue part attaching through its own "mount": that anchor is on
   // the part's top face, at the face center or the catalogue's
   // mount_offset — either way the part hangs off the mating point by a
-  // known amount. An imported part's anchor could be anywhere on it.
-  if (!part || part.kind === "imported" || node.childAnchor !== "mount") return null;
+  // known amount.
   // Which way the chain up to root points (benchLayout.js's
   // matingDirection()): a grandchild under a part that hangs below root's
   // "bot" hangs further down, not up into root.
-  const dir = matingDirection(assembly, partsById, node.parentId, node.slotName);
-  if (dir === null) return null;
-  const attach = attachPointWorld(assembly, partsById, rootSlotWorldPositions, nodeExtents, nodeId);
-  if (!attach) return null;
+  const dir =
+    node.childAnchor === "mount" ? matingDirection(assembly, partsById, node.parentId, node.slotName) : null;
+  const attach =
+    dir === null ? null : attachPointWorld(assembly, partsById, rootSlotWorldPositions, nodeExtents, nodeId);
+  // Anything else — a part on a side slot, one mated by a side anchor of
+  // its own, or stacked on such a part — is placed by the rotation model
+  // (benchOrientation.js): the box round its own box as it sits.
+  if (!attach) return framedBox(assembly, partsById, nodeExtents, nodeId);
 
   // Where "mount" is on the part's own top face. BOSL2 flips the part
   // over onto the slot, then spins it; which horizontal axis the flip is
@@ -82,6 +90,35 @@ export function nodeWorldBox(assembly, partsById, rootSlotWorldPositions, nodeEx
     min: [cx - hx, cy - hy, Math.min(z0, z1)],
     max: [cx + hx, cy + hy, Math.max(z0, z1)],
   };
+}
+
+// The world box round a node placed by benchOrientation.js's
+// nodeWorldFrame(): its own centred box's eight corners, turned and moved
+// with it. Exact at quarter turns, the tightest axis-aligned box at any
+// other angle. null where that model can't place the node either.
+function framedBox(assembly, partsById, nodeExtents, nodeId) {
+  const frame = nodeWorldFrame(assembly, partsById, nodeExtents, nodeId);
+  const extents = nodeExtents.get(nodeId);
+  if (!frame || !extents) return null;
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const sx of [-0.5, 0.5])
+    for (const sy of [-0.5, 0.5])
+      for (const sz of [-0.5, 0.5]) {
+        const local = [sx * extents[0], sy * extents[1], sz * extents[2]];
+        for (let i = 0; i < 3; i++) {
+          const row = frame.rotation[i];
+          // Float dust off a quarter turn (cos 90° is 6e-17) would make
+          // the box a hair too small for a click on its own surface; the
+          // `|| 0` turns the -0 rounding leaves into 0.
+          const v =
+            Math.round((frame.centre[i] + row[0] * local[0] + row[1] * local[1] + row[2] * local[2]) * 1e6) /
+              1e6 || 0;
+          min[i] = Math.min(min[i], v);
+          max[i] = Math.max(max[i], v);
+        }
+      }
+  return { min, max };
 }
 
 // A box per node that has one: Map(nodeId -> { min, max }), root included.

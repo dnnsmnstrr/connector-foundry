@@ -106,18 +106,30 @@ export const SHORTCUT_SECTIONS = [
     title: "Bench",
     rows: [
       { keys: [["Click"]], action: "Select a part, the base part too; a marker attaches a part there" },
-      { keys: [["Esc"]], action: "Cancel a move, or drop the selection" },
+      { keys: [["Esc"]], action: "Cancel a move, or drop the selection, or Measure's pin" },
       {
         keys: [["Delete"], ["Backspace"]],
         action: "Remove the selected part and everything on it (never the base part)",
       },
       { keys: [["B"]], action: "Select the base part" },
-      { keys: [["M"]], action: "Move the selected part: then click the slot it goes to" },
+      {
+        keys: [["M"]],
+        action: "Move the selected part: then click the slot it goes to, or step there with the arrows",
+      },
       {
         keys: [["R"], ["Shift", "R"]],
         action: "Turn the selected part a quarter turn on its slot: clockwise, or counter-clockwise",
       },
-      { keys: [["Arrows"]], action: "Step the selected part to the next open slot that way" },
+      {
+        keys: [["Arrows"]],
+        action: "Nudge the selected part one grid step across its slot (Shift: ten)",
+      },
+      {
+        keys: [["E"]],
+        action:
+          "Turn Measure on or off: the selected part's distances to the edges of the part it sits " +
+          "on, or a face's under the pointer, where a click pins a spot to attach a part exactly there",
+      },
       {
         keys: [["D"]],
         action: "Download the bench: its STL, or one 3MF with every body when it prints as several",

@@ -347,6 +347,23 @@ export function updateChildSpin(assembly, childId, spin) {
   };
 }
 
+// Which of its own anchors a child touches its slot with (`childAnchor`:
+// "mount", or a side anchor for a part mated side to side), and the spin
+// it has there — the two go together, since the spin that keeps a part
+// upright on a side face depends on the face it is attached by. The
+// anchor a child of its own sits on can't be the one: that face is taken.
+export function updateChildAnchor(assembly, childId, childAnchor, spin) {
+  const node = getNode(assembly, childId);
+  if (!node || childId === ROOT_ID || typeof childAnchor !== "string") return assembly;
+  if (occupiedSlotNames(assembly, childId).has(childAnchor)) return assembly;
+  const nextSpin = spin === undefined ? (node.spin ?? 0) : normalizeSpin(spin);
+  if (node.childAnchor === childAnchor && (node.spin ?? 0) === nextSpin) return assembly;
+  return {
+    ...assembly,
+    nodes: assembly.nodes.map((c) => (c.id === childId ? { ...c, childAnchor, spin: nextSpin } : c)),
+  };
+}
+
 // Turn a child by `delta` degrees on top of whatever spin it already has
 // — what the scene's ↺ (+90) and ↻ (-90) buttons do.
 export function rotateChild(assembly, childId, delta) {

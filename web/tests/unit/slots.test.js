@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { enumerateSlots, fitGridCounts } from "../../src/lib/slots.js";
+import {
+  enumerateSlots,
+  fitGridCounts,
+  reseatedAnchor,
+  sideAnchors,
+  sideMountAnchor,
+} from "../../src/lib/slots.js";
 
 const gridfinity = { id: "gridfinity/base", slots: { pitch: 42 }, defaults: {} };
 const bitbeam = {
@@ -88,4 +94,67 @@ test("fitGridCounts: nothing to fit without a count_params grid or a measurement
   assert.equal(fitGridCounts(gridfinity, [100, 100]), null);
   assert.equal(fitGridCounts({ id: "basics/plate", defaults: {} }, [100, 100]), null);
   assert.equal(fitGridCounts(bitbeam, null), null);
+});
+
+// A BitBeam beam's side holes: a row on each long side, `len` of them.
+const beam = {
+  id: "bitbeam/beam",
+  defaults: { len: 5, side_holes: true },
+  side_slots: {
+    pitch: 8,
+    faces: [
+      { name: "yneg", enabled_param: "side_holes", count_param: "len" },
+      { name: "ypos", enabled_param: "side_holes", count_param: "len" },
+    ],
+  },
+};
+
+test("side rows are enumerated on their faces, centred, and numbered from 1", () => {
+  const slots = enumerateSlots(beam, { len: 2 }, [16, 8, 8]);
+  assert.deepEqual(
+    slots.map((s) => [s.name, s.x, s.y, s.z]),
+    [
+      ["mount", 0, 0, 4],
+      ["yneg_-0.5", -4, -4, 0],
+      ["yneg_0.5", 4, -4, 0],
+      ["ypos_-0.5", -4, 4, 0],
+      ["ypos_0.5", 4, 4, 0],
+    ],
+  );
+  assert.deepEqual(sideAnchors(beam, { len: 2 }), [
+    { name: "yneg_-0.5", face: "yneg", number: 1 },
+    { name: "yneg_0.5", face: "yneg", number: 2 },
+    { name: "ypos_-0.5", face: "ypos", number: 1 },
+    { name: "ypos_0.5", face: "ypos", number: 2 },
+  ]);
+  assert.deepEqual(sideAnchors(beam, { side_holes: false }), []);
+  assert.deepEqual(sideAnchors(gridfinity, {}), []);
+});
+
+test("a part with side slots goes on a side by the middle hole of its first row", () => {
+  assert.equal(sideMountAnchor(beam, {}), "yneg_0");
+  // An even row has no middle hole: the one just before it.
+  assert.equal(sideMountAnchor(beam, { len: 4 }), "yneg_-0.5");
+  assert.equal(sideMountAnchor(beam, { len: 1 }), "yneg_0");
+  // No row, no side anchor: side holes off, or a part without any.
+  assert.equal(sideMountAnchor(beam, { side_holes: false }), null);
+  assert.equal(sideMountAnchor(gridfinity, {}), null);
+  assert.equal(sideMountAnchor({ kind: "imported", id: "imported:x" }, {}), null);
+});
+
+test("a resized part stays attached by a hole it still has", () => {
+  // Still there: kept.
+  assert.equal(reseatedAnchor(beam, { len: 5, side_holes: true }, "ypos_2"), "ypos_2");
+  // One hole longer renames them all (−2.5 … 2.5): the nearest, the lower of two as near.
+  assert.equal(reseatedAnchor(beam, { len: 6, side_holes: true }, "yneg_2"), "yneg_1.5");
+  assert.equal(reseatedAnchor(beam, { len: 6, side_holes: true }, "yneg_0"), "yneg_-0.5");
+  // Shorter: the end hole that is left.
+  assert.equal(reseatedAnchor(beam, { len: 3, side_holes: true }, "ypos_2"), "ypos_1");
+  // No side holes any more: back onto its top.
+  assert.equal(reseatedAnchor(beam, { len: 5, side_holes: false }, "ypos_2"), "mount");
+  // Anything that is not a side-row anchor is left alone.
+  for (const name of ["mount", "bot", "xpos", "slot1"]) {
+    assert.equal(reseatedAnchor(beam, { len: 6, side_holes: true }, name), name);
+  }
+  assert.equal(reseatedAnchor(gridfinity, {}, "yneg_2"), "yneg_2");
 });

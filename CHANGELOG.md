@@ -7,6 +7,22 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam's side holes,
+  a BitBeam plate's edges) attached to a slot that faces sideways now goes on by one of its side
+  holes, so the two lie flat beside each other with their holes in line, instead of standing on
+  end on that face. "Attached by" in the part's sidebar entry picks another of its holes, or its
+  top. The BitBeam beam's side holes are slots now, ten of them on the default beam.
+- **The arrow keys nudge the selected part on the Bench.** One step of the Grid setting across
+  its slot per press, ten with Shift, in the direction the key points in the scene whichever way
+  the part is turned, as they already move a hole in the Holes tab. Stepping a part to the next
+  open slot with the arrows now needs Move armed first (`M`), and keeps it armed.
+- **Measure, on the Bench.** The toolbar's Measure (or `E`) shows how far each side of the
+  selected part is from the same side of the part it sits on, live while the arrow keys nudge
+  it. With nothing selected, the face under the pointer shows its size, guides and the distances
+  to its edges, and a click pins that exact spot: click the pin to attach a part there.
+- **Parts on a side face can be clicked in the scene.** A catalogue part attached to the side of
+  another is selected by a click on it, and outlined, like a part on top; before, only its name
+  in the sidebar selected it.
 - **The intro video has a page.** https://connectorfoundry.org/intro/ plays the 22-second video,
   in the vertical layout on a phone held upright and the landscape one everywhere else (turn the
   phone and it follows, carrying on where it was). A Layout field picks either by hand, and

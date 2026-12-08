@@ -152,3 +152,52 @@ def test_center_slot_sits_where_mount_is(part, counts, present, render_dir):
         render_variant(part, {**params, "anchor": "mount"}, render_dir, f"anchor-mount-{tag}")
     ).bounds[0]
     assert center == pytest.approx(mount, abs=TOL_MM), f"{part['id']} {tag}: mount_0_0 is not at the middle"
+
+
+def _side_slotted_parts():
+    return [p for p in foundry.load_catalogue()["parts"] if "side_slots" in p]
+
+
+# face -> (the axis its normal is on, which bound of the mesh that face is,
+# the axis the row runs along)
+SIDE_FACES = {"xpos": (0, 1, 1), "xneg": (0, 0, 1), "ypos": (1, 1, 0), "yneg": (1, 0, 0)}
+
+
+@pytest.mark.parametrize("part", _side_slotted_parts(), ids=lambda p: p["id"])
+def test_side_rows_sit_where_the_catalogue_says(part, render_dir):
+    """`side_slots` restates lib/slots.scad's side_row_anchors() for the
+    web editor (slots.js's sideRowLocal()): "<face>_<i>" on that face of
+    the part's box, at mid-height, i * pitch along the edge from its
+    middle, `count_param` of them. Anchored to one, the part has that
+    point on the origin; and the row ends where the count says, and is
+    not there at all with `enabled_param` off."""
+    side = part["side_slots"]
+    pitch = side["pitch"]
+    defaults = part["defaults"]
+    for face in side["faces"]:
+        normal_axis, bound, row_axis = SIDE_FACES[face["name"]]
+        count = defaults[face["count_param"]]
+        assert defaults[face["enabled_param"]], f"{part['id']}: {face['name']} is off at the defaults"
+        first, last = -(count - 1) / 2, (count - 1) / 2
+        for i in {first, last}:
+            name = f"{face['name']}_{i:g}"
+            bounds = trimesh.load(render_variant(part, {"anchor": name}, render_dir, f"anchor-{name}")).bounds
+            center = (bounds[0] + bounds[1]) / 2
+            assert bounds[bound][normal_axis] == pytest.approx(0, abs=TOL_MM), (
+                f"{part['id']} anchored {name}: that face is not on the anchor"
+            )
+            assert center[row_axis] == pytest.approx(-i * pitch, abs=TOL_MM), (
+                f"{part['id']} anchored {name}: the anchor is {-center[row_axis]:.3f}mm along the edge, "
+                f"catalogue.yaml's side_slots.pitch={pitch} says {i * pitch:g}"
+            )
+            assert center[2] == pytest.approx(0, abs=TOL_MM), (
+                f"{part['id']} anchored {name}: not at mid-height"
+            )
+        beyond = f"{face['name']}_{last + 1:g}"
+        with pytest.raises(foundry.OpenSCADError, match=_unknown_anchor(beyond)):
+            render_variant(part, {"anchor": beyond}, render_dir, f"anchor-{beyond}")
+        off = f"{face['name']}_{first:g}"
+        with pytest.raises(foundry.OpenSCADError, match=_unknown_anchor(off)):
+            render_variant(
+                part, {face["enabled_param"]: False, "anchor": off}, render_dir, f"anchor-{off}-off"
+            )

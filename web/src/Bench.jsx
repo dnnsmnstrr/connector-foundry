@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BufferGeometry } from "three";
+import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import FieldHint from "./components/FieldHint.jsx";
 import ImportFlow from "./components/bench/ImportFlow.jsx";
 import JointSelect from "./components/bench/JointSelect.jsx";
@@ -6,6 +8,7 @@ import NameBenchModal from "./components/bench/NameBenchModal.jsx";
 import NodeTree from "./components/bench/NodeTree.jsx";
 import FoldSelect from "./components/bench/FoldSelect.jsx";
 import PresetsPanel from "./components/bench/PresetsPanel.jsx";
+import RulerIcon from "./components/RulerIcon.jsx";
 import SpinButtons from "./components/SpinButtons.jsx";
 import ParamsEditor from "./components/ParamsEditor.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
@@ -35,6 +38,7 @@ import {
   setAssemblyName,
   setCropTo,
   setFold,
+  updateChildAnchor,
   updateChildJoint,
   updateChildOverlap,
   updateChildShift,
@@ -72,6 +76,7 @@ import { showCommandHud } from "./lib/commandHud.js";
 import { shareOrCopyLink, shareableAppLink } from "./lib/share.js";
 import PrintSheet from "./components/PrintSheet.jsx";
 import { chordText } from "./lib/shortcuts.js";
+import { PIN_MARKER_ID, boxClearances, pinTarget, pinnedShift, snappedOnFace } from "./lib/benchMeasure.js";
 import { boxTopCenter, nodeWorldBoxes, pickNodeAt } from "./lib/benchPick.js";
 import { deletePreset, savePreset } from "./lib/benchPresets.js";
 import {
@@ -102,7 +107,9 @@ import {
 } from "./lib/benchSession.js";
 import { downloadBlob } from "./lib/download.js";
 import { ignoresShortcut, isBehindOpenDialog } from "./lib/isEditableTarget.js";
+import { faceMeasurements, holeGuides, holeMarkers } from "./lib/holesOverlay.js";
 import { meshExtents } from "./lib/meshExtents.js";
+import { weldVertices } from "./lib/meshWeld.js";
 import { outsideDimensions } from "./lib/outsideDimensions.js";
 import { getCachedRender, renderPart } from "./lib/openscad-client.js";
 import { friendlyRenderError } from "./lib/renderError.js";
@@ -118,10 +125,19 @@ import {
   typedResize,
   viewerHandles,
 } from "./lib/resize.js";
-import { fitGridCounts, mountOffset } from "./lib/slots.js";
+import { fitGridCounts, mountOffset, reseatedAnchor, sideMountAnchor } from "./lib/slots.js";
+import { analyzeFace } from "./lib/snapCandidates.js";
 import { getGridSnap } from "./lib/uiPrefs.js";
 import { getOverrides, resolveAttachedParams, resolveParams } from "./lib/userOverrides.js";
-import { nodeSpinAxis, nodeWorldFrame, nodeWorldMount, uprightSpin } from "./lib/benchOrientation.js";
+import {
+  attachSpin,
+  isSideSlot,
+  nodeSlotFrame,
+  nodeSpinAxis,
+  nodeWorldFrame,
+  nodeWorldMount,
+  nudgedShift,
+} from "./lib/benchOrientation.js";
 import { FOLD_MODE_LABELS, activeFold, bodyTagOf, foldPlan, foldSpec } from "./lib/benchFold.js";
 import { rotateAbout } from "./lib/rotateDial.js";
 import { askConfirm } from "./lib/confirm.js";
@@ -152,8 +168,29 @@ const NO_AXES = [];
 const benchNameHint = "The name used for downloaded files. If empty, you're asked on the first download.";
 const rootCropHint = "Cut away anything attached that sticks out past this part's outline";
 
-// Arrow keys step the selected part to the next open slot that way,
-// in root's own x/y frame (see nudgeSelected()).
+// The arrow keys' directions: → is [1, 0], ↑ [0, 1]. They nudge the
+// selected part across its slot (nudgeSelected()) or, with Move armed,
+// step it to the next open slot that way, in root's own x/y frame
+// (stepSelected()).
+// How far one press nudges with the Grid off, as in Holes.
+const NUDGE_OFF_MM = 0.5;
+// A finger's reach for Measure's snap points, in screen pixels, as in
+// Holes: the model-scaled reach is a few pixels on a zoomed-out bench.
+const TOUCH_SNAP_PX = 22;
+// Nothing to draw: Measure off, or nothing under it.
+const NO_MEASURE = { guides: [], labels: [], markers: [] };
+
+// Whether two of Measure's hover records are the same spot on the same
+// face, so a pointer resting there sets no state.
+function sameMeasureSpot(a, b) {
+  if (!a || !b) return a === b;
+  return (
+    a.buffer === b.buffer &&
+    a.face === b.face &&
+    a.snapId === b.snapId &&
+    a.point.every((v, i) => v === b.point[i])
+  );
+}
 const ARROW_DIRECTIONS = {
   ArrowRight: [1, 0],
   ArrowLeft: [-1, 0],
@@ -248,7 +285,9 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // measuring (sorted ids): they have no size, so a fold, placed from
   // every part's size, can't be worked out until they do.
   const [unmeasured, setUnmeasured] = useState(/** @type {string[]} */ ([]));
-  const [pendingSlot, setPendingSlot] = useState(null); // { parentId, slotName } awaiting a part choice
+  // { parentId, slotName } awaiting a part choice; from Measure's pin also
+  // `at`, the offset from the slot the part is to land at.
+  const [pendingSlot, setPendingSlot] = useState(null);
   const [pendingJoint, setPendingJoint] = useState("fused");
   const [importMode, setImportMode] = useState(null); // null | "root" | "child"
   // A model file the user already gave the import flow — dropped on a part
@@ -268,6 +307,22 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // meaningful while something is selected; every selection change
   // (selectNode()) disarms it.
   const [moveMode, setMoveMode] = useState(false);
+  // The viewer's Measure toggle (bench.measure, E). On, with an attached
+  // part selected, it shows how far that part's sides are from the sides
+  // of the part it sits on; with none selected, the face under the
+  // pointer gets its guides and the distances to its edges, as in Holes,
+  // and a click drops a pin there: a slot marker at exactly that spot.
+  // Not also held on Alt, as Holes has it: Alt turns the selected part
+  // here.
+  const [measureOn, setMeasureOn] = useState(false);
+  // What the pointer is over: { buffer, face, point, snapId, linePoint },
+  // good for the mesh it was read from.
+  const [measureHover, setMeasureHover] = useState(null);
+  // The pin: { assembly, parentId, slotName, at, point, face }. Good for
+  // the bench it was dropped on: any change may have taken its slot.
+  const [measurePin, setMeasurePin] = useState(null);
+  // Why the last click dropped no pin.
+  const [measureNote, setMeasureNote] = useState(null);
   // The viewer's "Folded" toggle is on (its toolbar, with a fold set): the
   // viewer shows the folded body as it exports instead of the bench.
   // Only while nothing else is going on — a selection, an armed move, a
@@ -341,9 +396,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // Bench's own or anyone else's), no Cmd/Ctrl/Alt held and the key not
   // meant for a field (lib/isEditableTarget.js's ignoresShortcut()):
   // Delete/Backspace removes it (subtree and all, like the sidebar's ✕),
-  // M arms/disarms move mode, an arrow key steps it to the next open slot
-  // that way — none of them for the root, which is never removed, moved
-  // or stepped. Escape with someone else's dialog up (Settings) is left to
+  // M arms/disarms move mode, an arrow key nudges it a grid step across
+  // its slot (Shift: ten) or, with Move armed, steps it to the next open
+  // slot that way — none of them for the root, which is never removed,
+  // moved, nudged or stepped. Escape with someone else's dialog up (Settings) is left to
   // that dialog. A key something nearer its target already took (a
   // focused resize handle's arrows, the View menu's Esc) is theirs.
   // What D and R do is defined further down (the exports, the node
@@ -361,18 +417,21 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       else if (isBehindOpenDialog()) return;
       else if (moveMode) setMoveMode(false);
       else if (selectedNodeId) selectNode(null);
+      else if (measureOn && measurePin) setMeasurePin(null);
       return;
     }
     if (importMode || pendingSlot || pendingExport || !assembly || ignoresShortcut(e)) return;
     // With or without a selection: B selects the base part (its handles
-    // and parameters), D downloads the bench. Held down, each acts once.
+    // and parameters), D downloads the bench, E turns Measure on or off.
+    // Held down, each acts once.
     const letter = e.key.length === 1 ? e.key.toLowerCase() : "";
-    if (letter === "b" || letter === "d") {
+    if (letter === "b" || letter === "d" || letter === "e") {
       // Taken here: D opens the name prompt on an unnamed bench, and the
       // key's own character would be typed into its field.
       e.preventDefault();
       if (e.repeat) return;
       if (letter === "b") selectNode(ROOT_ID);
+      else if (letter === "e") toggleMeasure();
       else downloadShortcutRef.current?.();
       return;
     }
@@ -391,7 +450,8 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       turnShortcutRef.current?.(selectedNodeId, e.shiftKey ? 90 : -90);
     } else if (e.key in ARROW_DIRECTIONS) {
       e.preventDefault(); // not a page scroll
-      nudgeSelected(ARROW_DIRECTIONS[e.key]);
+      if (moveMode) stepSelected(ARROW_DIRECTIONS[e.key]);
+      else nudgeSelected(ARROW_DIRECTIONS[e.key], e.shiftKey);
     }
   };
   useEffect(() => {
@@ -630,6 +690,150 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   const nodeBoxes = useMemo(
     () => nodeWorldBoxes({ assembly, partsById, rootSlotWorldPositions, nodeExtents }),
     [assembly, partsById, rootSlotWorldPositions, nodeExtents],
+  );
+
+  // --- Measure -----------------------------------------------------------------
+  // `measuring`: on, and the bench itself on screen with no move armed
+  // (its markers mean "go here" then). `pinning`: no attached part is
+  // selected, so the pointer measures faces and a click drops the pin.
+  const attachedSelected =
+    !!assembly && !!selectedNodeId && selectedNodeId !== ROOT_ID && !!getNode(assembly, selectedNodeId);
+  const measuring = measureOn && !!assembly && !showingLayout && !moveMode;
+  const pinning = measuring && !attachedSelected;
+  // The mesh on screen, welded: a face is found by walking shared
+  // vertices (snapCandidates.js), and an STL has none. Its triangles keep
+  // their order, so the viewer's hit index is this one's. Only while
+  // pinning: a large bench takes a moment to weld.
+  const measureMesh = useMemo(() => {
+    if (!pinning || !viewBuffer) return null;
+    const parsed = new STLLoader().parse(viewBuffer);
+    const stripped = new BufferGeometry();
+    stripped.setAttribute("position", parsed.getAttribute("position"));
+    const topo = weldVertices(stripped, 1e-3);
+    topo.computeBoundingBox();
+    const { min, max } = topo.boundingBox;
+    const largest = Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
+    // How near a snap point catches the pointer, and how big its dot is:
+    // scaled to the bench, as Holes scales them to its model.
+    return { topo, reach: Math.max(1.5, 0.04 * largest), dot: Math.max(0.6, 0.018 * largest) };
+  }, [pinning, viewBuffer]);
+  useEffect(() => () => measureMesh?.topo.dispose(), [measureMesh]);
+
+  // Where a hit lands once it has snapped (benchMeasure.js), on which
+  // face. No centre circle among the guides: a bolt circle is a hole's.
+  function measureAt(hit) {
+    const face = measureMesh && analyzeFace(measureMesh.topo, hit.faceIndex, { radius: 0 });
+    if (!face) return null;
+    const reach =
+      hit.touch && hit.mmPerPx ? Math.max(measureMesh.reach, TOUCH_SNAP_PX * hit.mmPerPx) : measureMesh.reach;
+    return { buffer: viewBuffer, face, ...snappedOnFace(face, hit, reach, getGridSnap()) };
+  }
+
+  function hoverMeasure(hit) {
+    const next = hit ? measureAt(hit) : null;
+    setMeasureHover((previous) => (sameMeasureSpot(previous, next) ? previous : next));
+  }
+
+  // A click on a face while pinning: the pin goes to the snapped spot,
+  // hung on the nearest open slot of that face. A face with no open slot
+  // can't take one, so there the click does what it does without
+  // Measure, and selects the part.
+  function pinMeasure(hit) {
+    const spot = measureAt(hit);
+    if (!spot) return;
+    setMeasureHover(spot);
+    const target = pinTarget({
+      assembly,
+      partsById,
+      markers,
+      boxes: nodeBoxes,
+      point: spot.point,
+      normal: spot.face.normal,
+    });
+    if (target && roomToAttach) {
+      setMeasureNote(null);
+      setMeasurePin({ assembly, ...target, point: spot.point, face: spot.face });
+      return;
+    }
+    setMeasurePin(null);
+    const id = pickNodeAt(nodeBoxes, hit.point);
+    if (id && id !== selectedNodeId && !target) {
+      setMeasureNote(null);
+      selectNode(id);
+      revealParams(id);
+    } else {
+      setMeasureNote(
+        target
+          ? `${MAX_ATTACHED} parts attached, the most a bench holds: remove one before pinning another.`
+          : "No open slot on that face to pin a part to.",
+      );
+    }
+  }
+
+  function toggleMeasure() {
+    setMeasureOn((on) => !on);
+    setMeasureHover(null);
+    setMeasurePin(null);
+    setMeasureNote(null);
+  }
+
+  const measureSpot = pinning && measureHover?.buffer === viewBuffer ? measureHover : null;
+  const pin = pinning && measurePin?.assembly === assembly ? measurePin : null;
+  // What Measure draws: the selected part's distances to its parent's
+  // sides, from the two boxes (so they move with an arrow key before the
+  // render does); or the hovered face's guides, snap points and the
+  // distances from the spot a click would take — the pin's, with the
+  // pointer off the model.
+  const measureOverlay = useMemo(() => {
+    if (!measuring) return NO_MEASURE;
+    if (attachedSelected) {
+      const node = getNode(assembly, selectedNodeId);
+      const box = nodeBoxes.get(selectedNodeId);
+      const parentBox = nodeBoxes.get(node.parentId);
+      const frame = nodeSlotFrame(assembly, partsById, selectedNodeId);
+      if (!box || !parentBox || !frame) return NO_MEASURE;
+      const normal = frame.map((row) => row[2]);
+      return { ...boxClearances(box, parentBox, normal), markers: [] };
+    }
+    const face = measureSpot?.face ?? pin?.face ?? null;
+    const dots = [];
+    if (pin) dots.push({ id: PIN_MARKER_ID, x: pin.point[0], y: pin.point[1], z: pin.point[2] });
+    if (!face) return { guides: [], labels: [], markers: dots };
+    const own = faceMeasurements(face, measureSpot?.point ?? pin.point);
+    const hover = measureSpot && {
+      faceKey: face.key,
+      snapId: measureSpot.snapId,
+      linePoint: measureSpot.linePoint,
+    };
+    // Display only: a click goes to the face and snaps to the same point,
+    // and a dot that took it would also stop the hover under it.
+    const snaps = holeMarkers({
+      doc: { holes: [] },
+      selectedIds: [],
+      hover,
+      guideFace: face,
+      snapOn: true,
+      snapDot: measureMesh?.dot ?? 0.6,
+    }).map((m) => ({ ...m, hitTest: false }));
+    return {
+      guides: [...holeGuides({ holes: [], selectedIds: [], guideFace: face, snapOn: true }), ...own.guides],
+      labels: own.labels,
+      markers: [...snaps, ...dots],
+    };
+  }, [
+    measuring,
+    attachedSelected,
+    assembly,
+    partsById,
+    selectedNodeId,
+    nodeBoxes,
+    measureSpot,
+    pin,
+    measureMesh,
+  ]);
+  const sceneMarkersShown = useMemo(
+    () => (measureOverlay.markers.length ? [...shownMarkers, ...measureOverlay.markers] : shownMarkers),
+    [shownMarkers, measureOverlay],
   );
 
   // --- Resize handles on the selected part -------------------------------------
@@ -1017,10 +1221,11 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   }
 
   // Attach `partId` to `slot` with `joint`: a catalogue part attaches via
-  // its own "mount"; an imported one via the anchor the user picked in the
-  // import flow. One undo step. Returns the new node's id, or null when
-  // the bench had no room (addChild() leaves it as it was).
-  function attachTo(slot, joint, partId, params, childAnchor, spin = 0) {
+  // its own "mount", or a side anchor when it goes side to side
+  // (attachedStart()); an imported one via the anchor the user picked in
+  // the import flow. One undo step. Returns the new node's id, or null
+  // when the bench had no room (addChild() leaves it as it was).
+  function attachTo(slot, joint, partId, params, childAnchor, spin = 0, shift = undefined) {
     let id = null;
     setAssembly(
       (a) => {
@@ -1032,6 +1237,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
           joint,
           childAnchor,
           spin,
+          shift,
         });
         if (next !== a) id = next.nodes[next.nodes.length - 1].id;
         return next;
@@ -1041,9 +1247,15 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     return id;
   }
 
-  // Finish the pending "attach to this slot" (the attach picker's).
+  // Finish the pending "attach to this slot" (the attach picker's). From
+  // Measure's pin the slot carries an offset (`at`): the part gets the
+  // shift that lands it there, and is selected, since a part put on a pin
+  // is one being placed exactly — its distances show and the arrow keys
+  // nudge it.
   function attachPending(partId, params, childAnchor, spin = 0) {
-    attachTo(pendingSlot, pendingJoint, partId, params, childAnchor, spin);
+    const shift = pendingSlot.at ? pinnedShift(pendingSlot.at, spin) : undefined;
+    const id = attachTo(pendingSlot, pendingJoint, partId, params, childAnchor, spin, shift);
+    if (pendingSlot.at && id) selectNode(id);
     setPendingSlot(null);
     setPendingJoint("fused");
   }
@@ -1066,19 +1278,24 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         if (!(key in pinned)) params[key] = value;
       }
     }
-    // A part with an `attached_up` axis (the openConnect head's slide
-    // direction) starts turned so that axis points up when it lands on
-    // a side face — the way it hangs on a wall — instead of wherever
-    // BOSL2's attach() happens to leave it.
-    const spin = part.attached_up
-      ? (uprightSpin(assembly, partsById, slot.parentId, slot.slotName, part.attached_up) ?? 0)
-      : 0;
-    return { params, spin };
+    // A part with side slots of its own (a BitBeam beam's side holes)
+    // goes onto a slot that faces sideways by one of them, not by its
+    // top: the two then lie side by side, hole on hole. Its "Attached
+    // by" list in the sidebar has the other faces.
+    const parentPart = partsById.get(getNode(assembly, slot.parentId)?.partId);
+    const sideAnchor = isSideSlot(parentPart, slot.slotName) ? sideMountAnchor(part, params) : null;
+    const childAnchor = sideAnchor ?? "mount";
+    // ...turned so it lies flat there; and a part with an `attached_up`
+    // axis (the openConnect head's slide direction) so that axis points
+    // up on a side face — instead of wherever BOSL2's attach() happens to
+    // leave either (benchOrientation.js's attachSpin()).
+    const spin = attachSpin(assembly, partsById, slot.parentId, slot.slotName, part, childAnchor);
+    return { params, spin, childAnchor };
   }
 
   function attachChild(part) {
-    const { params, spin } = attachedStart(part, pendingSlot);
-    attachPending(part.id, params, "mount", spin);
+    const { params, spin, childAnchor } = attachedStart(part, pendingSlot);
+    attachPending(part.id, params, childAnchor, spin);
   }
 
   function registerImport(importedPart) {
@@ -1139,8 +1356,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
   // A "screwed" joint the new parent can't take (no screw pattern on
   // either side of the seam) falls back to fused, the same rule
   // jointsFor() applies when the joint is chosen. The part stays
-  // selected, so its outline and controls follow it to the new slot.
-  function moveNode(id, target) {
+  // selected, so its outline and controls follow it to the new slot. A
+  // click on a marker ends the move; a step with the arrow keys keeps it
+  // armed (`keepArmed`), for the next step.
+  function moveNode(id, target, keepArmed = false) {
     setAssembly(
       (a) => {
         const moved = moveChild(a, id, target);
@@ -1154,7 +1373,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       },
       { label: "move part" },
     );
-    setMoveMode(false);
+    if (!keepArmed) setMoveMode(false);
   }
 
   function removeSelected() {
@@ -1163,22 +1382,40 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     selectNode(null);
   }
 
-  // Arrow keys: the selected part steps to the next open slot that way
-  // on its parent. Root's slots only — those are the ones enumerated with
-  // positions (a part stacked on another has exactly one slot to be on).
-  // Directions are root's own x/y axes, not the screen's: with the
-  // default camera, → is roughly rightwards and ↑ roughly away.
-  function nudgeSelected(direction) {
+  // Arrow keys with Move armed: the selected part steps to the next open
+  // slot that way on its parent, and Move stays armed for the next step.
+  // Root's slots only — those are the ones enumerated with positions (a
+  // part stacked on another has exactly one slot to be on). Directions
+  // are root's own x/y axes, not the screen's: with the default camera,
+  // → is roughly rightwards and ↑ roughly away.
+  function stepSelected(direction) {
     const node = getNode(assembly, selectedNodeId);
     if (!node || node.parentId !== ROOT_ID) return;
     const open = new Set(openSlots.map((s) => s.name));
     const target = slotInDirection(allSlots, node.slotName, open, direction);
-    if (target) moveNode(selectedNodeId, { parentId: ROOT_ID, slotName: target });
+    if (target) moveNode(selectedNodeId, { parentId: ROOT_ID, slotName: target }, true);
+  }
+
+  // Arrow keys otherwise: the selected part slides one grid step across
+  // its slot (its Shift X / Y; 0.5 mm with the Grid off, Shift ten), in
+  // the direction the key points in the scene whichever way the part is
+  // turned (benchOrientation.js's nudgedShift()). A held or repeated key
+  // is one undo step, as typing into the shift fields is, and one render
+  // once it stops: the part's outline goes ahead of it.
+  function nudgeSelected(direction, big) {
+    const step = (getGridSnap() || NUDGE_OFF_MM) * (big ? 10 : 1);
+    const shift = nudgedShift(assembly, partsById, selectedNodeId, direction, step);
+    if (shift) nodeActions.setShift(selectedNodeId, shift);
   }
 
   // A marker click: the destination of an armed move, otherwise "attach
   // something here".
   function handleMarkerClick(id) {
+    // Measure's pin: its slot, and how far off it the part goes.
+    if (id === PIN_MARKER_ID) {
+      if (pin && roomToAttach) setPendingSlot({ parentId: pin.parentId, slotName: pin.slotName, at: pin.at });
+      return;
+    }
     const target = parseMarkerId(id);
     if (moveMode && selectedNodeId) moveNode(selectedNodeId, target);
     else if (roomToAttach) setPendingSlot(target);
@@ -1193,6 +1430,22 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     const changed = Object.keys({ ...before, ...params }).filter((key) => before[key] !== params[key]);
     const one = changed.length === 1 ? changed[0] : null;
     return { key: one && `params:${id}:${one}`, label: one ? `edit ${one}` : "edit parameters" };
+  }
+
+  // `id` attached by another of its own anchors. Onto another face of the
+  // part it starts with the spin a part attached that way starts with
+  // (flat beside its parent by a side hole, as attachedStart()); along
+  // the same row of holes it only slides, and keeps the spin it has.
+  function withAnchor(a, id, childAnchor) {
+    const node = getNode(a, id);
+    const part = node && partsById.get(node.partId);
+    if (!part || id === ROOT_ID || node.childAnchor === childAnchor) return a;
+    const face = (name) => String(name).split("_")[0];
+    const spin =
+      face(childAnchor) === face(node.childAnchor)
+        ? undefined
+        : attachSpin(a, partsById, node.parentId, node.slotName, part, childAnchor);
+    return updateChildAnchor(a, id, childAnchor, spin);
   }
 
   // Everything NodeTree can do to a node, bundled once here instead of
@@ -1219,6 +1472,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     setSpin: (id, spin) =>
       setAssembly((a) => updateChildSpin(a, id, spin), { key: `spin:${id}`, label: "turn part" }),
     rotate: (id, delta) => setAssembly((a) => rotateChild(a, id, delta), { label: "turn part" }),
+    // Which of its own faces the part touches its slot with (the "Attached
+    // by" list of a part with side slots).
+    setAnchor: (id, childAnchor) =>
+      setAssembly((a) => withAnchor(a, id, childAnchor), { label: "change the attached face" }),
     // `step` names the undo step when the caller knows better than a diff
     // (a handle's "resize W"); else it comes from what changed.
     // A tick or a choice from a list renders the preview at once, as in
@@ -1228,7 +1485,17 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     // rather than ahead of it (see the extents effect).
     setParams: (id, params, step = paramsStep(id, params)) => {
       const node = getNode(assembly, id);
-      setAssembly((a) => updateNodeParams(a, id, params), step);
+      setAssembly((a) => {
+        const next = updateNodeParams(a, id, params);
+        // A part mated by one of its side holes stays on a hole it still
+        // has: a beam one hole longer names them all differently, and
+        // with its side holes off it has none (slots.js's reseatedAnchor()).
+        const edited = id === ROOT_ID ? null : getNode(next, id);
+        const editedPart = edited && partsById.get(edited.partId);
+        if (!editedPart || editedPart.kind === "imported") return next;
+        const full = { ...(editedPart.defaults ?? {}), ...params };
+        return withAnchor(next, id, reseatedAnchor(editedPart, full, edited.childAnchor));
+      }, step);
       const next = getBenchSession().assembly;
       immediatePreview.current =
         node && next !== assembly && isFinishedEdit(partsById.get(node.partId), node.params, params)
@@ -1737,6 +2004,11 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         subtitle: part?.name,
         run: () => nodeActions.rotate(node.id, -90),
       }),
+      builtin("bench.measure", {
+        checked: measureOn,
+        subtitle: measureOn ? "On" : "Off",
+        run: toggleMeasure,
+      }),
       builtin("bench.crop", {
         when: Boolean(node),
         subtitle: part?.name,
@@ -1819,7 +2091,11 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       }
       const slot = { parentId, slotName };
       const start = attachedStart(part, slot);
-      const id = attachTo(slot, joint, part.id, { ...start.params, ...params }, "mount", start.spin);
+      // The side anchor is the one for the parameters the part ends up
+      // with: the agent's own length may name the holes differently.
+      const merged = { ...start.params, ...params };
+      const anchor = start.childAnchor === "mount" ? "mount" : (sideMountAnchor(part, merged) ?? "mount");
+      const id = attachTo(slot, joint, part.id, merged, anchor, start.spin);
       if (!id) throw new Error("The bench is full.");
       return id;
     },
@@ -2292,6 +2568,28 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                   Moving {selectedPart.name}. Click a marker to put it there, or use the arrow keys. Esc
                   cancels.
                 </>
+              ) : measuring && attachedSelected ? (
+                measureOverlay.labels.length ? (
+                  <>
+                    Measuring {selectedPart.name}: how far each side is from the same side of the part it sits
+                    on. The arrow keys nudge it a grid step (Shift: ten).
+                  </>
+                ) : (
+                  <>Nothing to measure: where {selectedPart.name} sits can&apos;t be worked out from here.</>
+                )
+              ) : pinning && measureNote ? (
+                measureNote
+              ) : pin ? (
+                <>
+                  Pinned. Click the pin to attach a part exactly there, or click another spot to move it. Esc
+                  removes it.
+                </>
+              ) : pinning ? (
+                <>
+                  Measuring. Point at a flat face for its size and the distances to its edges; click to pin
+                  that spot for a part (Shift: off the snap points and the grid). Select a part for its
+                  distances to the part it sits on.
+                </>
               ) : roomToAttach ? (
                 <>
                   {openSlots.length} open slot{openSlots.length === 1 ? "" : "s"}. Click a marker to attach a
@@ -2324,9 +2622,14 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
               stlBuffer={viewBuffer}
               fitKey={layoutShown ? "folded-view" : assembly.root.partId}
               fitBox={showingLayout ? null : selectedBox}
-              markers={showingLayout ? [] : shownMarkers}
+              markers={showingLayout ? [] : sceneMarkersShown}
+              guides={measureOverlay.guides}
+              labels={measureOverlay.labels}
               onMarkerClick={handleMarkerClick}
               onModelClick={showingLayout ? undefined : handleModelClick}
+              placingMode={pinning}
+              onSurfaceHit={pinMeasure}
+              onSurfaceHover={hoverMeasure}
               highlightBox={showingLayout ? null : selectedBox}
               overlayAnchor={selectedBox && floatControls ? boxTopCenter(selectedBox) : null}
               handles={showingLayout ? null : shownHandles}
@@ -2369,6 +2672,19 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                     undoLabel={history.undoLabel}
                     redoLabel={history.redoLabel}
                   />
+                  {!showingLayout && (
+                    <button
+                      type="button"
+                      className="viewer-tool viewer-measure"
+                      aria-pressed={measureOn}
+                      aria-label="Measure distances"
+                      title="Show the selected part's distances to the edges of the part it sits on, or a face's under the pointer: click to pin that spot for a part (E)"
+                      onClick={toggleMeasure}
+                    >
+                      <RulerIcon />
+                      <span className="viewer-tool-label">Measure</span>
+                    </button>
+                  )}
                 </>
               }
             >
@@ -2414,7 +2730,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
           className="command-palette-side"
           page={{
             id: "bench-attach",
-            title: `Attach to ${slotLabel(pendingSlot.slotName)}${pendingSlot.parentId !== ROOT_ID ? ` on ${pendingParentPart.name}` : ""}`,
+            title: `Attach ${pendingSlot.at ? "at the pin" : `to ${slotLabel(pendingSlot.slotName)}`}${pendingSlot.parentId !== ROOT_ID ? ` on ${pendingParentPart.name}` : ""}`,
             searchLabel: "Search parts",
             placeholder: "Search parts…",
             accessory: (

@@ -1,6 +1,7 @@
-import { childrenOf, getNode, jointsFor, normalizeShift } from "../../lib/assembly.js";
+import { childrenOf, getNode, jointsFor, normalizeShift, occupiedSlotNames } from "../../lib/assembly.js";
 import { slotsForNode, stackSlotFor } from "../../lib/benchLayout.js";
-import { slotLabel } from "../../lib/labels.js";
+import { sideAnchorLabel, slotLabel } from "../../lib/labels.js";
+import { sideAnchors } from "../../lib/slots.js";
 import ParamsEditor from "../ParamsEditor.jsx";
 import JointSelect from "./JointSelect.jsx";
 import FoldSelect from "./FoldSelect.jsx";
@@ -13,7 +14,9 @@ import FieldHint from "../FieldHint.jsx";
 // its FieldHint (a tap, on a touch screen), so the two cannot drift apart.
 const offsetHint = "Negative sinks it into whatever it's attached to; positive pulls it away, leaving a gap.";
 const shiftHint =
-  "Slide it sideways on its slot, in mm — across the mating face, along the slot's own x and y (they turn with the rotation). Lines a part up when its slot isn't quite centred on the feature that should sit over the parent's, e.g. an imported buckle whose chosen face is off its middle prong.";
+  "Slide it sideways on its slot, in mm — across the mating face, along the slot's own x and y (they turn with the rotation). Lines a part up when its slot isn't quite centred on the feature that should sit over the parent's, e.g. an imported buckle whose chosen face is off its middle prong. With the part selected, the arrow keys nudge it a grid step the way they point in the scene (Shift: ten).";
+const anchorHint =
+  "Which of this part's own faces touches the slot. A part with side holes goes onto a side slot by one of them, so both lie flat with their holes in line. Its top stands it on that face instead; another hole slides it along.";
 const rotationHint =
   "Turn about the slot it sits on. Positive is counter-clockwise viewed from above the slot; the arrows step by 90°.";
 const cropHint =
@@ -38,7 +41,10 @@ const cropHint =
 // "Parameters" and scrolls to it. The "Rotation (°)" field is the exact-value
 // twin of those buttons: type any angle, or step by 90 with the arrows.
 // "Offset" moves the part along the mating axis, "Shift X / Y" across
-// it (assembly.js's `overlap` and `shift`).
+// it (assembly.js's `overlap` and `shift`). A part with side slots of
+// its own (slots.js's sideAnchors(): a BitBeam beam's side holes) also
+// has "Attached by": its top, or any of those holes not already holding
+// a part of its own (assembly.js's `childAnchor`).
 /**
  * @param {{
  *   assembly: any,
@@ -68,6 +74,14 @@ export default function NodeTree({
   const stackSlot = isImported ? null : stackSlotFor(assembly, partsById, nodeId);
   const selected = selectedId === nodeId;
   const shift = normalizeShift(node.shift);
+  // The faces it could be attached by instead: none for a part without
+  // side slots, which has only its "mount".
+  const taken = occupiedSlotNames(assembly, nodeId);
+  const sides = isImported
+    ? []
+    : sideAnchors(part, { ...(part.defaults ?? {}), ...node.params }).filter(
+        (a) => a.name === node.childAnchor || !taken.has(a.name),
+      );
 
   return (
     <li className={selected ? "bench-tree-node is-selected" : "bench-tree-node"}>
@@ -102,6 +116,24 @@ export default function NodeTree({
           onChange={(joint) => actions.setJoint(nodeId, joint)}
         />
       </div>
+      {sides.length > 0 && (
+        <label className="field bench-offset-field bench-anchor-field" title={anchorHint}>
+          Attached by
+          <FieldHint text={anchorHint} />
+          <select
+            value={node.childAnchor}
+            aria-label={`Face ${part.name} is attached by`}
+            onChange={(e) => actions.setAnchor(nodeId, e.target.value)}
+          >
+            <option value="mount">Its top</option>
+            {sides.map((a) => (
+              <option key={a.name} value={a.name}>
+                {sideAnchorLabel(a.face, a.number)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="field bench-offset-field" title={offsetHint}>
         Offset (mm)
         <FieldHint text={offsetHint} />

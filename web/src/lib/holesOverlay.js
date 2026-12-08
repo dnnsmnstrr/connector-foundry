@@ -29,12 +29,13 @@ const GUIDE_CENTER_COLOR = 0x9db4e8;
 const GUIDE_QUARTER_COLOR = 0x6b7390;
 const GUIDE_RADIAL_COLOR = 0x6b7390;
 const GUIDE_CIRCLE_COLOR = 0xb39a50;
-// Measurement lines (Option held): bright, over the guides.
-const MEASURE_COLOR = 0xf0f0f0;
+// Measurement lines (Option held): bright, over the guides. The Bench's
+// Measure draws its own in the same colour (benchMeasure.js).
+export const MEASURE_COLOR = 0xf0f0f0;
 // The lines from the selected hole to a system's next holes, dimmer than
 // the point's own measurements so those still read on top.
 const PITCH_LINE_COLOR = 0x3f8f99;
-const MEASURE_LIFT_MM = 0.1;
+export const MEASURE_LIFT_MM = 0.1;
 // Lifted off the face so the lines don't z-fight it.
 const GUIDE_LIFT_MM = 0.06;
 

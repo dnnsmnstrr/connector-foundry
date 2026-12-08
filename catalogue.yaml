@@ -84,7 +84,15 @@
 #   has as many anchors as the top grid has in that direction). A face
 #   with no row in the current instance (enabled_param is false) simply
 #   contributes no anchors, same as a face with side_holes off has none
-#   to click.
+#   to click. tests/test_slots.py renders every declared row and holds it
+#   to the geometry.
+#   The rows are also how the part itself goes on a side: attached to a
+#   slot that faces sideways (another part's side row, a plate's "xpos"),
+#   the web Bench mates it through one of its own side anchors instead of
+#   "mount" — the middle one of the first face listed that has a row — so
+#   two beams lie side by side, hole on hole, rather than one standing on
+#   its top face against the other (web/src/lib/slots.js's
+#   sideMountAnchor()). Order `faces` with that in mind.
 #
 # anchors: for a part with named anchors beyond the default "mount" on
 #   its own faces — see parts/basics/plate.scad and post.scad — the
@@ -2611,6 +2619,13 @@ parts:
       Print flat, no supports. 4.8mm holes on an 8mm pitch through top and
       bottom, and through the sides with side_holes on. LEGO
       Technic-compatible.
+    # One anchor per side hole, both sides: what a beam mates another
+    # beam, or a plate's edge, through (see side_slots in the header).
+    side_slots:
+      pitch: 8
+      faces:
+        - { name: yneg, enabled_param: side_holes, count_param: len }
+        - { name: ypos, enabled_param: side_holes, count_param: len }
     labels:
       len: Length (holes)
     defaults:

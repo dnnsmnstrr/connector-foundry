@@ -129,19 +129,89 @@ export function enumerateSlots(part, params, meshExtents) {
     slots.push({ name, x, y, z });
   }
 
-  for (const face of part.side_slots?.faces ?? []) {
-    const enabled = params[face.enabled_param] ?? part.defaults?.[face.enabled_param] ?? true;
-    if (!enabled) continue;
-    const count = params[face.count_param] ?? part.defaults?.[face.count_param];
-    if (!count) continue;
-    const i0 = -(count - 1) / 2;
-    for (let i = i0; i <= (count - 1) / 2; i++) {
-      const [x, y, z] = sideRowLocal(face.name, extents, part.side_slots.pitch, i);
-      slots.push({ name: `${face.name}_${i}`, x, y, z });
+  for (const row of sideRows(part, params)) {
+    for (const i of row.indices) {
+      const [x, y, z] = sideRowLocal(row.face, extents, part.side_slots.pitch, i);
+      slots.push({ name: `${row.face}_${i}`, x, y, z });
     }
   }
 
   return slots;
+}
+
+// The side rows a part has with these parameters (catalogue.yaml's
+// `side_slots`): each face whose row is switched on, with its anchors'
+// indices — centred on 0, so whole numbers for an odd count and halves
+// for an even one, as lib/slots.scad's side_row_anchors() names them.
+function sideRows(part, params = {}) {
+  const rows = [];
+  for (const face of part?.side_slots?.faces ?? []) {
+    const enabled = params[face.enabled_param] ?? part.defaults?.[face.enabled_param] ?? true;
+    if (!enabled) continue;
+    const count = Number(params[face.count_param] ?? part.defaults?.[face.count_param]);
+    if (!Number.isFinite(count) || count < 1) continue;
+    const indices = [];
+    for (let i = -(count - 1) / 2; i <= (count - 1) / 2; i++) indices.push(i);
+    rows.push({ face: face.name, indices });
+  }
+  return rows;
+}
+
+/**
+ * Every side anchor a part has with these parameters, row by row, each
+ * numbered along its row from 1 (what the Bench's "Attached by" list
+ * shows beside the face's name).
+ * @param {any} part a catalogue entry
+ * @param {Record<string, any>} [params]
+ * @returns {{ name: string, face: string, number: number }[]}
+ */
+export function sideAnchors(part, params = {}) {
+  return sideRows(part, params).flatMap((row) =>
+    row.indices.map((i, at) => ({ name: `${row.face}_${i}`, face: row.face, number: at + 1 })),
+  );
+}
+
+// The index nearest `target` in a row; of two as near, the lower one.
+function nearestIndex(indices, target) {
+  let best = indices[0];
+  for (const i of indices) if (Math.abs(i - target) < Math.abs(best - target) - 1e-9) best = i;
+  return best;
+}
+
+/**
+ * The anchor a part with side slots goes onto a side-facing slot by: the
+ * middle one of its first row (of an even row, the one just before the
+ * middle, so its holes still land on the parent's), or null for a part
+ * with none — which attaches by "mount", as every part does on a top or
+ * bottom slot. catalogue.yaml's `side_slots` comment has the why.
+ * @param {any} part a catalogue entry (an imported part has no rows)
+ * @param {Record<string, any>} [params]
+ * @returns {string | null}
+ */
+export function sideMountAnchor(part, params = {}) {
+  const [row] = sideRows(part, params);
+  return row ? `${row.face}_${nearestIndex(row.indices, 0)}` : null;
+}
+
+/**
+ * The anchor a node stays attached by when its parameters change: the
+ * one it has, unless that is a side-row anchor the part no longer has —
+ * a beam one hole longer names its holes differently (5: -2 … 2; 6:
+ * -2.5 … 2.5), and a name that stopped existing is BOSL2's "Unknown
+ * anchor" on the next render. Then the nearest one left on that side,
+ * or, with that row gone altogether (side holes off), another side's
+ * middle one, or "mount".
+ * @param {any} part
+ * @param {Record<string, any>} params the part's new parameters
+ * @param {string} anchor
+ * @returns {string}
+ */
+export function reseatedAnchor(part, params, anchor) {
+  const row = /^(xpos|xneg|ypos|yneg)_(-?\d+(?:\.\d+)?)$/.exec(anchor ?? "");
+  if (!row || !part?.side_slots) return anchor;
+  const same = sideRows(part, params).find((r) => r.face === row[1]);
+  if (!same) return sideMountAnchor(part, params) ?? "mount";
+  return `${same.face}_${nearestIndex(same.indices, Number(row[2]))}`;
 }
 
 // Mesh bounding boxes carry float noise, so a footprint that is exactly

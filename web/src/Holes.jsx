@@ -63,6 +63,7 @@ import { hasCoarsePointer, ignoresShortcut, isBehindOpenDialog } from "./lib/isE
 import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { meshExtents } from "./lib/meshExtents.js";
 import { weldVertices } from "./lib/meshWeld.js";
+import RulerIcon from "./components/RulerIcon.jsx";
 import { renderPart } from "./lib/openscad-client.js";
 import {
   faceMeasurements,
@@ -2313,28 +2314,4 @@ function useStableCallback(fn) {
   const ref = useRef(fn);
   ref.current = fn;
   return /** @type {any} */ (useCallback((...args) => ref.current(...args), []));
-}
-
-// The Measure toggle's ruler.
-function RulerIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <rect
-        x="1.5"
-        y="5.5"
-        width="13"
-        height="5"
-        rx="1"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <path
-        d="M4.5 5.5v2.5M7.5 5.5v2M10.5 5.5v2.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
