@@ -3,7 +3,8 @@
 // place and a unit test can check it, rather than spread over JSX. It
 // describes what the listeners do — App.jsx's shell keys, Bench.jsx's and
 // Holes.jsx's selection keys, StlViewer's view keys and resize handles, the
-// undo hooks, the command palette's keys — so a change to one of those is a
+// undo hooks, the command palette's keys, the desktop app's menu bar
+// (desktop/menu.cjs) — so a change to one of those is a
 // change to a row here too. The palette shows the same keys as hints on its
 // commands (commandCatalog.js), and a unit test holds those to this table.
 //
@@ -63,6 +64,23 @@ export const SHORTCUT_SECTIONS = [
         action: "Redo",
       },
       { keys: [["Up/Down"]], action: "Step a number field (Shift: ten steps)" },
+      // The desktop app's menu bar (desktop/menu.cjs), whose keys work while
+      // typing in a field too. In a browser these chords are the browser's.
+      { keys: [["Mod", ","]], action: "Desktop app: open Settings" },
+      {
+        keys: [["Mod", "O"]],
+        action: "Desktop app: open an STL, STEP or 3MF model, or a bench file",
+      },
+      { keys: [["Mod", "E"]], action: "Desktop app: export the STL, as D does" },
+      {
+        keys: [
+          ["Mod", "1"],
+          ["Mod", "2"],
+          ["Mod", "3"],
+        ],
+        action: "Desktop app: switch to the Library, the Bench or Holes",
+      },
+      { keys: [["Mod", "F"]], action: "Desktop app: search, as / does" },
     ],
   },
   {
@@ -153,7 +171,7 @@ export const SHORTCUT_SECTIONS = [
         action: "A cutout's square handles resize it, keeping the opposite edge ({Alt}: from the centre)",
       },
       { keys: [["Arrows"]], action: "Nudge the selected holes one grid step along their face (Shift: ten)" },
-      { keys: [["A"]], action: "Select every hole" },
+      { keys: [["A"], ["Mod", "A"]], action: "Select every hole" },
       { keys: [["R"]], action: "Repeat the selected hole in a row, a grid or a circle" },
       { keys: [["Delete"], ["Backspace"]], action: "Delete the selected holes" },
       { keys: [["D"]], action: "Download the model's STL, holes drilled" },

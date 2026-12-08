@@ -8,8 +8,10 @@ import {
   isTextEntry,
   paletteShortcut,
   pickerUndoKey,
+  selectAllShortcut,
   undoShortcut,
 } from "../../src/lib/isEditableTarget.js";
+import { selectAllKeyListener } from "../../src/hooks/useCommands.js";
 import { undoKeyListener } from "../../src/hooks/useUndoShortcuts.js";
 
 // Just enough of a document for isBehindOpenDialog(): whether a modal
@@ -187,4 +189,81 @@ test("a user hotkey leaves repeats, taken keys, open dialogs and AltGr alone", (
   );
   openDialog = { contains: () => false };
   assert.equal(ignoresHotkey(key("l", mod)), true);
+});
+
+test("Mod+A is select-all: the platform's modifier, the key labelled A, no other modifier", () => {
+  assert.equal(selectAllShortcut(key("a", { metaKey: true }), true), true);
+  assert.equal(selectAllShortcut(key("A", { ctrlKey: true }), false), true);
+  // The other platform's modifier, and plain A (the Holes tab's own key).
+  assert.equal(selectAllShortcut(key("a", { ctrlKey: true }), true), false);
+  assert.equal(selectAllShortcut(key("a", { metaKey: true }), false), false);
+  assert.equal(selectAllShortcut(key("a"), true), false);
+  // Shift or Alt makes it another chord (a user hotkey may be Mod+Shift+A).
+  assert.equal(selectAllShortcut(key("a", { metaKey: true, shiftKey: true }), true), false);
+  assert.equal(selectAllShortcut(key("a", { ctrlKey: true, altKey: true }), false), false);
+  assert.equal(selectAllShortcut({ ...key("a", { metaKey: true }), key: undefined }, true), false);
+});
+
+test("Mod+A outside a text field selects every hole and never the page's text", () => {
+  const mod = isMacPlatform() ? { metaKey: true } : { ctrlKey: true };
+  const ran = [];
+  let offered = true;
+  const registry = {
+    run(id) {
+      ran.push(id);
+      return offered;
+    },
+  };
+  const listener = selectAllKeyListener(registry, globalThis.document);
+
+  const onPage = key("a", mod);
+  listener(onPage);
+  assert.equal(onPage.defaultPrevented, true);
+  assert.deepEqual(ran, ["holes.selectAll"]);
+
+  // A text field keeps its own select-all: not cancelled, not handled.
+  for (const field of [
+    input("text"),
+    input("number"),
+    { tagName: "TEXTAREA" },
+    { isContentEditable: true },
+  ]) {
+    const typing = key("a", mod, field);
+    listener(typing);
+    assert.equal(typing.defaultPrevented, false);
+  }
+  // A checkbox or a select has no text to select: the key is the app's.
+  const ticked = key("a", mod, input("checkbox"));
+  listener(ticked);
+  assert.equal(ticked.defaultPrevented, true);
+  assert.deepEqual(ran, ["holes.selectAll", "holes.selectAll"]);
+
+  // On a tab with no holes the command is not on offer: nothing is
+  // selected, and the page's text is not either.
+  offered = false;
+  const library = key("a", mod);
+  listener(library);
+  assert.equal(library.defaultPrevented, true);
+
+  // From behind a dialog, held down, or taken already (a handle drag):
+  // cancelled, and nothing runs.
+  ran.length = 0;
+  offered = true;
+  openDialog = { contains: () => false };
+  const behind = key("a", mod);
+  listener(behind);
+  assert.equal(behind.defaultPrevented, true);
+  openDialog = null;
+  listener(key("a", { ...mod, repeat: true }));
+  listener(key("a", { ...mod, defaultPrevented: true }));
+  assert.deepEqual(ran, []);
+
+  // Plain A is the Holes tab's own key, and another chord someone else's.
+  const plain = key("a");
+  listener(plain);
+  const shifted = key("a", { ...mod, shiftKey: true });
+  listener(shifted);
+  assert.equal(plain.defaultPrevented, false);
+  assert.equal(shifted.defaultPrevented, false);
+  assert.deepEqual(ran, []);
 });

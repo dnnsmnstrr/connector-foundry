@@ -107,6 +107,45 @@ test("blocked storage reads as the default and still takes a new value for the s
   assert.equal(prefs.getGridSnap(), 2);
 });
 
+// --- Default slicer ----------------------------------------------------------
+const SLICER_KEY = "connector-foundry.defaultSlicer";
+
+test("the default slicer is the system's own until one is stored, and a stored value has to be an id", async (t) => {
+  t.after(() => delete globalThis.localStorage);
+  assert.equal((await gridPrefs(memoryStorage())).getDefaultSlicer(), null);
+  assert.equal(
+    (await gridPrefs(memoryStorage({ [SLICER_KEY]: "prusaslicer" }))).getDefaultSlicer(),
+    "prusaslicer",
+  );
+  for (const bad of ["", "PrusaSlicer", "/Applications/PrusaSlicer.app", "open -a x", "x".repeat(41)]) {
+    assert.equal((await gridPrefs(memoryStorage({ [SLICER_KEY]: bad }))).getDefaultSlicer(), null, bad);
+  }
+});
+
+test("choosing a slicer stores its id and notifies on a change; the system's own clears it", async (t) => {
+  t.after(() => delete globalThis.localStorage);
+  const storage = memoryStorage();
+  const prefs = await gridPrefs(storage);
+  let calls = 0;
+  const off = prefs.subscribeDefaultSlicer(() => calls++);
+  prefs.setDefaultSlicer("orcaslicer");
+  assert.equal(storage.map.get(SLICER_KEY), "orcaslicer");
+  assert.equal(prefs.getDefaultSlicer(), "orcaslicer");
+  prefs.setDefaultSlicer("orcaslicer");
+  assert.equal(calls, 1);
+  prefs.setDefaultSlicer(null);
+  assert.equal(storage.map.has(SLICER_KEY), false);
+  assert.equal(prefs.getDefaultSlicer(), null);
+  assert.equal(calls, 2);
+  // Not an id: the system's own, never the value as given.
+  prefs.setDefaultSlicer("cura");
+  prefs.setDefaultSlicer("C:\\Program Files\\Cura\\cura.exe");
+  assert.equal(prefs.getDefaultSlicer(), null);
+  assert.equal(storage.map.has(SLICER_KEY), false);
+  assert.equal(calls, 4);
+  off();
+});
+
 // --- Command palette recents ----------------------------------------------------
 const RECENTS_KEY = "connector-foundry.commandRecents";
 

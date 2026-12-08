@@ -93,7 +93,7 @@ in TinkerCAD:
   the part stays centred, and height grows upward; a corner handle changes width and depth
   together. Counts move in their own steps (a Gridfinity unit, a grid cell, half a Skådis
   column); lengths snap to the **Grid** in the viewer's toolbar (Off, or 0.1 to 5 mm; 0.5 mm
-  unless you change it — Settings → Editing has the same setting). `Esc` cancels a drag. A drag
+  unless you change it — Settings → General has the same setting). `Esc` cancels a drag. A drag
   stops at sizes that still render in a few seconds in the browser and fit a large print bed
   (8 × 8 Gridfinity units, say); the sidebar's fields go further.
 - **Click** a handle (or Tab to it and press Enter) to type an exact size in mm. A corner

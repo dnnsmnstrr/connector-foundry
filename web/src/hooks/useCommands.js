@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { commandRegistry } from "../lib/commands.js";
-import { paletteShortcut } from "../lib/isEditableTarget.js";
+import { isTextEntry, paletteShortcut, selectAllShortcut } from "../lib/isEditableTarget.js";
 
 // The React side of the command registry (lib/commands.js): how App, the
 // tabs and the viewer offer commands, and how Mod+K reaches the palette.
@@ -102,4 +102,40 @@ export function usePaletteShortcut(onOpen, registry = commandRegistry) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [registry]);
+}
+
+/**
+ * Mod+A outside a text field never selects the page's text: it selects
+ * every hole where the Holes tab offers that (its `holes.selectAll`, the
+ * "A" key's command), and nothing anywhere else. A text field keeps the
+ * key for its own select-all. The key is cancelled even when nothing is
+ * selected — from behind a dialog, on a tab with nothing to select, held
+ * down — because the browser's meaning for it is the one thing not wanted;
+ * in the desktop app that also keeps it from the Edit menu's Select All,
+ * which would do the same to the page.
+ * @param {import("../lib/commands.js").CommandRegistry} [registry]
+ */
+export function useSelectAllShortcut(registry = commandRegistry) {
+  useEffect(() => {
+    const onKeyDown = selectAllKeyListener(registry);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [registry]);
+}
+
+/**
+ * The keydown listener, outside React so the unit tests can drive it.
+ * @param {{ run: (id: string) => boolean }} registry
+ * @param {{ querySelector: (selector: string) => unknown } | null} [doc]
+ * @returns {(e: KeyboardEvent) => void}
+ */
+export function selectAllKeyListener(registry, doc = globalThis.document ?? null) {
+  return (e) => {
+    if (!selectAllShortcut(e) || isTextEntry(e.target)) return;
+    // Taken already: a handle drag swallows every key (StlViewer).
+    const taken = e.defaultPrevented;
+    e.preventDefault();
+    if (taken || e.repeat || doc?.querySelector("dialog[open]")) return;
+    registry.run("holes.selectAll");
+  };
 }

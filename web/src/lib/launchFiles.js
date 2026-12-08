@@ -17,6 +17,14 @@ export const MODEL_EXTENSIONS = [".stl", ".step", ".stp", ".3mf"];
 const BENCH_EXTENSION = ".bench.json";
 
 /**
+ * What "Open a file…" (App.jsx's `app.openFile`, the palette's file chooser) offers: the models and
+ * a bench file. ".json" too, as the bench's own import has it: a file
+ * chooser that knows only the last extension greys out "x.bench.json"
+ * otherwise. launchFileKind() still decides by the whole name.
+ */
+export const OPEN_FILE_ACCEPT = [...MODEL_EXTENSIONS, BENCH_EXTENSION, ".json", "application/json"].join(",");
+
+/**
  * The cache the service worker (src/sw.js) puts a shared file in, and the
  * URL it is stored under, relative to the app's page. Not a `cf-` cache:
  * those are deleted when a new build's worker takes over, which can be

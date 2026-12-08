@@ -124,6 +124,7 @@ test(
 
       await page.keyboard.press("s");
       const settings = page.getByRole("dialog", { name: "Settings" });
+      await settings.getByRole("tab", { name: "Updates" }).click();
       await settings.getByRole("button", { name: "Check for updates" }).click();
       await page.keyboard.press("Escape");
       await expect(settings).toHaveCount(0);

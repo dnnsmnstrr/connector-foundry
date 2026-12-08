@@ -66,17 +66,19 @@ export default function McpSettings() {
           text="Lets a coding agent on this computer, like Claude Code, work in this window over MCP: find and attach parts, load benches and run commands. You see what it does, and Undo reverses it. Only programs with the token can connect."
         />
       </h4>
-      <label className="field field-checkbox">
-        <input
-          type="checkbox"
-          checked={status?.enabled ?? false}
-          disabled={!status}
-          onChange={(e) => mcp.setEnabled(e.target.checked)}
-        />
-        <span className="field-label">Let coding agents use the app (MCP)</span>
-      </label>
+      <div className="settings-group">
+        <label className="field field-checkbox">
+          <input
+            type="checkbox"
+            checked={status?.enabled ?? false}
+            disabled={!status}
+            onChange={(e) => mcp.setEnabled(e.target.checked)}
+          />
+          <span className="field-label">Let coding agents use the app (MCP)</span>
+        </label>
+      </div>
       {status?.enabled && status.token && (
-        <div className="settings-mcp">
+        <div className="settings-group settings-mcp">
           <label className="field">
             <span className="field-label">Address</span>
             <input type="text" readOnly value={status.url} onFocus={(e) => e.target.select()} />

@@ -105,7 +105,7 @@ stays. A cutout may still hang over the face's edge to notch it — only its cen
 the face. The arrow keys nudge the selected holes along their face by one Grid step (Shift: ten),
 and refuse, with a note, a step that would take one off it.
 
-The **Grid** — in the viewer's toolbar (on a phone, in the command palette) and Settings → Editing,
+The **Grid** — in the viewer's toolbar (on a phone, in the command palette) and Settings → General,
 all one setting — is what those steps and sizes snap to, and where a click away from the snap
 points lands: 0.5 mm unless you change it (0.1 to 5 mm); Off places, drags and sizes exactly
 (an arrow key then nudges 0.5 mm).
@@ -119,6 +119,16 @@ lasts until the page reloads, through switches to the other tabs. `A` selects ev
 downloads the STL; `?` lists every shortcut. The
 model and its holes come back after a reload or a relaunch (the app keeps the workspace in this
 browser), but the undo history does not: the first undo after reopening stays within this session.
+
+**AI agents.** An agent the app is open to (a browser's with WebMCP, or a coding agent in the
+[desktop app](DESKTOP.md#let-coding-agents-use-it)) drills by position rather than by a click: a
+side of the model (top, bottom, front, back, left or right) and the two coordinates across it, in
+the model's own millimetres. Each hole starts on the first surface that side shows at the spot,
+so a spot inside an open bin lands on its floor. It gets the type under **New holes**, or one the
+agent names for that call, turned on its face and with its own sizes if asked (a rectangular
+cutout with a width, a height and a depth is a pocket). A spot off the model, on a slope or a
+curve, or on a hole already there takes no hole, and the agent is told why. One request is one
+undo step, however many holes it made.
 
 **Repeat…** (or `R`) turns the selected hole into a pattern of the same hole on its face: a row (count,
 spacing, across or up the face), a grid (holes and spacing both ways, every other row optionally

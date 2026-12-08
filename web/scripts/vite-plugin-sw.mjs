@@ -1,8 +1,8 @@
 // Emits the app's service worker (src/sw.js → <outDir>/sw.js, at the
 // base, so its scope covers the workers under assets/ too — src/sw.js says
 // why) with
-// its build id filled in, and defines `__PUBLIC_VERSIONS__` and
-// `__BUILD_ID__` for the app's code.
+// its build id and version filled in, and defines `__PUBLIC_VERSIONS__`,
+// `__BUILD_ID__` and `__APP_VERSION__` for the app's code.
 //
 // The build id — the commit on CI (GITHUB_SHA's first twelve characters),
 // a timestamp locally — names the worker's cache (`cf-<id>`), so a new
@@ -11,6 +11,13 @@
 // ("dev" under the dev server, which has no worker): lib/webApp.js asks a
 // worker that has just taken over for its id, and only a different one
 // is an update to offer.
+//
+// The version is web/package.json's, the release's number. The worker
+// carries it so the page can name the build it offers to reload into
+// ("Version 0.8.0 is ready"), and the page gets its own as
+// `__APP_VERSION__` to tell a release from one more deploy of the version
+// it already runs — which most deploys are, and why the id, not the
+// version, decides whether there is an update at all.
 //
 // `__PUBLIC_VERSIONS__` maps an unhashed public file to a hash of its
 // content, and lib/publicAsset.js appends it to the file's URL
@@ -30,7 +37,7 @@
 // run again in the worker pass and emit sw.js a second time.
 //
 // src/sw.js is not a Vite entry: it is a classic script read as text and
-// emitted as an asset, untouched except for the token, since bundling
+// emitted as an asset, untouched except for its two tokens, since bundling
 // could add an `import` or a helper the service worker scope cannot run.
 // There is no `apply: "build"`: generateBundle only runs in a build
 // anyway, and the `define` is needed in dev too, where
@@ -81,28 +88,65 @@ export function buildId(env = process.env, now = Date.now) {
   return (env.GITHUB_SHA ?? "").slice(0, 12) || now().toString(36);
 }
 
+/** The placeholder in src/sw.js, written there as `const APP_VERSION = "__APP_VERSION__";`. */
+export const APP_VERSION_TOKEN = "__APP_VERSION__";
+
 /**
- * The worker's source with the token replaced. The token must be there
- * exactly once: a renamed or duplicated one would ship a worker whose
- * cache is named after the placeholder, which every build would share.
- * @param {string} source
- * @param {string} id
+ * The app's version: web/package.json's, which a release bumps.
+ * @param {string} [file]
+ * @returns {string}
  */
-export function withBuildId(source, id) {
-  const quoted = JSON.stringify(BUILD_ID_TOKEN);
+export function appVersion(file = path.join(WEB, "package.json")) {
+  return JSON.parse(fs.readFileSync(file, "utf8")).version;
+}
+
+/**
+ * `source` with a quoted token replaced by a value. The token must be
+ * there exactly once: a renamed or duplicated one would ship a worker that
+ * still carries the placeholder.
+ * @param {string} source
+ * @param {string} token
+ * @param {string} value
+ */
+function withToken(source, token, value) {
+  const quoted = JSON.stringify(token);
   const at = source.indexOf(quoted);
   if (at === -1 || source.indexOf(quoted, at + 1) !== -1) {
     throw new Error(`vite-plugin-sw: expected ${quoted} exactly once in ${SOURCE}`);
   }
-  return source.replace(quoted, JSON.stringify(id));
+  return source.replace(quoted, JSON.stringify(value));
 }
 
 /**
- * @param {{ id?: string, publicDir?: string }} [options] the build id
- *   (computed once from the environment when not given) and where the
- *   public files are; tests pass their own
+ * The worker's source with the build id in place of its token. Left as the
+ * placeholder, it would name a cache that every build shares.
+ * @param {string} source
+ * @param {string} id
  */
-export default function serviceWorkerPlugin({ id = buildId(), publicDir = PUBLIC } = {}) {
+export function withBuildId(source, id) {
+  return withToken(source, BUILD_ID_TOKEN, id);
+}
+
+/**
+ * The worker's source with the app's version in place of its token.
+ * @param {string} source
+ * @param {string} version
+ */
+export function withAppVersion(source, version) {
+  return withToken(source, APP_VERSION_TOKEN, version);
+}
+
+/**
+ * @param {{ id?: string, version?: string, publicDir?: string }} [options]
+ *   the build id (computed once from the environment when not given), the
+ *   app's version (web/package.json's) and where the public files are;
+ *   tests pass their own
+ */
+export default function serviceWorkerPlugin({
+  id = buildId(),
+  version = appVersion(),
+  publicDir = PUBLIC,
+} = {}) {
   return {
     name: "foundry-service-worker",
     /**
@@ -116,6 +160,7 @@ export default function serviceWorkerPlugin({ id = buildId(), publicDir = PUBLIC
         define: {
           __PUBLIC_VERSIONS__: JSON.stringify(versions),
           __BUILD_ID__: JSON.stringify(build ? id : "dev"),
+          __APP_VERSION__: JSON.stringify(version),
         },
       };
     },
@@ -123,7 +168,7 @@ export default function serviceWorkerPlugin({ id = buildId(), publicDir = PUBLIC
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: withBuildId(fs.readFileSync(SOURCE, "utf8"), id),
+        source: withAppVersion(withBuildId(fs.readFileSync(SOURCE, "utf8"), id), version),
       });
     },
   };

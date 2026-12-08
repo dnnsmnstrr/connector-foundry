@@ -11,6 +11,7 @@ import Bench from "./Bench.jsx";
 import Holes from "./Holes.jsx";
 import Library from "./Library.jsx";
 import CommandPalette, { CommandPaletteBoundary } from "./components/CommandPalette.jsx";
+import GitHubMark from "./components/GitHubMark.jsx";
 import ModeErrorBoundary from "./components/ModeErrorBoundary.jsx";
 import RenderActivity from "./components/RenderActivity.jsx";
 import InstallSheet from "./components/InstallSheet.jsx";
@@ -20,8 +21,9 @@ import SettingsIcon from "./components/SettingsIcon.jsx";
 import ShortcutsModal from "./components/ShortcutsModal.jsx";
 import { useBenchSession } from "./hooks/useBenchSession.js";
 import { useCatalogue, useGlobalDefaults } from "./hooks/useCatalogue.js";
-import { useCommands, usePaletteShortcut } from "./hooks/useCommands.js";
+import { useCommands, usePaletteShortcut, useSelectAllShortcut } from "./hooks/useCommands.js";
 import { useDesktopMcp } from "./hooks/useDesktopMcp.js";
+import { useSlicerChoice } from "./hooks/useSlicerChoice.js";
 import { useUserCommands } from "./hooks/useUserCommands.js";
 import { useWebApp } from "./hooks/useWebApp.js";
 import iconUrl from "../desktop/icon.svg";
@@ -83,12 +85,14 @@ import { SETTINGS_EXTENSION, downloadSettings, importSettingsFile } from "./lib/
 import { chordText } from "./lib/shortcuts.js";
 import { isNativeApp, onNativeBack } from "./lib/nativeApp.js";
 import {
+  OPEN_FILE_ACCEPT,
   SHARE_ENTRY,
   SHARE_PARAM,
   launchFileKind,
   takeSharedFile,
   watchLaunchFiles,
 } from "./lib/launchFiles.js";
+import { reportDesktopTab, runMenuCommands, watchDesktopMenu } from "./lib/desktopMenu.js";
 import { promptInstall } from "./lib/webApp.js";
 import { tabBridge } from "./lib/webmcp.js";
 import {
@@ -205,24 +209,6 @@ function SearchIcon() {
   );
 }
 
-function GitHubMark() {
-  return (
-    <svg
-      className="nav-link-icon"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        fill="currentColor"
-        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-      />
-    </svg>
-  );
-}
-
 // The workspace under the nav. The sidebar's width (dragged on its edge,
 // components/SidebarResizer.jsx) goes onto it as --sidebar-width straight
 // from the store, through a ref, not through React state: a drag changes it
@@ -295,6 +281,8 @@ export default function App() {
   const { assembly, importedParts } = useBenchSession();
   // The desktop app's MCP server for coding agents; null in a browser.
   const desktopMcp = useDesktopMcp();
+  // The desktop app's choice of slicer, for the palette's Default slicer page.
+  const slicerChoice = useSlicerChoice();
   // Library's current { part, params }, kept in a ref (it changes on
   // every parameter keystroke; nothing here needs to re-render for it).
   // Read by switchToBench() when the "Bench follows Library" setting is
@@ -728,6 +716,15 @@ export default function App() {
   const openPalette = () => (commandRegistry.home() ?? (() => setPalette({ path: [] })))();
   usePaletteShortcut(() => setPalette({ path: [] }));
   useEffect(() => commandRegistry.setOpener((id) => setPalette({ path: [id] })), []);
+  // The desktop app's menu bar (lib/desktopMenu.js): Settings… under
+  // Cmd/Ctrl+, Export STL… under Mod+E, Find… under Mod+F and the tabs
+  // under Mod+1 to 3 run the commands below, and the tabs', by id. An item
+  // chosen with no window open is taken once this one has mounted, by
+  // when those commands are on offer. View ticks the tab it is told of.
+  useEffect(() => watchDesktopMenu((ids) => runMenuCommands(ids, commandRegistry)), []);
+  useEffect(() => reportDesktopTab(mode), [mode]);
+  // Mod+A outside a text field: every hole, never the page's text.
+  useSelectAllShortcut();
 
   // A part in the Library — from the palette on another tab, where the
   // Library's own part commands aren't mounted, or a user's command with
@@ -886,6 +883,13 @@ export default function App() {
         run: toggleSidebar,
       }),
       builtin("app.cancelRenders", { when: getRenderActivity() > 0, run: cancelRenders }),
+      // The palette's own file chooser (a page may only open one from a
+      // click or a key of the user's): what is chosen goes the way a file
+      // the app is opened with does. The desktop app's File > Open… asks
+      // in the main process instead (desktop/menu.cjs).
+      builtin("app.openFile", {
+        actions: [{ title: "Choose a file", file: { accept: OPEN_FILE_ACCEPT, onFile: setLaunchFile } }],
+      }),
       builtin("app.settings", { run: () => setSettingsOpen(true) }),
       builtin("app.grid", {
         subtitle: gridLabel(getGridSnap()),
@@ -918,6 +922,24 @@ export default function App() {
               section: "Circle detail",
               checked: detail() === value,
               actions: [{ title: "Use", run: () => setCircleDetail(value, detailDefault) }],
+            })),
+        }),
+      }),
+      builtin("app.defaultSlicer", {
+        when: slicerChoice.available,
+        subtitle: slicerChoice.chosen?.name ?? "System default",
+        page: () => ({
+          id: "default-slicer",
+          title: "Default slicer",
+          searchLabel: "Search slicers",
+          note: "The program Open in slicer hands a model to. System default is the one your computer opens 3MF files with.",
+          items: () =>
+            [{ id: null, name: "System default" }, ...(slicerChoice.slicers ?? [])].map((slicer) => ({
+              id: `app.defaultSlicer:${slicer.id ?? "system"}`,
+              title: slicer.name,
+              section: "Default slicer",
+              checked: (slicerChoice.chosen?.id ?? null) === slicer.id,
+              actions: [{ title: "Use", run: () => slicerChoice.choose(slicer.id) }],
             })),
         }),
       }),
@@ -1060,16 +1082,21 @@ export default function App() {
           </button>
           <RenderActivity />
           <UpdateNotice />
-          <a
-            className="mode-tab nav-link"
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Source code and desktop apps on GitHub"
-            aria-label="GitHub"
-          >
-            <GitHubMark />
-          </a>
+          {/* The desktop app's header is its title bar, with the window's
+              controls in it: there the link is in Settings, beside Guides
+              (SettingsModal.jsx). */}
+          {!document.documentElement.classList.contains("desktop") && (
+            <a
+              className="mode-tab nav-link"
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Source code and desktop apps on GitHub"
+              aria-label="GitHub"
+            >
+              <GitHubMark />
+            </a>
+          )}
           <button
             type="button"
             className="mode-tab settings-tab"

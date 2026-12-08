@@ -7,3 +7,7 @@ declare const __PUBLIC_VERSIONS__: Record<string, string>;
 // cache and which a worker that took over reports (lib/webApp.js); "dev"
 // under the dev server.
 declare const __BUILD_ID__: string;
+// The app's version (web/package.json's), which the page compares with the
+// version a worker of a newer build reports, to name it in the update
+// notice (lib/webApp.js).
+declare const __APP_VERSION__: string;

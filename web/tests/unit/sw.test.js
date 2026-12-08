@@ -316,6 +316,10 @@ test("asked which build it is, the worker answers on the port it was given, and 
   worker.listeners.message({ data: null, ports: [] });
   worker.listeners.message({ data: { type: "build-id" }, ports: [] });
   assert.deepEqual(answers, ["__BUILD_ID__"]);
+  // And which version, for the page's update notice to name.
+  worker.listeners.message({ data: { type: "app-version" }, ports: [port] });
+  worker.listeners.message({ data: { type: "app-version" }, ports: [] });
+  assert.deepEqual(answers, ["__BUILD_ID__", "__APP_VERSION__"]);
 });
 
 // The manifest's share_target: Android posts the shared file to app/share.

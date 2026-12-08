@@ -92,6 +92,13 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "General",
     keywords: ["stop", "abort", "rendering"],
   },
+  // No key hint: Mod+O is the desktop app's menu's (desktop/menu.cjs),
+  // which asks for the file itself; in a browser the chord is the browser's.
+  "app.openFile": {
+    title: "Open a file…",
+    section: "General",
+    keywords: ["import", "load", "model", "stl", "step", "3mf", "bench file", "bench.json"],
+  },
   // --- Settings
   "app.settings": {
     title: "Open Settings",
@@ -105,6 +112,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     title: "Circle detail…",
     section: "Settings",
     keywords: ["$fn", "resolution", "quality", "facets", "smooth"],
+  },
+  // The desktop app's: which program Open in slicer starts.
+  "app.defaultSlicer": {
+    title: "Default slicer…",
+    section: "Settings",
+    keywords: ["open in slicer", "prusaslicer", "orcaslicer", "bambu", "cura", "3mf", "print", "program"],
   },
   "app.benchFollowsLibrary": {
     title: "Start an empty Bench with the Library's part",

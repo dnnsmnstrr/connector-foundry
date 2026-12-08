@@ -81,6 +81,35 @@ test("a model opened with the app from the Library is imported on the Bench", as
   await expect(dialog.getByRole("button", { name: "Use as base part", exact: true })).toBeVisible();
 });
 
+test("the palette's Open a file… goes the same way, and Mod+A never selects the page", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/app/");
+  await expect(page.getByRole("button", { name: "Download STL", exact: true })).toBeEnabled();
+
+  // Outside a text field Mod+A is not the browser's select-all; in one it
+  // is the field's own.
+  await page.locator(".mode-tabs").click({ position: { x: 2, y: 2 } });
+  await page.keyboard.press("ControlOrMeta+a");
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+  const search = page.getByRole("searchbox", { name: "Search parts" });
+  await search.fill("plate");
+  await page.keyboard.press("ControlOrMeta+a");
+  expect(await search.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 5]);
+  await search.fill("");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("open a file");
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (
+    await chooser
+  ).setFiles({ name: "bracket.stl", mimeType: "model/stl", buffer: Buffer.from(cubeBytes) });
+  await expect(page.locator(".mode-tab.active")).toContainText("Bench");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog.getByRole("heading", { name: "Import a model as the base part" })).toBeVisible();
+});
+
 test("a model opened while Holes is the open tab is the model to drill", async ({ page }) => {
   await setUp(page);
   await page.goto("/app/#mode=holes");

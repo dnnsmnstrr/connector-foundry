@@ -8,11 +8,18 @@
 // while a slow-starting slicer is still reading it. Directories older than a
 // day are swept up on the next open.
 //
-// First tries the operating system's registered handler for the file
-// (Electron's shell.openPath(), which resolves to "" when the file was handed
-// over, or an error string when no program claims the extension). When the
-// system has no handler associated with .3mf/.stl yet, falls back to launching
-// the first known slicer found in the platform's standard install locations.
+// Which program gets the file: the slicer the user picked in Settings, when
+// the page names one and it is still installed. Otherwise the operating
+// system's registered handler for the file (Electron's shell.openPath(), which
+// resolves to "" when the file was handed over, or an error string when no
+// program claims the extension), and when the system has no handler
+// associated with .3mf/.stl yet, the first known slicer found in the
+// platform's standard install locations.
+//
+// The page picks by id, from the list of what is installed
+// (listInstalledSlicers()); it never names a path, so a choice that reached
+// it from a shared settings file can only start a program from the tables
+// below.
 //
 // Electron-free so it is unit-tested directly in Node
 // (tests/unit/desktop-slicer.test.js); main.cjs supplies tempRoot and
@@ -30,35 +37,46 @@ const STALE_TEMP_MS = 24 * 60 * 60 * 1000;
 const SLICER_EXTENSIONS = Object.freeze([".3mf", ".stl"]);
 const UNSAFE_CHARS = /[/\\:*?"<>|\p{Cc}]+/gu;
 
-// Known desktop slicers in the order tried when the OS has no default handler
-// associated with .3mf or .stl yet.
+// Known desktop slicers, in the order Settings lists them and in which they
+// are tried when the OS has no default handler associated with .3mf or .stl
+// yet. `id` is what the page stores as the user's choice: the same on every
+// platform, so a choice survives a settings file moved to another computer.
+// Two rows with one id are two places the same slicer installs to.
 const MAC_SLICERS = Object.freeze([
-  { name: "OrcaSlicer", rel: "OrcaSlicer.app" },
-  { name: "Bambu Studio", rel: "BambuStudio.app" },
-  { name: "PrusaSlicer", rel: "PrusaSlicer.app" },
-  { name: "PrusaSlicer", rel: path.posix.join("Original Prusa Drivers", "PrusaSlicer.app") },
-  { name: "SuperSlicer", rel: "SuperSlicer.app" },
-  { name: "UltiMaker Cura", rel: "UltiMaker-Cura.app" },
-  { name: "UltiMaker Cura", rel: "UltiMaker Cura.app" },
-  { name: "ElegooSlicer", rel: "ElegooSlicer.app" },
-  { name: "Creality Print", rel: "Creality Print.app" },
-  { name: "AnycubicSlicerNext", rel: "AnycubicSlicerNext.app" },
+  { id: "orcaslicer", name: "OrcaSlicer", rel: "OrcaSlicer.app" },
+  { id: "bambu-studio", name: "Bambu Studio", rel: "BambuStudio.app" },
+  { id: "prusaslicer", name: "PrusaSlicer", rel: "PrusaSlicer.app" },
+  {
+    id: "prusaslicer",
+    name: "PrusaSlicer",
+    rel: path.posix.join("Original Prusa Drivers", "PrusaSlicer.app"),
+  },
+  { id: "superslicer", name: "SuperSlicer", rel: "SuperSlicer.app" },
+  { id: "cura", name: "UltiMaker Cura", rel: "UltiMaker-Cura.app" },
+  { id: "cura", name: "UltiMaker Cura", rel: "UltiMaker Cura.app" },
+  { id: "elegooslicer", name: "ElegooSlicer", rel: "ElegooSlicer.app" },
+  { id: "creality-print", name: "Creality Print", rel: "Creality Print.app" },
+  { id: "anycubic-slicer-next", name: "AnycubicSlicerNext", rel: "AnycubicSlicerNext.app" },
 ]);
 
 const WINDOWS_SLICERS = Object.freeze([
-  { name: "OrcaSlicer", rel: path.win32.join("OrcaSlicer", "orca-slicer.exe") },
-  { name: "Bambu Studio", rel: path.win32.join("Bambu Studio", "bambu-studio.exe") },
-  { name: "PrusaSlicer", rel: path.win32.join("Prusa3D", "PrusaSlicer", "prusa-slicer.exe") },
-  { name: "SuperSlicer", rel: path.win32.join("SuperSlicer", "superslicer.exe") },
-  { name: "UltiMaker Cura", rel: path.win32.join("UltiMaker Cura", "UltiMaker-Cura.exe") },
+  { id: "orcaslicer", name: "OrcaSlicer", rel: path.win32.join("OrcaSlicer", "orca-slicer.exe") },
+  { id: "bambu-studio", name: "Bambu Studio", rel: path.win32.join("Bambu Studio", "bambu-studio.exe") },
+  {
+    id: "prusaslicer",
+    name: "PrusaSlicer",
+    rel: path.win32.join("Prusa3D", "PrusaSlicer", "prusa-slicer.exe"),
+  },
+  { id: "superslicer", name: "SuperSlicer", rel: path.win32.join("SuperSlicer", "superslicer.exe") },
+  { id: "cura", name: "UltiMaker Cura", rel: path.win32.join("UltiMaker Cura", "UltiMaker-Cura.exe") },
 ]);
 
 const LINUX_SLICERS = Object.freeze([
-  { name: "OrcaSlicer", bin: "orca-slicer" },
-  { name: "Bambu Studio", bin: "bambu-studio" },
-  { name: "PrusaSlicer", bin: "prusa-slicer" },
-  { name: "SuperSlicer", bin: "superslicer" },
-  { name: "UltiMaker Cura", bin: "cura" },
+  { id: "orcaslicer", name: "OrcaSlicer", bin: "orca-slicer" },
+  { id: "bambu-studio", name: "Bambu Studio", bin: "bambu-studio" },
+  { id: "prusaslicer", name: "PrusaSlicer", bin: "prusa-slicer" },
+  { id: "superslicer", name: "SuperSlicer", bin: "superslicer" },
+  { id: "cura", name: "UltiMaker Cura", bin: "cura" },
 ]);
 
 /**
@@ -109,21 +127,45 @@ function checkSlicerBytes(bytes) {
 }
 
 /**
- * Finds the first installed desktop slicer in standard locations on `platform`.
- * @param {{
+ * An installed slicer: its id and name from the tables above, and what to start.
+ * @typedef {{ id: string, name: string, target: string, kind: "mac-app" | "binary" }} InstalledSlicer
+ */
+/**
+ * Where to look for slicers; the defaults are this computer's.
+ * @typedef {{
  *   platform?: NodeJS.Platform,
  *   env?: NodeJS.ProcessEnv,
  *   homedir?: string,
  *   existsSync?: (p: string) => boolean,
- * }} [options]
- * @returns {{ name: string, target: string, kind: "mac-app" | "binary" } | null}
+ * }} SlicerLookup
  */
-function findInstalledSlicer({
+
+/**
+ * Every known desktop slicer installed in a standard location on `platform`,
+ * in the tables' order, each once: the first place it is found in.
+ * @param {SlicerLookup} [options]
+ * @returns {InstalledSlicer[]}
+ */
+function listInstalledSlicers({
   platform = process.platform,
   env = process.env,
   homedir = os.homedir(),
   existsSync = fs.existsSync,
 } = {}) {
+  /** @type {InstalledSlicer[]} */
+  const found = [];
+  /**
+   * @param {{ id: string, name: string }[]} slicers
+   * @param {(slicer: any) => string[]} places where one may be, likeliest first
+   * @param {"mac-app" | "binary"} kind
+   */
+  const look = (slicers, places, kind) => {
+    for (const slicer of slicers) {
+      if (found.some((f) => f.id === slicer.id)) continue;
+      const target = places(slicer).find((candidate) => existsSync(candidate));
+      if (target) found.push({ id: slicer.id, name: slicer.name, target, kind });
+    }
+  };
   if (platform === "darwin") {
     // The paths of the platform asked about, not of the one this runs on
     // (the Windows branch does the same): the unit tests ask about every
@@ -132,41 +174,33 @@ function findInstalledSlicer({
     const roots = ["/Applications", homedir ? path.posix.join(homedir, "Applications") : null].filter(
       Boolean,
     );
-    for (const { name, rel } of MAC_SLICERS) {
-      for (const root of roots) {
-        const candidate = path.posix.join(root, rel);
-        if (existsSync(candidate)) return { name, target: candidate, kind: "mac-app" };
-      }
-    }
-    return null;
-  }
-  if (platform === "win32") {
+    look(MAC_SLICERS, ({ rel }) => roots.map((root) => path.posix.join(root, rel)), "mac-app");
+  } else if (platform === "win32") {
     const roots = [
       env.ProgramFiles,
       env.LOCALAPPDATA ? path.win32.join(env.LOCALAPPDATA, "Programs") : null,
       env["ProgramFiles(x86)"],
     ].filter(Boolean);
-    for (const { name, rel } of WINDOWS_SLICERS) {
-      for (const root of roots) {
-        const candidate = path.win32.join(root, rel);
-        if (existsSync(candidate)) return { name, target: candidate, kind: "binary" };
-      }
-    }
-    return null;
+    look(WINDOWS_SLICERS, ({ rel }) => roots.map((root) => path.win32.join(root, rel)), "binary");
+  } else {
+    const pathDirs = (env.PATH ?? "").split(path.delimiter).filter(Boolean);
+    look(LINUX_SLICERS, ({ bin }) => pathDirs.map((dir) => path.join(dir, bin)), "binary");
   }
-  const pathDirs = (env.PATH ?? "").split(path.delimiter).filter(Boolean);
-  for (const { name, bin } of LINUX_SLICERS) {
-    for (const dir of pathDirs) {
-      const candidate = path.join(dir, bin);
-      if (existsSync(candidate)) return { name, target: candidate, kind: "binary" };
-    }
-  }
-  return null;
+  return found;
+}
+
+/**
+ * Finds the first installed desktop slicer in standard locations on `platform`.
+ * @param {SlicerLookup} [options]
+ * @returns {InstalledSlicer | null}
+ */
+function findInstalledSlicer(options) {
+  return listInstalledSlicers(options)[0] ?? null;
 }
 
 /**
  * Launches a found slicer with `filePath`.
- * @param {{ name: string, target: string, kind: "mac-app" | "binary" }} slicer
+ * @param {InstalledSlicer} slicer
  * @param {string} filePath
  * @returns {Promise<void>}
  */
@@ -215,13 +249,19 @@ function pruneStaleTempDirs(root, now) {
  * to the user's slicer. Resolves to `{ ok: true, path, slicer? }` or
  * `{ ok: false, error }` — never rejects, so the renderer always receives a
  * structured answer over IPC.
+ *
+ * `slicer` is the id of the one the user picked in Settings, from the page
+ * and so unchecked: anything that is not the id of an installed slicer
+ * (none picked, one since removed, a made-up value) means the system's own
+ * handler, as does a picked slicer that will not start.
  * @param {{
  *   bytes: unknown,
  *   filename: unknown,
+ *   slicer?: unknown,
  *   tempRoot?: string,
  *   openPath: (filePath: string) => Promise<string>,
- *   findSlicer?: () => { name: string, target: string, kind: "mac-app" | "binary" } | null,
- *   launchSlicer?: (slicer: { name: string, target: string, kind: "mac-app" | "binary" }, filePath: string) => Promise<void>,
+ *   listSlicers?: () => InstalledSlicer[],
+ *   launchSlicer?: (slicer: InstalledSlicer, filePath: string) => Promise<void>,
  *   now?: number,
  * }} options
  * @returns {Promise<{ ok: true, path: string, slicer?: string } | { ok: false, error: string }>}
@@ -229,9 +269,10 @@ function pruneStaleTempDirs(root, now) {
 async function openModelInSlicer({
   bytes,
   filename,
+  slicer,
   tempRoot = os.tmpdir(),
   openPath,
-  findSlicer = findInstalledSlicer,
+  listSlicers = listInstalledSlicers,
   launchSlicer = launchInstalledSlicer,
   now = Date.now(),
 }) {
@@ -256,6 +297,21 @@ async function openModelInSlicer({
     return { ok: false, error: `Couldn't write the temporary model file: ${err.message}` };
   }
 
+  // Looked up once per open, and only when needed: the user may have
+  // installed or removed a slicer since the last one.
+  let installed = null;
+  const slicers = () => (installed ??= listSlicers());
+
+  const chosen = typeof slicer === "string" ? slicers().find((s) => s.id === slicer) : undefined;
+  if (chosen) {
+    try {
+      await launchSlicer(chosen, filePath);
+      return { ok: true, path: filePath, slicer: chosen.name };
+    } catch {
+      /* It would not start: the system's own handler is the next best. */
+    }
+  }
+
   let openError = "";
   try {
     openError = (await openPath(filePath)) || "";
@@ -266,7 +322,8 @@ async function openModelInSlicer({
     return { ok: true, path: filePath };
   }
 
-  const fallback = findSlicer();
+  // Not the chosen one again: it has just failed to start.
+  const fallback = slicers().find((s) => s !== chosen);
   if (fallback) {
     try {
       await launchSlicer(fallback, filePath);
@@ -291,6 +348,7 @@ module.exports = {
   checkSlicerBytes,
   findInstalledSlicer,
   launchInstalledSlicer,
+  listInstalledSlicers,
   openModelInSlicer,
   pruneStaleTempDirs,
   sanitizeSlicerFilename,

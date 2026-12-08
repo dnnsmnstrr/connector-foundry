@@ -7,6 +7,23 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Desktop app: pick the slicer.** Settings → Printer has a **Default slicer**: the program
+  **Open in slicer** starts, from the slicers found installed on the computer (OrcaSlicer, Bambu
+  Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and
+  AnycubicSlicerNext). **System default**, the program the computer opens `.3mf` files with, is
+  what it did before and still does until one is picked. "Default slicer…" in the command
+  palette sets the same. A picked slicer that is later removed opens the system's own again.
+  This needs the full app update, not only the interface's.
+- **AI agents can drill holes.** A new tool, `add_holes`, for the browser's AI agent (WebMCP)
+  and for coding agents in the desktop app (MCP): holes in the Holes tab's model by a side of it
+  (top, bottom, front, back, left, right) and the coordinates across that side, where a person
+  clicks a face. They are of the tab's type for new holes, or one named for the call (an M3
+  screw, a Skådis slot), which can be turned on its face and given its own sizes (a rectangular
+  cutout 23 mm square and 2 mm deep is a pocket). A spot off the model, on a slope or on
+  a hole already there takes none, and the agent is told which and why. A call is one step to
+  undo, and its holes end up selected. `get_app_state` now gives an agent what it needs to aim:
+  the model's box, the type new holes get, and each hole's side and position. Before, an agent
+  could open a model in Holes and pick a hole type, but not place a hole.
 - **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam or plate)
   attached to a slot that faces sideways now goes on by one of them, so the two lie flat beside
   each other with their holes in line, instead of standing on end on that face. "Attached by"
@@ -33,6 +50,33 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   in the vertical layout on a phone held upright and the landscape one everywhere else (turn the
   phone and it follows, carrying on where it was). A Layout field picks either by hand, and
   "Copy link" and "Download" give the direct link to, or the file of, the version shown.
+- **The web app's update notice names the version.** "Version 0.8.0 is ready. Reload to update."
+  in place of "A new version is ready", as the desktop app's has it, and "Updated to version
+  0.8.0" after the reload. Between two releases the site still gets newer builds of the same
+  version, and the notice says so ("A newer build of version 0.7.0 is ready"). The button's
+  tooltip and the palette's **Reload to update** say the same.
+- **The desktop app's menu bar has the app's own items, under the keys other apps use.**
+  **Cmd+,** opens Settings from the app's menu on a Mac, **Ctrl+,** on Windows and Linux.
+  **Cmd/Ctrl+O** (File → Open…) asks for an STL, STEP or 3MF model or a bench file and opens it
+  as a file dropped on the window is; **Cmd/Ctrl+E** (File → Export STL…) downloads the open
+  tab's STL, as `D` does. **Cmd/Ctrl+F** goes to the search, as `/` does (Edit → Find…), and
+  **Cmd/Ctrl+1**, **2** and **3** switch to the Library, the Bench and Holes (View, with the
+  open tab ticked). They work while typing in a field too. The single keys (`S`, `D`, `1` to
+  `3`, `/`) stay as they are, and in a browser those chords remain the browser's own. Installed
+  apps get this with the full update, not an interface update.
+- **Settings is a preferences window.** Twice as wide, with its sections listed down the left
+  (General, Printer, Part list and, in the desktop app, Coding agents and Updates) and one shown
+  at a time; on a phone the list is a row of tabs over it. A section's settings are grouped in
+  cards, and a setting with one value is a row with its control at the right. The grid sizes are
+  under Printer; the Grid, the Bench's start and the backup are under General. A × at the top
+  right closes it, as Esc and a click outside do.
+- **The desktop app's GitHub link is in Settings**, beside Guides, instead of in the header,
+  which is the window's title bar there. The web app keeps it in the header.
+- **Cmd/Ctrl+A selects every hole in the Holes tab**, as `A` does, and no longer every word on
+  the page anywhere else. In a text field it still selects the field's text.
+- **Open a file…, in the command palette.** One file chooser for a model or a bench file from
+  any tab: a model goes to the Bench's import (to Holes's, when that is the open tab), a bench
+  file loads that bench.
 
 ## 0.7.0 — 2026-12-06
 

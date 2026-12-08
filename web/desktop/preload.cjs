@@ -1,4 +1,4 @@
-// What the desktop window's page may ask of the main process: six
+// What the desktop window's page may ask of the main process: seven
 // things, two of them for coding agents (mcp-server.cjs). The page stays
 // sandboxed with no Node; this is the whole surface, exposed as
 // window.foundryDesktop.
@@ -22,7 +22,8 @@
 //
 // `slicer` opens a rendered model (.3mf or .stl) directly in the user's
 // desktop slicer via a temporary file (slicer.cjs), skipping the Save
-// dialog.
+// dialog: in the one Settings names by its id, or the system's own. `list`
+// is the installed slicers Settings offers.
 //
 // `solidcraft` inserts a rendered model (.3mf or .stl) into the design open
 // in a running SolidCraft, through that app's control channel
@@ -31,6 +32,11 @@
 // `launchFiles` is a model or bench file the app was opened with
 // (launch-files.cjs): take() hands over the one that is waiting, if any,
 // and onFile() says when another has come in.
+//
+// `menu` is the menu bar's items that are the page's own commands
+// (menu.cjs: Settings…, Export STL…, Find…, the tabs): take() hands over
+// the ids of the one that was chosen, if any, and onCommand() says when
+// one has been. setTab() tells it which tab the page shows, for View's tick.
 
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -122,7 +128,8 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
     },
   },
   slicer: {
-    open: (bytes, filename) => ipcRenderer.invoke("slicer:open", { bytes, filename }),
+    open: (bytes, filename, slicer) => ipcRenderer.invoke("slicer:open", { bytes, filename, slicer }),
+    list: () => ipcRenderer.invoke("slicer:list"),
   },
   solidcraft: {
     send: (bytes, filename) => ipcRenderer.invoke("solidcraft:send", { bytes, filename }),
@@ -135,5 +142,15 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
       ipcRenderer.on("launch:file", handler);
       return () => ipcRenderer.removeListener("launch:file", handler);
     },
+  },
+  menu: {
+    take: () => ipcRenderer.invoke("menu:take"),
+    // Calls `listener` when an item was chosen and waits to be taken; returns the unsubscribe.
+    onCommand(listener) {
+      const handler = () => listener();
+      ipcRenderer.on("menu:command", handler);
+      return () => ipcRenderer.removeListener("menu:command", handler);
+    },
+    setTab: (tab) => ipcRenderer.send("menu:tab", String(tab)),
   },
 });

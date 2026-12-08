@@ -125,6 +125,7 @@ test("the manifest and its icons are served, and agree with the page", async ({ 
 test("a deploy reaches an app left open: it offers to reload, and says it updated", async ({ page }) => {
   const original = fs.readFileSync(SW_FILE, "utf8");
   const id = original.match(/const BUILD_ID = "([^"]+)"/)[1];
+  const version = original.match(/const APP_VERSION = "([^"]+)"/)[1];
   await page.goto("/app/");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -132,20 +133,29 @@ test("a deploy reaches an app left open: it offers to reload, and says it update
   await expect(reload).toHaveCount(0);
 
   try {
-    // The next deploy: the same worker under another build id (as long as
-    // this one, though the preview server reads the file afresh anyway).
-    fs.writeFileSync(SW_FILE, original.replace(`"${id}"`, `"${"z".repeat(id.length)}"`));
+    // The next deploy, a release: the same worker under another build id
+    // (as long as this one, though the preview server reads the file afresh
+    // anyway) and the next version.
+    fs.writeFileSync(
+      SW_FILE,
+      original
+        .replace(`"${id}"`, `"${"z".repeat(id.length)}"`)
+        .replace(`const APP_VERSION = "${version}"`, 'const APP_VERSION = "99.0.0"'),
+    );
     // What coming back to the foreground does by itself, asked for by
     // hand: the palette's Check for updates.
     await page.getByRole("button", { name: "Search commands and parts" }).click();
     await page.keyboard.type("check for updates");
     await page.keyboard.press("Enter");
     await expect(reload).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator(".command-hud")).toHaveText("A new version is ready. Reload to update.");
+    await expect(page.locator(".command-hud")).toHaveText("Version 99.0.0 is ready. Reload to update.");
+    await expect(reload).toHaveAttribute("title", /^Version 99\.0\.0 is ready\./);
 
-    // Nothing on the Holes tab to lose, so no question first.
+    // Nothing on the Holes tab to lose, so no question first. The reload
+    // names the version of the page it loads, which here is still this
+    // build's: only sw.js was "deployed".
     await Promise.all([page.waitForEvent("load"), reload.click()]);
-    await expect(page.locator(".command-hud")).toHaveText("Updated to the latest version");
+    await expect(page.locator(".command-hud")).toHaveText(`Updated to version ${version}`);
     await expect(reload).toHaveCount(0);
   } finally {
     fs.writeFileSync(SW_FILE, original);

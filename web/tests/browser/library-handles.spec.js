@@ -802,6 +802,7 @@ test("a Settings change re-renders a committed size without its ghost or its err
   await finish(page, 1);
   await expect(label).toBeHidden();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Printer" }).click();
   await page.getByRole("spinbutton", { name: "Fit clearance (mm)", exact: true }).fill("0.3");
   await expect.poll(() => jobCount(page)).toBe(3);
   // The render is the setting's, not the resize's.

@@ -48,62 +48,70 @@ export default function UpdateSettings() {
           text="The app checks GitHub for new releases and downloads them in the background, verified against their checksums. An update installs when you restart or quit the app. Nothing about you is sent."
         />
       </h4>
-      <p className="settings-update-status" role="status">
-        <span>
-          App version {status.version} · interface version {status.web}
-        </span>
-        <span className="muted">
-          {" — "}
-          {updateSummary(status)}
-          {status.state === "up-to-date" && status.checkedAt ? `, checked ${ago(status.checkedAt)}` : ""}
-        </span>
-      </p>
-      {status.shellNeeded && status.state !== "up-to-date" && (
-        <p className="muted settings-help">
-          Version {status.latest} changes the app itself, so it needs the full update. Until then, the
-          interface stays at {status.web}.
-        </p>
-      )}
-      {status.manual && status.state !== "up-to-date" && (
-        <p className="muted settings-help">{status.manual}</p>
-      )}
-      <div className="settings-backup">
-        {status.state === "ready" ? (
-          <button
-            type="button"
-            className="bench-modal-cancel settings-update-restart"
-            onClick={restartToUpdate}
-          >
-            {status.reload ? "Reload to update" : "Restart to update"}
-          </button>
-        ) : (
-          <button type="button" className="bench-modal-cancel" disabled={busy} onClick={checkForUpdates}>
-            Check for updates
-          </button>
-        )}
-        {showRelease && (
-          <a
-            className="bench-modal-cancel"
-            href={status.releaseUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            What's new in {status.latest}
-          </a>
-        )}
+      <div className="settings-group">
+        <div className="settings-update">
+          <p className="settings-update-status" role="status">
+            <span>
+              App version {status.version} · interface version {status.web}
+            </span>
+            <span className="muted">
+              {" — "}
+              {updateSummary(status)}
+              {status.state === "up-to-date" && status.checkedAt ? `, checked ${ago(status.checkedAt)}` : ""}
+            </span>
+          </p>
+          {status.shellNeeded && status.state !== "up-to-date" && (
+            <p className="muted settings-help">
+              Version {status.latest} changes the app itself, so it needs the full update. Until then, the
+              interface stays at {status.web}.
+            </p>
+          )}
+          {status.manual && status.state !== "up-to-date" && (
+            <p className="muted settings-help">{status.manual}</p>
+          )}
+          <div className="settings-backup">
+            {status.state === "ready" ? (
+              <button
+                type="button"
+                className="bench-modal-cancel settings-update-restart"
+                onClick={restartToUpdate}
+              >
+                {status.reload ? "Reload to update" : "Restart to update"}
+              </button>
+            ) : (
+              <button type="button" className="bench-modal-cancel" disabled={busy} onClick={checkForUpdates}>
+                Check for updates
+              </button>
+            )}
+            {showRelease && (
+              <a
+                className="bench-modal-cancel"
+                href={status.releaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                What's new in {status.latest}
+              </a>
+            )}
+          </div>
+        </div>
+        <label className="field field-checkbox">
+          <input
+            type="checkbox"
+            checked={status.autoCheck}
+            onChange={(e) => setAutoCheck(e.target.checked)}
+          />
+          <span className="field-label">Check for updates automatically</span>
+        </label>
+        <label className="field field-checkbox">
+          <input
+            type="checkbox"
+            checked={status.keepUpdated}
+            onChange={(e) => setKeepUpdated(e.target.checked)}
+          />
+          <span className="field-label">Update the interface without reinstalling</span>
+        </label>
       </div>
-      <label className="field field-checkbox">
-        <input type="checkbox" checked={status.autoCheck} onChange={(e) => setAutoCheck(e.target.checked)} />
-        <span className="field-label">Check for updates automatically</span>
-      </label>
-      <label className="field field-checkbox">
-        <input
-          type="checkbox"
-          checked={status.keepUpdated}
-          onChange={(e) => setKeepUpdated(e.target.checked)}
-        />
-        <span className="field-label">Update the interface without reinstalling</span>
-      </label>
       <p className="muted settings-help">
         Small updates that only change the interface load with a reload instead of a full download. Turn this
         off to always get the full update.

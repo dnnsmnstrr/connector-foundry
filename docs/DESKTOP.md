@@ -125,8 +125,12 @@ says what each release changed.
   it fetches is its own updates, from GitHub, which you can turn off.
 - **Open in slicer.** Every tab has an **Open in slicer** button (and a command palette entry): it
   writes the model as a temporary `.3mf` file — on the Bench, every body in one file — and opens it
-  straight in your default slicer (or an installed copy of OrcaSlicer, Bambu Studio, PrusaSlicer,
-  SuperSlicer or UltiMaker Cura), with no Save dialog.
+  straight in your slicer, with no Save dialog. Which slicer is **Settings → Printer → Default
+  slicer** (or "Default slicer…" in the command palette): **System default**, the program your
+  computer opens `.3mf` files with, or one of the slicers found installed on it (OrcaSlicer, Bambu
+  Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and
+  AnycubicSlicerNext). Where the computer has no program for `.3mf` files, System default is the
+  first of those it finds.
 - **Send to SolidCraft.** Beside **Copy for Layerling**, every tab has a **Send to SolidCraft**
   button (and a command palette entry). With the [SolidCraft](https://solidcraft.io/) desktop app
   running, it inserts the model into the design you have open there as a new component: one mesh
@@ -147,6 +151,13 @@ says what each release changed.
   browser, so the two start out separate. To bring your web settings over, use **Export settings…**
   in the web app's Settings and **Import settings…** in the desktop app's; a bench moves the same way,
   with **Download bench file** and **Import bench file…**.
+- **A menu bar with the usual keys.** **Cmd+,** (**Ctrl+,** on Windows and Linux) opens Settings,
+  **Cmd/Ctrl+O** opens a model or a bench file, **Cmd/Ctrl+E** exports the open tab's STL,
+  **Cmd/Ctrl+F** goes to the search, and **Cmd/Ctrl+1**, **2** and **3** switch to the Library,
+  the Bench and Holes. On a Mac they are in the menu bar too: **Connector Foundry → Settings…**,
+  **File → Open…** and **Export STL…**, **Edit → Find…**, and **View**, which ticks the open tab.
+  In a browser those keys belong to the browser, so the web app has only the single keys (`S`,
+  `D`, `1` to `3`, `/`), which work here as well.
 - **One window.** Opening the app again brings the running window to the front. On Windows the
   window controls sit at the right end of the app's own header, which doubles as the title bar.
 - **Same version as its release.** The web app always runs the latest code from the main branch; the
@@ -157,7 +168,8 @@ says what each release changed.
 A coding agent on your computer, such as Claude Code, can work the open window over
 [MCP](https://modelcontextprotocol.io/). It gets the same tools an AI agent in a browser gets: run
 any command in the palette, search the parts, open a part with parameters, attach parts on the
-Bench, load a bench, and read what each tab shows, render errors included. Everything it does
+Bench, drill holes in the Holes tab, load a bench, and read what each tab shows, render errors
+included. Everything it does
 happens in the window in front of you, and **Cmd/Ctrl+Z** takes it back.
 
 1. In **Settings → Coding agents**, tick **Let coding agents use the app (MCP)**.

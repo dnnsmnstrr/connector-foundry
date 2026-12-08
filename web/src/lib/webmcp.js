@@ -11,14 +11,16 @@
 // The rest cover what the palette has no rows for: the catalogue with its
 // parameters, a part opened with parameters of the agent's, a part
 // attached to a slot in one call (the palette's attach ends in a picker
-// for a person), the state of each tab with how its preview render went,
-// and a bench config loaded as a whole (benchConfig.js's format, so the
-// agent edits the same document "Download bench file" saves).
+// for a person), holes drilled by a side of the model and coordinates (a
+// person clicks the face, which an agent can neither see nor point at),
+// the state of each tab with how its preview render went, and a bench
+// config loaded as a whole (benchConfig.js's format, so the agent edits
+// the same document "Download bench file" saves).
 //
 // What only the mounted tab knows — its render's status, the Bench's open
-// slots and attach — it hands over through tabBridge while mounted
-// (hooks/useWebMcp.js's useWebMcpTab()), as it hands the palette its
-// commands.
+// slots and attach, the Holes tab's model as a mesh to drill into — it
+// hands over through tabBridge while mounted (hooks/useWebMcp.js's
+// useWebMcpTab()), as it hands the palette its commands.
 //
 // Everything an agent sends is untrusted, like a shared .bench.json: an
 // agent acts on pages and prompts that anyone can write. Inputs are checked
@@ -55,6 +57,17 @@ import { SECTION_ORDER } from "./commandCatalog.js";
 import { browseSections, rankCommands } from "./commands.js";
 import { desktopBridge } from "./desktopBridge.js";
 import { captureDownload } from "./download.js";
+import {
+  DRILL_MAX_HOLES,
+  drillSpec,
+  holeTypeLabel,
+  SIDE_NAMES,
+  sideAxes,
+  sideOf,
+  sizeFields,
+} from "./holesDrill.js";
+import { hasDirection } from "./screwHoles.js";
+import { getPreset, specMatchesPreset } from "./screwPresets.js";
 
 /** @typedef {import("./commands.js").Command} Command */
 /** @typedef {import("./commands.js").CommandPage} CommandPage */
@@ -132,6 +145,19 @@ import { captureDownload } from "./download.js";
  *   parts' renders have measured their slots
  * @property {(request: AttachRequest) => string} [attach] the Bench's: attaches as the attach
  *   picker does, an undo step; returns the new node's id, throws a message for the agent
+ * @property {() => { min: number[], max: number[] } | null} [bounds] the Holes tab's: its model's
+ *   box in the model's coordinates, null until the model has rendered
+ * @property {(request: DrillRequest) => import("./holesDrill.js").DrillResult} [drill] the Holes
+ *   tab's: drills into its model as clicks on a face do (holesDrill.js's drillHoles()), one undo
+ *   step, and selects the new holes; throws a message for the agent
+ */
+/**
+ * Holes for the Holes tab to drill (holesDrill.js's drillHoles() takes the same).
+ * @typedef {object} DrillRequest
+ * @property {string} side one of holesDrill.js's SIDE_NAMES
+ * @property {number[][]} spots [x, y, z] each, the one through the side ignored
+ * @property {any} spec
+ * @property {string | null} presetId
  */
 
 // The longest a text input may be: a command id, a query, a part id.
@@ -143,6 +169,14 @@ const PART_LIMIT = 50;
 const TABS = ["library", "bench", "holes"];
 // How many open slots an error message names before "…".
 const SLOTS_SHOWN = 12;
+// How many of the Holes tab's holes get_app_state lists: a pattern or two
+// in full, and never a page of them.
+const HOLES_SHOWN = 200;
+// More sizes than any hole type has: a "size" longer than this is not one.
+const SIZE_MAX = 20;
+// The command id a hole type goes by in list_commands, which is where an
+// agent finds one: add_holes takes the id with or without it.
+const PRESET_COMMAND = "holes.preset:";
 // How long run_command waits for a Download command's file: most render
 // first, a big bench for a minute or more. Under desktop/mcp.cjs's two
 // minutes for the whole call, so the agent hears why rather than a timeout.
@@ -536,10 +570,18 @@ function benchConfig(deps) {
   return { ...doc, imports: doc.imports.map((imp) => ({ ...imp, stl: "(left out)" })) };
 }
 
-/** @param {any} doc */
-function holesState(doc) {
+/**
+ * The Holes tab's document for an agent: the model, the type the next
+ * holes get, and each hole with where it is — what add_holes needs to
+ * aim by, and to see what it did. The model's box is the mounted tab's
+ * (it is the rendered mesh's), so it is there only while Holes shows.
+ * @param {any} doc
+ * @param {MountedTab | null} own the Holes tab, while it is the one showing
+ */
+function holesState(doc, own) {
   if (!doc) return null;
   const { source } = doc;
+  const bounds = own?.bounds?.() ?? null;
   return {
     model:
       source?.kind === "catalogue"
@@ -547,7 +589,113 @@ function holesState(doc) {
         : { imported: source?.name ?? "an imported model" },
     holes: doc.holes.length,
     ...(doc.name ? { name: doc.name } : {}),
+    ...(doc.nextSpec
+      ? { newHoles: describeHoleType({ spec: doc.nextSpec, presetId: doc.nextPresetId }) }
+      : {}),
+    placed: doc.holes.slice(0, HOLES_SHOWN).map(describeHole),
+    ...(doc.holes.length > HOLES_SHOWN ? { morePlaced: doc.holes.length - HOLES_SHOWN } : {}),
+    ...(bounds
+      ? { bounds: Object.fromEntries(AXES.map((axis, i) => [axis, [mm(bounds.min[i]), mm(bounds.max[i])]])) }
+      : {}),
   };
+}
+
+const AXES = ["x", "y", "z"];
+
+// A coordinate for an agent: to a thousandth of a millimetre, no -0.
+/** @param {number} n */
+function mm(n) {
+  return Math.round(n * 1000) / 1000 || 0;
+}
+
+/** @param {number[]} point */
+function spotOf(point) {
+  return Object.fromEntries(AXES.map((axis, i) => [axis, mm(point[i])]));
+}
+
+/**
+ * A hole type as add_holes takes it: `type` while the spec still is its
+ * preset (the id add_holes' "type" takes), and what the sidebar calls it.
+ * One that is no preset any more (a cutout given its own width and depth)
+ * comes with its sizes, by the names add_holes' "size" takes.
+ * @param {{ spec: any, presetId?: string | null }} hole
+ */
+function describeHoleType(hole) {
+  const preset = hole.presetId && specMatchesPreset(hole.spec, hole.presetId);
+  return {
+    ...(preset ? { type: hole.presetId } : {}),
+    label: holeTypeLabel(hole),
+    ...(preset
+      ? {}
+      : { size: Object.fromEntries(sizeFields(hole.spec).map((key) => [key, hole.spec[key]])) }),
+  };
+}
+
+/**
+ * add_holes' sizes, checked for shape: names to finite numbers. Which
+ * names the type has, and which numbers it can be, is drillSpec()'s to say.
+ * @param {unknown} size
+ * @returns {Record<string, number> | undefined}
+ */
+function sizeOf(size) {
+  if (size === undefined || size === null) return undefined;
+  const entries = isObject(size) ? Object.entries(/** @type {object} */ (size)) : null;
+  if (
+    !entries ||
+    entries.length > SIZE_MAX ||
+    !entries.every(([key, v]) => key.length <= TEXT_MAX && typeof v === "number" && Number.isFinite(v))
+  ) {
+    throw new Error('"size" has to map a hole type\'s sizes to numbers of mm: { "width": 20, "depth": 2 }.');
+  }
+  return Object.fromEntries(entries);
+}
+
+/** @param {any} hole */
+function describeHole(hole) {
+  const side = sideOf(hole.normal);
+  return {
+    id: hole.id,
+    ...describeHoleType(hole),
+    // A hole clicked onto a slope has no side's name, only its direction.
+    ...(side ? { side } : { normal: hole.normal.map(mm) }),
+    at: spotOf(hole.point),
+    ...(hasDirection(hole.spec) && hole.spec.spin ? { turn: hole.spec.spin } : {}),
+  };
+}
+
+/**
+ * add_holes' spots as points, each checked: the two coordinates across the
+ * side have to be there and finite; the one through it is found on the
+ * model, so one given is left unread.
+ * @param {unknown} at
+ * @param {string} side
+ * @returns {number[][]}
+ */
+function spotsOf(at, side) {
+  const { across, through } = sideAxes(side);
+  const spots = isObject(at) ? [at] : at;
+  if (!Array.isArray(spots) || spots.length < 1 || spots.length > DRILL_MAX_HOLES) {
+    throw new Error(
+      `"at" has to be a list of 1 to ${DRILL_MAX_HOLES} spots, each with ${across[0]} and ${across[1]} in mm.`,
+    );
+  }
+  return spots.map((spot, i) => {
+    const given = /** @type {Record<string, unknown>} */ (isObject(spot) ? spot : {});
+    if (!across.every((axis) => typeof given[axis] === "number" && Number.isFinite(given[axis]))) {
+      throw new Error(
+        `Spot ${i + 1} of "at" needs ${across[0]} and ${across[1]} as numbers of mm: ` +
+          `a hole in the ${side} runs along ${through}.`,
+      );
+    }
+    return AXES.map((axis) => (across.includes(axis) ? /** @type {number} */ (given[axis]) : 0));
+  });
+}
+
+/** A spot as the agent gave it, for a message: "x 10, y -5". */
+function spotText(/** @type {number[]} */ point, /** @type {string} */ side) {
+  return sideAxes(side)
+    .across.map((axis) => `${axis} ${mm(point[AXES.indexOf(axis)])}`)
+    .join(", ");
 }
 
 // --- The tools ---------------------------------------------------------------
@@ -866,15 +1014,128 @@ export function createAppTools(get) {
       },
     },
     {
+      name: "add_holes",
+      title: "Drill holes",
+      description:
+        'Drills holes into the model on the Holes tab (open_part with target "holes" puts one there), as ' +
+        "clicking its faces does. A hole goes into one side of the model — top (+Z), bottom (-Z), front " +
+        "(-Y), back (+Y), left (-X) or right (+X) — at a spot given by the two coordinates across that " +
+        "side, in mm in the model's own coordinates: get_app_state's holes.bounds is the model's box, and " +
+        "holes.placed lists the holes already there. It starts on the first surface that side shows at " +
+        "the spot (inside an open bin, its floor). The holes are of the tab's type for new holes " +
+        '(holes.newHoles) unless "type" names another, at that type\'s own sizes unless "size" sets some ' +
+        '(a 2 mm deep pocket is the "shape-rect" type with a width, a height and a depth). A spot off the ' +
+        "model, on a slope or a curve, or on " +
+        "a hole already there takes no hole and is listed under skipped with the reason. The new holes end " +
+        "up selected, so the Holes commands for a selection (list_commands) act on them, and the user can " +
+        "undo the call in one step. The preview renders afterwards: check get_app_state's preview.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          side: { type: "string", enum: SIDE_NAMES, description: "The side of the model the holes go into." },
+          at: {
+            type: "array",
+            minItems: 1,
+            maxItems: DRILL_MAX_HOLES,
+            items: {
+              type: "object",
+              properties: { x: { type: "number" }, y: { type: "number" }, z: { type: "number" } },
+            },
+            description:
+              "Where, one entry a hole: x and y for the top and bottom, x and z for the front and back, " +
+              'y and z for the left and right: [{ "x": -10, "y": 0 }, { "x": 10, "y": 0 }].',
+          },
+          type: {
+            type: "string",
+            description:
+              'A hole type\'s id, for these holes only: what follows "holes.preset:" in the id list_commands ' +
+              'gives it (query "m3", "magnet", "skadis"): "m3-cap", "skadis-slot".',
+          },
+          turn: {
+            type: "number",
+            description:
+              "For a hole with a direction (a slot, a rectangle, a thread): degrees it is turned on its " +
+              "face, counter-clockwise seen from outside. At 0 it points up a side wall (+Z), and along +Y " +
+              "on the top and bottom.",
+          },
+          size: {
+            type: "object",
+            additionalProperties: { type: "number" },
+            description:
+              "Sizes in mm for these holes, over the type's own, by its fields' names: a cutout's " +
+              '("shape-rect", "shape-cylinder") width, height, cornerRadius or diameter, and depth (0 goes ' +
+              'through): { "width": 20, "height": 12, "depth": 2 }. A rectangle\'s height runs the way it ' +
+              "points. A name the type doesn't have is refused with the ones it has.",
+          },
+        },
+        required: ["side", "at"],
+      },
+      annotations: {},
+      execute(input) {
+        const deps = get();
+        const mounted = deps.mounted();
+        const doc = deps.holesSession().doc;
+        if (!doc) {
+          throw new Error('There is no model in Holes yet: open one with open_part and target "holes".');
+        }
+        if (deps.tab !== "holes" || mounted?.tab !== "holes" || !mounted.drill) {
+          throw new Error(
+            'Holes are drilled on the Holes tab: go there first (run_command with id "app.holes").',
+          );
+        }
+        const side = requiredText(input, "side");
+        if (!SIDE_NAMES.includes(side)) throw new Error(`"side" is one of ${SIDE_NAMES.join(", ")}.`);
+        const spots = spotsOf(input.at, side);
+        const typed = optionalText(input, "type");
+        const preset = typed
+          ? getPreset(typed.startsWith(PRESET_COMMAND) ? typed.slice(PRESET_COMMAND.length) : typed)
+          : null;
+        if (typed && !preset) {
+          throw new Error(
+            `There is no hole type "${typed}". list_commands finds them by a query ("m3", "skadis"): ` +
+              `a type's id is what follows "${PRESET_COMMAND}" in its command's.`,
+          );
+        }
+        const turn = input.turn ?? undefined;
+        if (turn !== undefined && !(typeof turn === "number" && Number.isFinite(turn))) {
+          throw new Error('"turn" has to be a number of degrees.');
+        }
+        const { spec, presetId } = drillSpec(
+          doc,
+          preset,
+          /** @type {number | undefined} */ (turn),
+          sizeOf(input.size),
+        );
+        const { added, skipped } = mounted.drill({ side, spots, spec, presetId });
+        const missed = skipped.map(({ index, reason }) => ({ at: spotText(spots[index], side), reason }));
+        if (!added.length) {
+          throw new Error(
+            `No hole was drilled. At ${missed[0].at}: ${missed[0].reason}` +
+              `${missed.length > 1 ? ` (${missed.length - 1} more spots took none either.)` : ""} ` +
+              "get_app_state's holes.bounds is the model's box.",
+          );
+        }
+        return {
+          drilled: added.length,
+          type: holeTypeLabel({ spec, presetId }),
+          side,
+          holes: added.map(({ id, point }) => ({ id, at: spotOf(point) })),
+          ...(missed.length ? { skipped: missed } : {}),
+        };
+      },
+    },
+    {
       name: "get_app_state",
       title: "Read the app's state",
       description:
         "Says which tab is showing and what is on each: the Library's part and its parameters, the Bench's " +
-        "assembly as a bench config (the document load_bench takes), and the Holes tab's model and how " +
-        "many holes it has. Imported meshes' STL data is left out. preview is how the showing tab's " +
+        "assembly as a bench config (the document load_bench takes), and the Holes tab's model, the type " +
+        "its new holes get (newHoles) and each hole with its side and position in mm (placed). Imported " +
+        "meshes' STL data is left out. preview is how the showing tab's " +
         'render went: "rendering" until it lands, then "done", or "error" with the message — check it ' +
         "after a change, since a bad parameter or slot only shows there. On the Bench, openSlots lists " +
-        "where attach_part can put a part.",
+        "where attach_part can put a part. On Holes, holes.bounds is the model's box, each axis from its " +
+        "least to its most, for add_holes to aim by.",
       inputSchema: { type: "object", properties: {} },
       // Bench and part names are the user's, and a shared bench link
       // brings someone else's.
@@ -894,7 +1155,7 @@ export function createAppTools(get) {
             : null,
           bench: benchConfig(deps),
           ...(own?.openSlots ? { openSlots: own.openSlots() } : {}),
-          holes: holesState(deps.holesSession().doc),
+          holes: holesState(deps.holesSession().doc, own?.tab === "holes" ? own : null),
           rendering: deps.renders() > 0,
         };
       },
