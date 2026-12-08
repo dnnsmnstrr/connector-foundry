@@ -47,6 +47,7 @@ if (!unsupported) {
     startWebApp({
       win: window,
       buildId: __BUILD_ID__,
+      version: __APP_VERSION__,
       scriptUrl: worker ? `${import.meta.env.BASE_URL}sw.js` : undefined,
       scope: import.meta.env.BASE_URL,
     });

@@ -13,6 +13,7 @@ import {
   resetWebAppForTests,
   startWebApp,
   subscribeWebAppStatus,
+  webUpdateSummary,
 } from "../../src/lib/webApp.js";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
@@ -21,14 +22,16 @@ const ANDROID =
 const MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15";
 
-/** A service worker that says it is `build` when asked, or never answers. */
-function fakeWorker(build) {
+// A service worker that says it is `build`, and of `version`, when asked;
+// null for either is a worker that never answers that question.
+function fakeWorker(build, version = "1.0.0") {
   return {
     state: "activated",
     messages: [],
     postMessage(data, ports) {
       this.messages.push(data);
       if (build !== null && data?.type === "build-id") ports[0].postMessage(build);
+      if (version !== null && data?.type === "app-version") ports[0].postMessage(version);
     },
   };
 }
@@ -90,11 +93,15 @@ function fakeWindow({
   return { win, document, container, registration, storage, intervals };
 }
 
-// The registration resolves after a microtask or two.
-const settle = () =>
-  new Promise((resolve) => {
-    setImmediate(resolve);
-  });
+// The registration resolves after a microtask or two; a worker's answers
+// (its build, then its version) each take a turn of the event loop.
+const settle = async () => {
+  for (let turn = 0; turn < 3; turn++) {
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+  }
+};
 
 /** Swaps the controller, as a newer worker's clients.claim() does. */
 function takeOver(container, worker) {
@@ -163,6 +170,8 @@ test("opened from the home screen there is nothing to install", () => {
     install: null,
     update: "unavailable",
     justUpdated: false,
+    version: null,
+    latest: null,
   });
   win.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: async () => {} }));
   assert.equal(getWebAppStatus().install, null);
@@ -216,16 +225,32 @@ test("a worker of another build taking over makes the update ready; one of this 
   assert.deepEqual(sameBuild.messages, [{ type: "build-id" }]);
   assert.equal(getWebAppStatus().update, "idle");
 
-  // A page of build a, and build c deployed since.
+  // A page of build a, and build c deployed since: a release, which the
+  // new worker says when asked.
   resetWebAppForTests();
-  startWebApp({ win, buildId: "a", scriptUrl: "/sw.js", scope: "/" });
+  startWebApp({ win, buildId: "a", version: "0.7.0", scriptUrl: "/sw.js", scope: "/" });
   await settle();
+  assert.equal(getWebAppStatus().version, "0.7.0");
+  assert.equal(getWebAppStatus().latest, null);
   subscribeWebAppStatus(() => notified.push(getWebAppStatus().update));
-  takeOver(container, fakeWorker("c"));
+  takeOver(container, fakeWorker("c", "0.8.0"));
   await settle();
   assert.equal(getWebAppStatus().update, "ready");
+  assert.equal(getWebAppStatus().latest, "0.8.0");
   assert.ok(notified.includes("ready"));
   unsubscribe();
+});
+
+test("the notice names the version, and says when only the build moved on", () => {
+  assert.equal(webUpdateSummary({ version: "0.7.0", latest: "0.8.0" }), "Version 0.8.0 is ready");
+  // One more deploy of the version that is running: not a release.
+  assert.equal(
+    webUpdateSummary({ version: "0.7.0", latest: "0.7.0" }),
+    "A newer build of version 0.7.0 is ready",
+  );
+  // The worker did not say.
+  assert.equal(webUpdateSummary({ version: "0.7.0", latest: null }), "A new version is ready");
+  assert.equal(webUpdateSummary({ version: null, latest: "0.8.0" }), "Version 0.8.0 is ready");
 });
 
 test("a worker that never says its build (one from before it could) counts as another build", async (t) => {
@@ -233,12 +258,53 @@ test("a worker that never says its build (one from before it could) counts as an
   const { win, container } = fakeWindow({ controller: fakeWorker("a") });
   startWebApp({ win, buildId: "a", scriptUrl: "/sw.js", scope: "/" });
   await settle();
-  takeOver(container, fakeWorker(null));
+  const silent = fakeWorker(null);
+  takeOver(container, silent);
   await settle();
   assert.equal(getWebAppStatus().update, "idle");
   t.mock.timers.tick(BUILD_QUERY_TIMEOUT_MS);
   await settle();
   assert.equal(getWebAppStatus().update, "ready");
+  assert.equal(getWebAppStatus().latest, null);
+  // It is not asked for a version it could not give either: one wait, not two.
+  assert.deepEqual(silent.messages, [{ type: "build-id" }]);
+});
+
+test("a worker that says its build but no version is still an update, without a number", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { win, container } = fakeWindow({ controller: fakeWorker("a") });
+  startWebApp({ win, buildId: "a", version: "0.7.0", scriptUrl: "/sw.js", scope: "/" });
+  await settle();
+  // A build from before workers knew their version, deployed over this one.
+  takeOver(container, fakeWorker("b", null));
+  await settle();
+  assert.equal(getWebAppStatus().update, "idle");
+  t.mock.timers.tick(BUILD_QUERY_TIMEOUT_MS);
+  await settle();
+  assert.equal(getWebAppStatus().update, "ready");
+  assert.equal(getWebAppStatus().latest, null);
+});
+
+test("what a worker calls its version is only believed when it looks like one", async () => {
+  for (const [said, latest] of [
+    ["0.8.0", "0.8.0"],
+    ["1.0.0-beta.2", "1.0.0-beta.2"],
+    // The placeholder a broken build left in, markup, a number, an essay.
+    ["__APP_VERSION__", null],
+    ["<b>0.8.0</b>", null],
+    [8, null],
+    ["", null],
+    [`1.0.0-${"x".repeat(200)}`, null],
+  ]) {
+    resetWebAppForTests();
+    const { win, container } = fakeWindow({ controller: fakeWorker("a") });
+    startWebApp({ win, buildId: "a", version: "0.7.0", scriptUrl: "/sw.js", scope: "/" });
+    await settle();
+    takeOver(container, fakeWorker("b", said));
+    await settle();
+    assert.equal(getWebAppStatus().update, "ready", String(said));
+    assert.equal(getWebAppStatus().latest, latest, String(said));
+  }
 });
 
 test("coming back to the foreground checks for a new worker, at most once in a while", async () => {
@@ -293,7 +359,7 @@ test("Check for updates: up to date, offline, or a new build installed and ready
   assert.equal(await checkForWebUpdate(), "offline");
 
   // The server has build b: it installs, activates, and says so.
-  const b = Object.assign(new EventTarget(), fakeWorker("b"), { state: "installing" });
+  const b = Object.assign(new EventTarget(), fakeWorker("b", "0.8.0"), { state: "installing" });
   registration.update = async () => {
     registration.installing = b;
     setImmediate(() => {
@@ -304,8 +370,10 @@ test("Check for updates: up to date, offline, or a new build installed and ready
   };
   assert.equal(await checkForWebUpdate(), "ready");
   assert.equal(getWebAppStatus().update, "ready");
+  assert.equal(getWebAppStatus().latest, "0.8.0");
   // Ready stays ready: nothing more to ask the server.
   assert.equal(await checkForWebUpdate(), "ready");
+  assert.equal(getWebAppStatus().latest, "0.8.0");
 });
 
 test("Reload to update reloads, and the next load says it updated, once", () => {

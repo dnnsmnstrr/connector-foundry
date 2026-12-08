@@ -5,7 +5,7 @@ import { useWebApp } from "../hooks/useWebApp.js";
 import { builtin, openLink } from "../lib/commandCatalog.js";
 import { showCommandHud } from "../lib/commandHud.js";
 import { flushWorkspace } from "../lib/workspace.js";
-import { checkForWebUpdate, reloadToUpdate } from "../lib/webApp.js";
+import { checkForWebUpdate, reloadToUpdate, webUpdateSummary } from "../lib/webApp.js";
 import {
   checkForUpdates,
   dismissShellNotice,
@@ -32,7 +32,8 @@ import {
 //
 // In a browser, the web app's word instead (lib/webApp.js): once a newer
 // deploy's service worker has taken over the page, "Reload to update" in
-// the nav and the palette, and once after that reload, "Updated". Its
+// the nav and the palette, and once after that reload, "Updated" — both
+// with the version, as the desktop app's notices have it. Its
 // "Check for updates" asks the server there and then — what an app kept
 // open on a phone's home screen for days needs, where a tab would just be
 // reloaded. Nothing without a service worker (the dev server).
@@ -58,9 +59,11 @@ export default function UpdateNotice() {
       : status?.justUpdated
         ? `Updated to version ${status.justUpdated}`
         : web.update === "ready"
-          ? "A new version is ready. Reload to update."
+          ? `${webUpdateSummary(web)}. Reload to update.`
           : web.justUpdated
-            ? "Updated to the latest version"
+            ? web.version
+              ? `Updated to version ${web.version}`
+              : "Updated to the latest version"
             : null;
   useEffect(() => {
     if (!news || said.current.has(news)) return;
@@ -69,7 +72,7 @@ export default function UpdateNotice() {
   }, [news]);
 
   useCommands("updates", () => {
-    if (!status) return webCommands(web.update);
+    if (!status) return webCommands(web);
     const busy = ["checking", "downloading", "installing"].includes(status.state);
     return [
       builtin("app.checkUpdates", {
@@ -119,7 +122,7 @@ export default function UpdateNotice() {
         className="mode-tab update-tab"
         onClick={reloadWebApp}
         aria-label="Reload to update"
-        title="Load the new version. Your tab, bench and holes are kept."
+        title={`${webUpdateSummary(web)}. Your tab, bench and holes are kept.`}
       >
         <span className="update-label">Reload to update</span>
         <span className="update-label-short" aria-hidden="true">
@@ -173,8 +176,9 @@ export default function UpdateNotice() {
 
 // The browser's update commands (lib/webApp.js): a check by hand while
 // there is a service worker to ask, and the reload once a new build is in.
-/** @param {import("../lib/webApp.js").WebUpdateState} state */
-function webCommands(state) {
+/** @param {import("../lib/webApp.js").WebAppStatus} web */
+function webCommands(web) {
+  const state = web.update;
   if (state === "unavailable") return [];
   return [
     builtin("app.checkUpdates", {
@@ -193,7 +197,7 @@ function webCommands(state) {
     builtin("app.restartToUpdate", {
       when: state === "ready",
       title: "Reload to update",
-      subtitle: "A new version is ready",
+      subtitle: webUpdateSummary(web),
       run: reloadWebApp,
     }),
   ];

@@ -16,11 +16,14 @@
 // hears as `controllerchange`; it then asks the new worker which build
 // it is, since a page loaded from the network may already be that build
 // (its old worker was still in control when it loaded), and only a
-// different build is news. The page is not reloaded for the user: an app
-// left open keeps what it was doing, so the nav offers "Reload to update",
-// and the next cold start takes the new build anyway. The workspace
-// (lib/workspace.js) is kept in localStorage, so a reload comes back to
-// the same tab, bench and Holes document.
+// different build is news. It asks for that build's version too, so the
+// notice can name it: "Version 0.8.0 is ready", or, for one more deploy of
+// the version this page already runs (most are; only a release moves the
+// number), "A newer build of version 0.7.0". The page is not reloaded for
+// the user: an app left open keeps what it was doing, so the nav offers
+// "Reload to update", and the next cold start takes the new build anyway.
+// The workspace (lib/workspace.js) is kept in localStorage, so a reload
+// comes back to the same tab, bench and Holes document.
 //
 // Install. Chromium fires `beforeinstallprompt` when the app can be
 // installed, and the event's prompt() shows the browser's own dialog: it
@@ -53,6 +56,9 @@
  * @property {InstallMethod | null} install how it can be installed from here; null when it can't (or is already)
  * @property {WebUpdateState} update
  * @property {boolean} justUpdated this page load is the reload "Reload to update" asked for
+ * @property {string | null} version this page's version; null when it was not given one
+ * @property {string | null} latest the version of the build that is ready; null until one is, and
+ *   when its worker did not say (a build from before workers could)
  */
 
 // How long the app must have been in the background before coming back
@@ -70,11 +76,24 @@ const INSTALL_TIMEOUT_MS = 30_000;
 // Set just before "Reload to update" reloads, read once by the next load.
 const JUST_UPDATED_KEY = "foundry.webApp.justUpdated";
 
+// What a worker may call its version: a release number, as package.json
+// has it. The worker is this site's own, but its answer ends up in the
+// notice's text, so anything else (a placeholder the build left in, a
+// message of another shape) is no version at all.
+const VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-[0-9A-Za-z.]{1,20})?$/;
+
 // The display modes an installed app opens in; a browser tab is "browser".
 const INSTALLED_DISPLAY_MODES = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
 
 /** @type {WebAppStatus} */
-let status = { standalone: false, install: null, update: "unavailable", justUpdated: false };
+let status = {
+  standalone: false,
+  install: null,
+  update: "unavailable",
+  justUpdated: false,
+  version: null,
+  latest: null,
+};
 const listeners = new Set();
 /** @type {any} the kept beforeinstallprompt event */
 let installEvent = null;
@@ -134,6 +153,7 @@ export function installPlatform(nav) {
  * @typedef {object} Env
  * @property {any} win the window: matchMedia, navigator, document, location, sessionStorage, timers
  * @property {string} buildId this page's build (vite-plugin-sw.mjs's __BUILD_ID__)
+ * @property {string} [version] this page's version (its __APP_VERSION__)
  * @property {string} [scriptUrl] the worker to register; none, and nothing is registered
  * @property {string} [scope]
  * @property {() => number} [now]
@@ -159,7 +179,7 @@ export function startWebApp(env) {
     // Storage refused (private mode, a sandboxed frame): no news, no harm.
   }
   const platform = installPlatform(win.navigator ?? {});
-  update({ standalone, install: standalone ? null : platform, justUpdated });
+  update({ standalone, install: standalone ? null : platform, justUpdated, version: env.version ?? null });
 
   win.addEventListener?.("beforeinstallprompt", (event) => {
     installEvent = event;
@@ -198,8 +218,8 @@ export function startWebApp(env) {
       return;
     }
     if (!worker) return;
-    askBuild(worker).then((build) => {
-      if (build !== env.buildId) update({ update: "ready" });
+    otherBuild(worker).then((other) => {
+      if (other) markReady(other.latest);
     });
   });
 
@@ -221,13 +241,14 @@ function now() {
 }
 
 /**
- * The build a worker says it is (src/sw.js's "build-id" message), or null
- * when it does not answer in time — a worker from before it could, which
- * is then taken for a different build.
+ * What a worker answers to one of src/sw.js's questions ("build-id",
+ * "app-version"), or null when it does not answer in time — a worker from
+ * before it could.
  * @param {ServiceWorker} worker
+ * @param {"build-id" | "app-version"} question
  * @returns {Promise<string | null>}
  */
-function askBuild(worker) {
+function ask(worker, question) {
   return new Promise((resolve) => {
     const channel = new MessageChannel();
     const timer = setTimeout(() => {
@@ -240,12 +261,46 @@ function askBuild(worker) {
       resolve(typeof event.data === "string" ? event.data : null);
     };
     try {
-      worker.postMessage({ type: "build-id" }, [channel.port2]);
+      worker.postMessage({ type: question }, [channel.port2]);
     } catch {
       clearTimeout(timer);
       resolve(null);
     }
   });
+}
+
+/**
+ * Whether a worker is another build than this page's, and which version
+ * that build is: null for the page's own build. A worker that does not say
+ * its build is taken for another one, and is not asked for a version it
+ * could not give either — one wait for its silence, not two.
+ * @param {ServiceWorker} worker
+ * @returns {Promise<{ latest: string | null } | null>}
+ */
+async function otherBuild(worker) {
+  const build = await ask(worker, "build-id");
+  if (build === started?.buildId) return null;
+  const version = build === null ? null : await ask(worker, "app-version");
+  return { latest: version !== null && VERSION.test(version) ? version : null };
+}
+
+// A newer build has taken over. Both ways of finding out (controllerchange
+// and a check by hand) can report the same build; a version one of them
+// learned is not lost to the other's timeout.
+/** @param {string | null} latest */
+function markReady(latest) {
+  update({ update: "ready", latest: latest ?? status.latest });
+}
+
+/**
+ * What the notice says of a build that is ready: its version, when that is
+ * known — and that it is the version already running, when only the build
+ * moved on, so the number is not read as a release.
+ * @param {Pick<WebAppStatus, "version" | "latest">} s
+ */
+export function webUpdateSummary({ version, latest }) {
+  if (!latest) return "A new version is ready";
+  return latest === version ? `A newer build of version ${latest} is ready` : `Version ${latest} is ready`;
 }
 
 // A background check: its result is news only if it finds a new build,
@@ -294,9 +349,9 @@ export async function checkForWebUpdate() {
       });
     });
     const active = registration.active;
-    const build = active ? await askBuild(active) : started?.buildId;
-    if (build !== started?.buildId) {
-      update({ update: "ready" });
+    const other = active ? await otherBuild(active) : null;
+    if (other) {
+      markReady(other.latest);
       return "ready";
     }
   }
@@ -349,7 +404,14 @@ export async function promptInstall() {
 
 /** Forgets everything, for the unit tests. */
 export function resetWebAppForTests() {
-  status = { standalone: false, install: null, update: "unavailable", justUpdated: false };
+  status = {
+    standalone: false,
+    install: null,
+    update: "unavailable",
+    justUpdated: false,
+    version: null,
+    latest: null,
+  };
   installEvent = null;
   registration = null;
   lastCheck = 0;

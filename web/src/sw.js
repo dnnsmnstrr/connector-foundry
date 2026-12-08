@@ -70,6 +70,10 @@
 // visit.
 
 const BUILD_ID = "__BUILD_ID__";
+// This build's version (web/package.json's, put here by the build plugin
+// like the id): what the page names when it offers the reload. Deploys
+// between two releases share one, so it never stands in for the id.
+const APP_VERSION = "__APP_VERSION__";
 const CACHE = `cf-${BUILD_ID}`;
 
 // The site's base (Vite's `base`: "/" locally, "/connector-foundry/" on
@@ -230,9 +234,11 @@ self.addEventListener("fetch", (event) => {
 
 // The page asks which build took over (lib/webApp.js): a page loaded from
 // the network may already be the build whose worker just replaced the old
-// one, and only a different build is an update to offer.
+// one, and only a different build is an update to offer. Then it asks
+// for that build's version, to name it in the offer.
 self.addEventListener("message", (event) => {
   if (event.data?.type === "build-id") event.ports[0]?.postMessage(BUILD_ID);
+  else if (event.data?.type === "app-version") event.ports[0]?.postMessage(APP_VERSION);
 });
 
 self.addEventListener("install", () => {

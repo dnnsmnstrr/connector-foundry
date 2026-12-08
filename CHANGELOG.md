@@ -33,6 +33,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   in the vertical layout on a phone held upright and the landscape one everywhere else (turn the
   phone and it follows, carrying on where it was). A Layout field picks either by hand, and
   "Copy link" and "Download" give the direct link to, or the file of, the version shown.
+- **The web app's update notice names the version.** "Version 0.8.0 is ready. Reload to update."
+  in place of "A new version is ready", as the desktop app's has it, and "Updated to version
+  0.8.0" after the reload. Between two releases the site still gets newer builds of the same
+  version, and the notice says so ("A newer build of version 0.7.0 is ready"). The button's
+  tooltip and the palette's **Reload to update** say the same.
 
 ## 0.7.0 — 2026-12-06
 

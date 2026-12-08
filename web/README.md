@@ -255,9 +255,13 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
   A newer `sw.js` takes over at once (`controllerchange`); the page asks it for its build id (a
   `build-id` message, answered on a `MessageChannel`) and compares it with its own
   (`__BUILD_ID__`, defined by `vite-plugin-sw.mjs`), since a page loaded from the network may
-  already be that build. Then `UpdateNotice` shows **Reload to update** and the palette's
-  `app.restartToUpdate`; the workspace comes back after the reload like any other
-  (`lib/workspace.js`), and the reload is never made for the user. It also keeps
+  already be that build. A different build is also asked for its version (an `app-version`
+  message; `web/package.json`'s, which the plugin writes into the worker and defines for the page
+  as `__APP_VERSION__`), so the notice can name it, or say that only the build moved on
+  (`webUpdateSummary()`: most deploys are of the version already running). Then `UpdateNotice`
+  shows **Reload to update** and the palette's `app.restartToUpdate`; the workspace comes back
+  after the reload like any other (`lib/workspace.js`), and the reload is never made for the
+  user. It also keeps
   Chromium's `beforeinstallprompt` (without `preventDefault()`) for **Install the app**
   (`app.install`, and Settings while it can be); iOS and Android browsers without the event get
   `components/InstallSheet.jsx`'s steps. `sw.spec.js` deploys a new `sw.js` under the running app
