@@ -397,6 +397,16 @@ test(
       const settings = page.getByRole("dialog", { name: "Settings" });
       await choose("Settings…");
       await expect(settings).toBeVisible();
+      // The header is the window's title bar here and has no GitHub link:
+      // Settings has it, beside Guides. Not clicked, since a click is the
+      // system's browser on the real site.
+      const repo = settings.getByRole("link", { name: "GitHub" });
+      await expect(repo).toHaveAttribute("href", "https://github.com/dnnsmnstrr/connector-foundry");
+      await expect(repo).toHaveAttribute("target", "_blank");
+      await expect(settings.getByRole("link", { name: "Guides" })).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "GitHub" }),
+      ).toHaveCount(0);
       // Nothing from behind it: the tab stays, and Settings… again is not a second dialog.
       await choose("Library");
       await choose("Settings…");
@@ -619,6 +629,7 @@ test(
       // and the token stays for next time.
       await page.keyboard.press("s");
       const settings = page.getByRole("dialog", { name: "Settings" });
+      await settings.getByRole("tab", { name: "Coding agents" }).click();
       const toggle = settings.getByRole("checkbox", { name: "Let coding agents use the app (MCP)" });
       await expect(toggle).toBeChecked();
       await expect(settings.getByRole("textbox", { name: "Address" })).toHaveValue(
@@ -688,6 +699,7 @@ test(
 
       await page.keyboard.press("s");
       const settings = page.getByRole("dialog", { name: "Settings" });
+      await settings.getByRole("tab", { name: "Updates" }).click();
       await expect(settings.getByText(`Version ${version}`)).toBeVisible();
       // The profile turned the automatic checks off; Settings shows it.
       await expect(

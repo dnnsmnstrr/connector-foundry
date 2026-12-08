@@ -105,7 +105,7 @@ stays. A cutout may still hang over the face's edge to notch it — only its cen
 the face. The arrow keys nudge the selected holes along their face by one Grid step (Shift: ten),
 and refuse, with a note, a step that would take one off it.
 
-The **Grid** — in the viewer's toolbar (on a phone, in the command palette) and Settings → Editing,
+The **Grid** — in the viewer's toolbar (on a phone, in the command palette) and Settings → General,
 all one setting — is what those steps and sizes snap to, and where a click away from the snap
 points lands: 0.5 mm unless you change it (0.1 to 5 mm); Off places, drags and sizes exactly
 (an arrow key then nudges 0.5 mm).

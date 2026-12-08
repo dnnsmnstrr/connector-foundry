@@ -407,6 +407,30 @@ test.describe("on a phone", () => {
     await expect(text).toBeHidden();
   });
 
+  // components/SettingsModal.jsx under 700 px: the sections are a row of
+  // tabs over the open one, and a setting's control is under its name.
+  test("Settings has its sections in a row over the one shown", async ({ page }) => {
+    await setUp(page);
+    await page.goto("/app/");
+    await page.locator(".settings-tab").tap();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    const general = await box(settings.getByRole("tab", { name: "General" }));
+    const printer = await box(settings.getByRole("tab", { name: "Printer" }));
+    expect(printer.x).toBeGreaterThan(general.x + general.width - 1);
+    expect(Math.abs(printer.y - general.y)).toBeLessThan(1);
+    expect(general.height).toBeGreaterThanOrEqual(44);
+    await settings.getByRole("tab", { name: "Printer" }).tap();
+    const label = await box(settings.locator(".field-label", { hasText: "Fit clearance" }));
+    const field = await box(settings.getByRole("spinbutton", { name: "Fit clearance (mm)" }));
+    expect(field.y).toBeGreaterThan(label.y + label.height - 1);
+    // Nothing wider than the screen, and the × to leave by.
+    const dialog = await box(settings);
+    expect(dialog.x + dialog.width).toBeLessThanOrEqual(390);
+    expect(field.x + field.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+    await settings.getByRole("button", { name: "Close" }).tap();
+    await expect(settings).toHaveCount(0);
+  });
+
   test("a tap on a ? opens its explanation, and a tap elsewhere closes it", async ({ page }) => {
     await setUp(page);
     await page.goto("/app/");

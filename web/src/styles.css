@@ -2372,22 +2372,191 @@ a.mode-tab {
   }
 }
 
-/* Settings' Guides link looks like the button beside it. */
+/* Settings' Guides and GitHub links look like the button beside them. */
 a.bench-modal-header-button {
   text-decoration: none;
 }
 
-.settings-section {
-  margin: 1.25rem 0 0.4rem;
+/* Settings (components/SettingsModal.jsx): a preferences window. The
+   header keeps its place; under it, the sections' list on the left and
+   the open section on the right, which is the part that scrolls. A fixed
+   height, so the dialog doesn't change size from one section to the next. */
+.settings-modal {
+  width: min(780px, 100vw - 2rem);
+  height: 620px;
+  overflow: hidden;
 }
 
-.settings-section:first-of-type {
+.settings-modal .bench-modal-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.settings-modal .bench-modal-header {
+  margin: 0;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* The × is every pointer's way out here: the pane has no Close button at
+   its foot, which would scroll away with a long section. The rule above
+   gives it its place on a touch screen. */
+@media not (pointer: coarse) {
+  .settings-modal .bench-modal-actions {
+    margin-left: auto;
+  }
+
+  .settings-modal .bench-modal-close {
+    display: inline-flex;
+    margin-left: 0;
+    padding: 0 0.25rem;
+  }
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem;
+  border-right: 1px solid var(--border-subtle);
+  overflow-y: auto;
+}
+
+.settings-nav-item {
+  flex: none;
+  padding: 0.45rem 0.65rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-pane {
+  min-width: 0;
+  padding: 1.1rem 1.25rem 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-section {
+  margin: 1.4rem 0 0.45rem;
+}
+
+.settings-section:first-child {
   margin-top: 0;
 }
 
+/* A heading's "?" stands off its last letter, as a field label's does. */
+.settings-section .info-tip {
+  margin-left: 0.35rem;
+}
+
+/* A group of settings under its heading: a card, one row per setting
+   with a hairline between them. Whatever is put in it is a row. */
+.settings-group {
+  margin: 0;
+  padding: 0 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.settings-group > * {
+  margin: 0;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-group > :last-child {
+  border-bottom: none;
+}
+
+/* A second card under the same heading, or an error under one. */
+.settings-group + .settings-group,
+.settings-group + .error-text {
+  margin-top: 0.75rem;
+}
+
+/* A setting with one short value: its name at the left, the control at
+   the right, all of them one width so they line up down the card. */
+.settings-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settings-row > select,
+.settings-row > .decimal-input {
+  flex: 0 0 11rem;
+  width: 11rem;
+}
+
+/* What a group needs said about it, under the card. */
 .settings-help {
   font-size: var(--fs-sm);
-  margin: -0.4rem 0 0;
+  line-height: 1.45;
+  margin: 0.45rem 0.1rem 0;
+}
+
+/* On a phone the list is a row of tabs over the section, scrolling
+   sideways before one falls off, and a setting's control goes under its
+   name again. */
+@media (max-width: 700px) {
+  .settings-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .settings-nav {
+    flex: none;
+    flex-direction: row;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .settings-pane {
+    flex: 1;
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+
+  .settings-row > select,
+  .settings-row > .decimal-input {
+    flex: none;
+    width: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .settings-nav-item {
+    min-height: 44px;
+  }
 }
 
 /* Settings > Backup: Export and Import side by side. */
@@ -2397,7 +2566,9 @@ a.bench-modal-header-button {
 }
 
 .settings-backup .bench-modal-cancel {
+  width: auto;
   margin-top: 0;
+  padding-inline: 0.9rem;
 }
 
 .settings-backup-error {
@@ -2410,6 +2581,10 @@ a.bench-modal-header-button {
 .settings-update-status {
   margin: 0 0 0.6rem;
   font-size: var(--fs-md);
+}
+
+.settings-update .settings-help {
+  margin: 0 0 0.6rem;
 }
 
 .settings-backup a.bench-modal-cancel {
@@ -2456,8 +2631,6 @@ a.bench-modal-header-button {
    ▲/▼ to move the heading. */
 .settings-order-list {
   list-style: none;
-  margin: 0 0 0.75rem;
-  padding: 0;
   font-size: var(--fs-md);
 }
 
@@ -2466,12 +2639,7 @@ a.bench-modal-header-button {
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.settings-order-row:last-child {
-  border-bottom: none;
+  padding: 0.5rem 0;
 }
 
 .settings-system {
@@ -4662,15 +4830,24 @@ a.bench-modal-header-button {
   position: static;
 }
 
-/* Settings' "Install the app", at the top while it can be. */
+/* Settings' "Install the app", at the top of General while it can be:
+   what it gets you at the left, the button at the right. */
+.settings-install-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
 .settings-install-note {
-  margin: 0 0 0.5rem;
+  flex: 1 1 14rem;
+  margin: 0;
   font-size: var(--fs-sm);
 }
 
 .settings-install {
   position: static;
-  margin-bottom: 0.25rem;
 }
 
 .print-sheet-modal {
@@ -4938,11 +5115,13 @@ a.bench-modal-header-button {
   cursor: pointer;
 }
 
-.drawer-tab:hover {
+.drawer-tab:hover,
+.settings-nav-item:hover {
   color: var(--text-2);
 }
 
-.drawer-tab[aria-selected="true"] {
+.drawer-tab[aria-selected="true"],
+.settings-nav-item[aria-selected="true"] {
   background: var(--accent-bg);
   color: var(--accent-text);
 }

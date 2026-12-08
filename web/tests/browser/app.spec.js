@@ -184,6 +184,64 @@ test("header links to the source in a new tab", async ({ page }) => {
   const source = page.getByRole("link", { name: "GitHub", exact: true });
   await expect(source).toHaveAttribute("href", "https://github.com/dnnsmnstrr/connector-foundry");
   await expect(source).toHaveAttribute("target", "_blank");
+  // Settings has it only in the desktop app, whose header leaves it out
+  // (tests/desktop/app.test.mjs).
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings.getByRole("link", { name: "Guides" })).toBeVisible();
+  await expect(settings.getByRole("link", { name: "GitHub" })).toHaveCount(0);
+});
+
+// components/SettingsModal.jsx: a preferences window, one section at a
+// time, picked from the list at its left by a click or the arrow keys.
+test("Settings shows one section at a time, picked from its list", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.goto("/app/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const tab = (name) => settings.getByRole("tab", { name, exact: true });
+  // Coding agents and Updates are the desktop app's.
+  await expect(settings.getByRole("tab")).toHaveText(["General", "Printer", "Part list"]);
+  await expect(tab("General")).toHaveAttribute("aria-selected", "true");
+  await expect(settings.getByRole("combobox", { name: "Grid" })).toBeVisible();
+  await expect(settings.getByRole("button", { name: "Export settings…" })).toBeVisible();
+  await expect(settings.getByRole("spinbutton", { name: "Fit clearance (mm)" })).toHaveCount(0);
+
+  await tab("Printer").click();
+  await expect(settings.getByRole("tabpanel", { name: "Printer" })).toBeVisible();
+  await expect(settings.getByRole("spinbutton", { name: "Fit clearance (mm)" })).toBeVisible();
+  await expect(settings.getByRole("spinbutton", { name: "Gridfinity cell size (mm)" })).toBeVisible();
+  await expect(settings.getByRole("combobox", { name: "Grid" })).toHaveCount(0);
+  // A setting is a row: its name at the left, its control at the right.
+  const label = await settings.locator(".field-label", { hasText: "Fit clearance" }).boundingBox();
+  const field = await settings.getByRole("spinbutton", { name: "Fit clearance (mm)" }).boundingBox();
+  expect(field.x).toBeGreaterThan(label.x + label.width);
+  expect(Math.abs(field.y + field.height / 2 - (label.y + label.height / 2))).toBeLessThan(6);
+
+  // The arrows move through the list, wrap at its ends, and show the
+  // section they land on; one tab is in the Tab order.
+  await page.keyboard.press("ArrowDown");
+  await expect(tab("Part list")).toBeFocused();
+  await expect(tab("Part list")).toHaveAttribute("aria-selected", "true");
+  await expect(settings.getByRole("checkbox", { name: "Show Basics in the part lists" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(tab("General")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(tab("Part list")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(tab("General")).toBeFocused();
+  await expect(tab("Printer")).toHaveAttribute("tabindex", "-1");
+  // The arrows were the list's alone: the tab behind the dialog stayed.
+  await expect(page.getByRole("button", { name: /^Library/ })).toHaveAttribute("aria-current", "page");
+
+  // The dialog keeps its size from one section to the next.
+  const before = await settings.boundingBox();
+  await tab("Part list").click();
+  expect(await settings.boundingBox()).toEqual(before);
+
+  await settings.getByRole("button", { name: "Close" }).click();
+  await expect(settings).toHaveCount(0);
 });
 
 // components/PartNote.jsx: a part's note is three lines under its title
@@ -478,6 +536,7 @@ test("printer settings invalidate downloads and refresh the preview", async ({ p
   const download = page.getByRole("button", { name: "Download STL", exact: true });
   await expect(download).toBeEnabled();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Printer" }).click();
   await page.getByRole("spinbutton", { name: "Fit clearance (mm)", exact: true }).fill("0.3");
   await expect.poll(() => jobCount(page)).toBe(2);
   expect(await page.evaluate(() => window.__renders.jobs[1].request.globalOverrides.FIT_CLEARANCE)).toBe(0.3);
@@ -537,6 +596,7 @@ test("Settings shows the running Electron app and interface versions", async ({ 
   });
   await page.goto("/app/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Updates" }).click();
   await expect(page.locator(".settings-update-status")).toContainText(
     "App version 0.5.0 · interface version 0.6.0",
   );
@@ -1022,9 +1082,15 @@ test("a ? tip opens above its field when it would not fit below, inside the dial
   await page.goto("/app/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const button = dialog.getByRole("button", { name: "About the grid" });
-  const tip = dialog.locator(".info-tip", { has: page.getByRole("button", { name: "About the grid" }) });
-  const text = tip.locator(".info-tip-text");
+  await dialog.getByRole("tab", { name: "Printer" }).click();
+  // The section's last field and its first.
+  const tipOf = (name) => {
+    const button = dialog.getByRole("button", { name });
+    const tip = dialog.locator(".info-tip", { has: page.getByRole("button", { name }) });
+    return { button, tip, text: tip.locator(".info-tip-text") };
+  };
+  const last = tipOf("About mod-grid hole spacing");
+  const first = tipOf("About fit clearance");
   // Where the tip and the "?" sit in the box that scrolls, and so clips
   // the tip: the nearest ancestor with a scrolling overflow.
   const measure = (locator, scrollTo) =>
@@ -1038,20 +1104,18 @@ test("a ? tip opens above its field when it would not fit below, inside the dial
       if (edge === "top") frame.scrollTop += box.top - bounds.top - 40;
       return box.top >= bounds.top && box.bottom <= bounds.bottom;
     }, scrollTo);
-  const fits = () => measure(text);
-  const toEdge = (edge) => measure(button, edge);
 
-  await toEdge("bottom");
-  await button.hover();
-  await expect(text).toBeVisible();
-  await expect(tip).toHaveClass(/opens-up/);
-  expect(await fits()).toBe(true);
+  await measure(last.button, "bottom");
+  await last.button.hover();
+  await expect(last.text).toBeVisible();
+  await expect(last.tip).toHaveClass(/opens-up/);
+  expect(await measure(last.text)).toBe(true);
 
   // With room below, it opens below as before.
   await page.mouse.move(0, 0);
-  await toEdge("top");
-  await button.hover();
-  await expect(text).toBeVisible();
-  await expect(tip).not.toHaveClass(/opens-up/);
-  expect(await fits()).toBe(true);
+  await measure(first.button, "top");
+  await first.button.hover();
+  await expect(first.text).toBeVisible();
+  await expect(first.tip).not.toHaveClass(/opens-up/);
+  expect(await measure(first.text)).toBe(true);
 });

@@ -47,6 +47,14 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   open tab ticked). They work while typing in a field too. The single keys (`S`, `D`, `1` to
   `3`, `/`) stay as they are, and in a browser those chords remain the browser's own. Installed
   apps get this with the full update, not an interface update.
+- **Settings is a preferences window.** Twice as wide, with its sections listed down the left
+  (General, Printer, Part list and, in the desktop app, Coding agents and Updates) and one shown
+  at a time; on a phone the list is a row of tabs over it. A section's settings are grouped in
+  cards, and a setting with one value is a row with its control at the right. The grid sizes are
+  under Printer; the Grid, the Bench's start and the backup are under General. A × at the top
+  right closes it, as Esc and a click outside do.
+- **The desktop app's GitHub link is in Settings**, beside Guides, instead of in the header,
+  which is the window's title bar there. The web app keeps it in the header.
 - **Cmd/Ctrl+A selects every hole in the Holes tab**, as `A` does, and no longer every word on
   the page anywhere else. In a text field it still selects the field's text.
 - **Open a file…, in the command palette.** One file chooser for a model or a bench file from
