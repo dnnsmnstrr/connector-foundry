@@ -9,6 +9,7 @@ import { MODEL_EXTENSIONS, launchFileKind, watchLaunchFiles } from "../../src/li
 const require = createRequire(import.meta.url);
 const {
   LAUNCH_EXTENSIONS,
+  OPEN_DIALOG,
   isLaunchPath,
   launchPathFromArgv,
   readLaunchFile,
@@ -181,4 +182,75 @@ test("an older shell without launch files, or a take that fails, opens nothing",
     },
   });
   await tick();
+});
+
+// Electron's dialog as choose() uses it: what the user picked, and what it was asked and told.
+function fakeDialog(result) {
+  const asked = [];
+  const told = [];
+  return {
+    asked,
+    told,
+    showOpenDialog: async (...args) => {
+      asked.push(args);
+      return result;
+    },
+    showMessageBox: async (options) => {
+      told.push(options);
+      return { response: 0 };
+    },
+  };
+}
+
+test("File > Open… asks with the system's dialog and opens what was chosen as a launch's file", async () => {
+  // Every type the page imports can be picked; a bench file by its last extension.
+  const offered = OPEN_DIALOG.filters.flatMap((filter) =>
+    filter.extensions.map((extension) => `.${extension}`),
+  );
+  for (const extension of LAUNCH_EXTENSIONS) {
+    assert.ok(offered.includes(`.${extension.split(".").at(-1)}`), extension);
+  }
+  assert.deepEqual(OPEN_DIALOG.properties, ["openFile"]);
+
+  const { files, sent, state } = host();
+  const model = path.resolve("/models/bracket.stl");
+  const dialog = fakeDialog({ canceled: false, filePaths: [model] });
+  await files.choose(dialog);
+  // A sheet on the window that is open.
+  assert.deepEqual(dialog.asked, [[state.window, OPEN_DIALOG]]);
+  assert.equal(files.pending(), model);
+  assert.deepEqual(sent, ["launch:file"]);
+  assert.deepEqual(dialog.told, []);
+});
+
+test("File > Open… with no window open asks without one, then opens a window for the file", async () => {
+  const { files, state } = host({ open: false });
+  const bench = path.resolve("/benches/shelf.bench.json");
+  const dialog = fakeDialog({ canceled: false, filePaths: [bench] });
+  await files.choose(dialog);
+  assert.deepEqual(dialog.asked, [[OPEN_DIALOG]]);
+  assert.equal(files.pending(), bench);
+  assert.equal(state.opened, 1);
+});
+
+test("File > Open… cancelled opens nothing; a file of another kind is refused by name", async () => {
+  const { files, sent, state } = host();
+  for (const result of [
+    { canceled: true, filePaths: [] },
+    { canceled: false, filePaths: [] },
+    { canceled: false },
+  ]) {
+    await files.choose(fakeDialog(result));
+  }
+  assert.equal(files.pending(), null);
+
+  // The filter lets every .json through: one that is no bench file is not opened.
+  const dialog = fakeDialog({ canceled: false, filePaths: [path.resolve("/tmp/package.json")] });
+  await files.choose(dialog);
+  assert.equal(files.pending(), null);
+  assert.deepEqual(sent, []);
+  assert.equal(state.opened, 0);
+  assert.deepEqual(dialog.told, [
+    { type: "warning", message: '"package.json" is not an STL, STEP, 3MF or bench file.' },
+  ]);
 });

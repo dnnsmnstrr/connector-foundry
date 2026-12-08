@@ -2,11 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { BUILTIN_COMMANDS } from "../../src/lib/commandCatalog.js";
-import { runMenuCommands, watchDesktopMenu } from "../../src/lib/desktopMenu.js";
+import { reportDesktopTab, runMenuCommands, watchDesktopMenu } from "../../src/lib/desktopMenu.js";
 import { SHORTCUT_SECTIONS } from "../../src/lib/shortcuts.js";
 
 const require = createRequire(import.meta.url);
-const { MENU_COMMANDS, buildApplicationMenu, menuTemplate, setupMenu } = require("../../desktop/menu.cjs");
+const {
+  MENU_COMMANDS,
+  MENU_OPEN,
+  TABS,
+  buildApplicationMenu,
+  menuTemplate,
+  setupMenu,
+} = require("../../desktop/menu.cjs");
 
 // Lets the promises a call started settle.
 const tick = () =>
@@ -17,17 +24,23 @@ const tick = () =>
 const APP_URL = "foundry://app/app/";
 
 /** The template for one platform, and what its items asked the page to run. */
-function template(isMac, { devTools = false } = {}) {
+function template(isMac, { devTools = false, tab = undefined } = {}) {
   const ran = [];
   const checks = [];
+  const opens = [];
+  const synced = [];
   const menus = menuTemplate({
     isMac,
     appName: "Connector Foundry",
     devTools,
     run: (commands) => ran.push(commands),
     checkForUpdates: () => checks.push(true),
+    openFile: () => opens.push(true),
+    tab,
+    // After the item's commands went to the page: the order is the point.
+    syncTabs: () => synced.push(ran.length),
   });
-  return { menus, ran, checks };
+  return { menus, ran, checks, opens, synced };
 }
 
 const labelled = (items, label) => items.find((item) => item.label === label);
@@ -36,7 +49,11 @@ test("every menu command is one of the palette's, under a key the shortcuts shee
   const sheet = new Set(
     SHORTCUT_SECTIONS.flatMap((s) => s.rows.flatMap((r) => r.keys)).map((c) => c.join("+")),
   );
-  const keys = new Set();
+  // Open… is the main process's own, not a command; its key is still one
+  // the sheet lists, and nobody else's.
+  const openKey = /^CmdOrCtrl\+(.)$/.exec(MENU_OPEN.accelerator)?.[1];
+  assert.ok(sheet.has(`Mod+${openKey}`), MENU_OPEN.accelerator);
+  const keys = new Set([openKey]);
   for (const [name, item] of Object.entries(MENU_COMMANDS)) {
     assert.ok(item.label, name);
     assert.ok(item.commands.length > 0, name);
@@ -49,6 +66,13 @@ test("every menu command is one of the palette's, under a key the shortcuts shee
     assert.ok(!keys.has(key), `${name}: ${item.accelerator} is taken twice`);
     keys.add(key);
   }
+  // The tabs View ticks are the ones the page may name.
+  assert.deepEqual(
+    Object.values(MENU_COMMANDS)
+      .map((item) => item.tab)
+      .filter(Boolean),
+    [...TABS],
+  );
   // The keys the page takes for itself before the menu sees them, and the
   // roles' own: none of them is given away.
   for (const taken of ["Z", "K", "C", "V", "X", "A", "Q", "W", "M", "H", "0"])
@@ -85,8 +109,29 @@ test("on a Mac, Settings… is in the app menu under Cmd+comma, after Check for 
   assert.deepEqual(ran, [["app.settings"]]);
   labelled(app, "Check for Updates…").click();
   assert.deepEqual(checks, [true]);
-  // File keeps to Close: Quit and Settings… are the app menu's.
-  assert.deepEqual(labelled(menus, "File").submenu, [{ role: "close" }]);
+  // File has Open…, Export STL… and Close: Quit and Settings… are the app menu's.
+  assert.deepEqual(
+    labelled(menus, "File").submenu.map((item) => item.label ?? item.role ?? item.type),
+    ["Open…", "separator", "Export STL…", "separator", "close"],
+  );
+});
+
+test("File has Open… under Mod+O, the main process's own, and Export STL… under Mod+E", () => {
+  for (const isMac of [true, false]) {
+    const { menus, ran, opens } = template(isMac);
+    const file = labelled(menus, "File").submenu;
+    const open = labelled(file, "Open…");
+    assert.equal(open.accelerator, "CmdOrCtrl+O");
+    open.click();
+    // Not a command for the page: the dialog is shown here.
+    assert.deepEqual(opens, [true]);
+    assert.deepEqual(ran, []);
+    const exportStl = labelled(file, "Export STL…");
+    assert.equal(exportStl.accelerator, "CmdOrCtrl+E");
+    exportStl.click();
+    // Whichever tab is open offers its own download, and only that one.
+    assert.deepEqual(ran, [["library.downloadStl", "bench.downloadStl", "holes.downloadStl"]]);
+  }
 });
 
 test("off the Mac, Settings… is in File under Ctrl+comma", () => {
@@ -98,16 +143,27 @@ test("off the Mac, Settings… is in File under Ctrl+comma", () => {
   const file = labelled(menus, "File").submenu;
   assert.deepEqual(
     file.map((item) => item.label ?? item.role ?? item.type),
-    ["Settings…", "separator", "close", "separator", "quit"],
+    [
+      "Open…",
+      "separator",
+      "Export STL…",
+      "separator",
+      "Settings…",
+      "separator",
+      "close",
+      "separator",
+      "quit",
+    ],
   );
-  assert.equal(file[0].accelerator, "CmdOrCtrl+,");
-  file[0].click();
+  const settings = labelled(file, "Settings…");
+  assert.equal(settings.accelerator, "CmdOrCtrl+,");
+  settings.click();
   assert.deepEqual(ran, [["app.settings"]]);
 });
 
 test("View has the three tabs under Mod+1 to 3, and the developer tools only when asked", () => {
   for (const isMac of [true, false]) {
-    const { menus, ran } = template(isMac);
+    const { menus, ran, synced } = template(isMac, { tab: "bench" });
     const view = labelled(menus, "View").submenu;
     assert.deepEqual(
       view.map((item) => item.label ?? item.role ?? item.type),
@@ -127,9 +183,26 @@ test("View has the three tabs under Mod+1 to 3, and the developer tools only whe
       view.slice(0, 3).map((item) => item.accelerator),
       ["CmdOrCtrl+1", "CmdOrCtrl+2", "CmdOrCtrl+3"],
     );
+    // Radio items, the tab the page shows ticked.
+    assert.deepEqual(
+      view.slice(0, 3).map((item) => [item.id, item.type, item.checked]),
+      [
+        ["tab-library", "radio", false],
+        ["tab-bench", "radio", true],
+        ["tab-holes", "radio", false],
+      ],
+    );
     for (const item of view.slice(0, 3)) item.click();
     assert.deepEqual(ran, [["app.library"], ["app.bench"], ["app.holes"]]);
+    // Each click puts the tick back where the page is, after its command went.
+    assert.deepEqual(synced, [1, 2, 3]);
   }
+  // Before the page has said: the Library, the tab the app starts on.
+  const fresh = labelled(template(true).menus, "View").submenu;
+  assert.deepEqual(
+    fresh.slice(0, 3).map((item) => item.checked),
+    [true, false, false],
+  );
   const dev = labelled(template(true, { devTools: true }).menus, "View").submenu;
   assert.equal(dev.at(-1).role, "toggleDevTools");
 });
@@ -166,6 +239,7 @@ test("Find… is appended to the role's Edit menu, whatever that holds", () => {
       devTools: false,
       run: (c) => ran.push(c),
       checkForUpdates() {},
+      openFile() {},
     },
   );
   const edit = menu.items.find((item) => item.role === "editMenu").submenu.items;
@@ -187,8 +261,28 @@ function host({ loading = false, open = true } = {}) {
   const handlers = {};
   const webContents = { isLoading: () => loading, send: (channel) => sent.push(channel) };
   const state = { window: open ? { webContents } : null, opened: 0 };
+  // View's tab items, as Electron's radio items are: setting one's
+  // `checked` ticks it and unticks the others.
+  const ticked = { tab: null };
+  const tabItems = Object.fromEntries(
+    TABS.map((tab) => [
+      `tab-${tab}`,
+      {
+        get checked() {
+          return ticked.tab === tab;
+        },
+        set checked(_value) {
+          ticked.tab = tab;
+        },
+      },
+    ]),
+  );
   const menu = setupMenu({
-    ipcMain: { handle: (channel, listener) => (handlers[channel] = listener) },
+    ipcMain: {
+      handle: (channel, listener) => (handlers[channel] = listener),
+      on: (channel, listener) => (handlers[channel] = listener),
+    },
+    getMenu: () => ({ getMenuItemById: (id) => tabItems[id] ?? null }),
     getWindow: () => state.window,
     openWindow: () => {
       state.opened += 1;
@@ -198,7 +292,9 @@ function host({ loading = false, open = true } = {}) {
   });
   const take = (event = { sender: webContents, senderFrame: { url: APP_URL } }) =>
     handlers["menu:take"](event);
-  return { menu, sent, state, take, webContents };
+  const setTab = (name, event = { sender: webContents, senderFrame: { url: APP_URL } }) =>
+    handlers["menu:tab"](event, name);
+  return { menu, sent, state, take, setTab, ticked, tabItems, webContents };
 }
 
 test("a chosen item waits for the page, which is told and takes it once", () => {
@@ -331,4 +427,64 @@ test("outside the desktop app, or in one whose menu has no commands, nothing is 
   assert.doesNotThrow(() => watchDesktopMenu((ids) => got.push(ids), /** @type {any} */ (failing)));
   await tick();
   assert.deepEqual(got, []);
+});
+
+test("View ticks the tab the page says it shows, and only on the page's word", () => {
+  const { menu, setTab, ticked, tabItems } = host();
+  assert.equal(menu.tab(), "library");
+  setTab("holes");
+  assert.equal(menu.tab(), "holes");
+  assert.equal(ticked.tab, "holes");
+
+  // A radio item ticks itself when chosen. From behind a dialog the page
+  // switches nothing and says nothing: the tick goes back.
+  tabItems["tab-library"].checked = true;
+  assert.equal(ticked.tab, "library");
+  menu.syncTabs();
+  assert.equal(ticked.tab, "holes");
+
+  // Not a tab, not a string, not the app's page: ignored.
+  for (const name of ["settings", "", "tab-bench", "__proto__", 2, null, undefined, ["bench"]]) setTab(name);
+  setTab("bench", { sender: {}, senderFrame: { url: APP_URL } });
+  setTab("bench", { sender: host().webContents, senderFrame: { url: APP_URL } });
+  assert.equal(menu.tab(), "holes");
+  assert.equal(ticked.tab, "holes");
+});
+
+test("a tab told before the menu is set is kept, and no menu is not an error", () => {
+  const handlers = {};
+  const webContents = {};
+  const menu = setupMenu({
+    ipcMain: {
+      handle: (channel, listener) => (handlers[channel] = listener),
+      on: (channel, listener) => (handlers[channel] = listener),
+    },
+    getWindow: () => ({ webContents }),
+    openWindow() {},
+    isAppURL: () => true,
+    getMenu: () => null,
+  });
+  assert.doesNotThrow(() =>
+    handlers["menu:tab"]({ sender: webContents, senderFrame: { url: APP_URL } }, "bench"),
+  );
+  assert.equal(menu.tab(), "bench");
+  assert.doesNotThrow(() => menu.syncTabs());
+});
+
+test("the page tells the menu its tab through the bridge, where there is one", () => {
+  const told = [];
+  reportDesktopTab("bench", { menu: { setTab: (tab) => told.push(tab) } });
+  assert.deepEqual(told, ["bench"]);
+  // A browser, an app from before the menu ticked tabs, a closing window.
+  assert.doesNotThrow(() => reportDesktopTab("bench", null));
+  assert.doesNotThrow(() => reportDesktopTab("bench", { menu: { take: async () => null } }));
+  assert.doesNotThrow(() =>
+    reportDesktopTab("bench", {
+      menu: {
+        setTab() {
+          throw new Error("closed");
+        },
+      },
+    }),
+  );
 });

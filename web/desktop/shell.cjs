@@ -12,6 +12,6 @@
 // itself, so recording it doesn't change it.
 
 const SHELL_VERSION = 8;
-const SHELL_HASH = "fd1898502e0c362520a7a4f3e36f74e515efa55d1db4edb6779e61e3c6d7619e";
+const SHELL_HASH = "f5b50fb26d752acb5d903501637436d001ba1a9ba6aa729d233f5c33e4a61135";
 
 module.exports = { SHELL_HASH, SHELL_VERSION };

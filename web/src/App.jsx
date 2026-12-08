@@ -20,7 +20,7 @@ import SettingsIcon from "./components/SettingsIcon.jsx";
 import ShortcutsModal from "./components/ShortcutsModal.jsx";
 import { useBenchSession } from "./hooks/useBenchSession.js";
 import { useCatalogue, useGlobalDefaults } from "./hooks/useCatalogue.js";
-import { useCommands, usePaletteShortcut } from "./hooks/useCommands.js";
+import { useCommands, usePaletteShortcut, useSelectAllShortcut } from "./hooks/useCommands.js";
 import { useDesktopMcp } from "./hooks/useDesktopMcp.js";
 import { useUserCommands } from "./hooks/useUserCommands.js";
 import { useWebApp } from "./hooks/useWebApp.js";
@@ -83,13 +83,14 @@ import { SETTINGS_EXTENSION, downloadSettings, importSettingsFile } from "./lib/
 import { chordText } from "./lib/shortcuts.js";
 import { isNativeApp, onNativeBack } from "./lib/nativeApp.js";
 import {
+  OPEN_FILE_ACCEPT,
   SHARE_ENTRY,
   SHARE_PARAM,
   launchFileKind,
   takeSharedFile,
   watchLaunchFiles,
 } from "./lib/launchFiles.js";
-import { runMenuCommands, watchDesktopMenu } from "./lib/desktopMenu.js";
+import { reportDesktopTab, runMenuCommands, watchDesktopMenu } from "./lib/desktopMenu.js";
 import { promptInstall } from "./lib/webApp.js";
 import { tabBridge } from "./lib/webmcp.js";
 import {
@@ -730,10 +731,14 @@ export default function App() {
   usePaletteShortcut(() => setPalette({ path: [] }));
   useEffect(() => commandRegistry.setOpener((id) => setPalette({ path: [id] })), []);
   // The desktop app's menu bar (lib/desktopMenu.js): Settings… under
-  // Cmd/Ctrl+, the tabs under Mod+1 to 3 and Find… under Mod+F run the
-  // commands below by id. An item chosen with no window open is taken
-  // once this one has mounted, by when those commands are on offer.
+  // Cmd/Ctrl+, Export STL… under Mod+E, Find… under Mod+F and the tabs
+  // under Mod+1 to 3 run the commands below, and the tabs', by id. An item
+  // chosen with no window open is taken once this one has mounted, by
+  // when those commands are on offer. View ticks the tab it is told of.
   useEffect(() => watchDesktopMenu((ids) => runMenuCommands(ids, commandRegistry)), []);
+  useEffect(() => reportDesktopTab(mode), [mode]);
+  // Mod+A outside a text field: every hole, never the page's text.
+  useSelectAllShortcut();
 
   // A part in the Library — from the palette on another tab, where the
   // Library's own part commands aren't mounted, or a user's command with
@@ -892,6 +897,13 @@ export default function App() {
         run: toggleSidebar,
       }),
       builtin("app.cancelRenders", { when: getRenderActivity() > 0, run: cancelRenders }),
+      // The palette's own file chooser (a page may only open one from a
+      // click or a key of the user's): what is chosen goes the way a file
+      // the app is opened with does. The desktop app's File > Open… asks
+      // in the main process instead (desktop/menu.cjs).
+      builtin("app.openFile", {
+        actions: [{ title: "Choose a file", file: { accept: OPEN_FILE_ACCEPT, onFile: setLaunchFile } }],
+      }),
       builtin("app.settings", { run: () => setSettingsOpen(true) }),
       builtin("app.grid", {
         subtitle: gridLabel(getGridSnap()),

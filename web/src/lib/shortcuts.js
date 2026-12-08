@@ -68,6 +68,11 @@ export const SHORTCUT_SECTIONS = [
       // typing in a field too. In a browser these chords are the browser's.
       { keys: [["Mod", ","]], action: "Desktop app: open Settings" },
       {
+        keys: [["Mod", "O"]],
+        action: "Desktop app: open an STL, STEP or 3MF model, or a bench file",
+      },
+      { keys: [["Mod", "E"]], action: "Desktop app: export the STL, as D does" },
+      {
         keys: [
           ["Mod", "1"],
           ["Mod", "2"],
@@ -166,7 +171,7 @@ export const SHORTCUT_SECTIONS = [
         action: "A cutout's square handles resize it, keeping the opposite edge ({Alt}: from the centre)",
       },
       { keys: [["Arrows"]], action: "Nudge the selected holes one grid step along their face (Shift: ten)" },
-      { keys: [["A"]], action: "Select every hole" },
+      { keys: [["A"], ["Mod", "A"]], action: "Select every hole" },
       { keys: [["R"]], action: "Repeat the selected hole in a row, a grid or a circle" },
       { keys: [["Delete"], ["Backspace"]], action: "Delete the selected holes" },
       { keys: [["D"]], action: "Download the model's STL, holes drilled" },

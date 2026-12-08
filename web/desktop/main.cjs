@@ -265,8 +265,9 @@ function start() {
   });
   updates = setupUpdates({ getWindow: () => window ?? null, isAppURL });
   // The menu bar (menu.cjs): on Windows only its shortcuts, the window
-  // having no bar to show it in. Its Settings…, tabs and Find… are the
-  // page's commands, which wait for the page to take them.
+  // having no bar to show it in. Its Settings…, Export STL…, Find… and
+  // tabs are the page's commands, which wait for the page to take them;
+  // its Open… asks for a file here and opens it as a launch's.
   const menu = setupMenu({
     ipcMain,
     getWindow: () => window ?? null,
@@ -275,6 +276,7 @@ function start() {
       else focusWindow();
     },
     isAppURL,
+    getMenu: () => Menu.getApplicationMenu(),
   });
   Menu.setApplicationMenu(
     buildApplicationMenu(
@@ -285,6 +287,9 @@ function start() {
         devTools: !app.isPackaged,
         run: menu.run,
         checkForUpdates: () => updates.checkFromMenu(),
+        openFile: () => launchFiles.choose(dialog),
+        tab: menu.tab(),
+        syncTabs: menu.syncTabs,
       },
     ),
   );

@@ -33,8 +33,9 @@
 // and onFile() says when another has come in.
 //
 // `menu` is the menu bar's items that are the page's own commands
-// (menu.cjs: Settings…, the tabs, Find…): take() hands over the ids of the
-// one that was chosen, if any, and onCommand() says when one has been.
+// (menu.cjs: Settings…, Export STL…, Find…, the tabs): take() hands over
+// the ids of the one that was chosen, if any, and onCommand() says when
+// one has been. setTab() tells it which tab the page shows, for View's tick.
 
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -148,5 +149,6 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
       ipcRenderer.on("menu:command", handler);
       return () => ipcRenderer.removeListener("menu:command", handler);
     },
+    setTab: (tab) => ipcRenderer.send("menu:tab", String(tab)),
   },
 });

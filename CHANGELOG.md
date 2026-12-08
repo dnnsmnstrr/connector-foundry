@@ -38,12 +38,20 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   0.8.0" after the reload. Between two releases the site still gets newer builds of the same
   version, and the notice says so ("A newer build of version 0.7.0 is ready"). The button's
   tooltip and the palette's **Reload to update** say the same.
-- **The desktop app's menu bar has Settings…, the tabs and Find…, under the keys other apps use.**
-  **Cmd+,** opens Settings from the app's menu on a Mac, **Ctrl+,** on Windows and Linux;
-  **Cmd/Ctrl+1**, **2** and **3** switch to the Library, the Bench and Holes (View);
-  **Cmd/Ctrl+F** goes to the search, as `/` does (Edit). They work while typing in a field too.
-  The single keys (`S`, `1` to `3`, `/`) stay as they are, and in a browser those chords remain
-  the browser's own. Installed apps get this with the full update, not an interface update.
+- **The desktop app's menu bar has the app's own items, under the keys other apps use.**
+  **Cmd+,** opens Settings from the app's menu on a Mac, **Ctrl+,** on Windows and Linux.
+  **Cmd/Ctrl+O** (File → Open…) asks for an STL, STEP or 3MF model or a bench file and opens it
+  as a file dropped on the window is; **Cmd/Ctrl+E** (File → Export STL…) downloads the open
+  tab's STL, as `D` does. **Cmd/Ctrl+F** goes to the search, as `/` does (Edit → Find…), and
+  **Cmd/Ctrl+1**, **2** and **3** switch to the Library, the Bench and Holes (View, with the
+  open tab ticked). They work while typing in a field too. The single keys (`S`, `D`, `1` to
+  `3`, `/`) stay as they are, and in a browser those chords remain the browser's own. Installed
+  apps get this with the full update, not an interface update.
+- **Cmd/Ctrl+A selects every hole in the Holes tab**, as `A` does, and no longer every word on
+  the page anywhere else. In a text field it still selects the field's text.
+- **Open a file…, in the command palette.** One file chooser for a model or a bench file from
+  any tab: a model goes to the Bench's import (to Holes's, when that is the open tab), a bench
+  file loads that bench.
 
 ## 0.7.0 — 2026-12-06
 

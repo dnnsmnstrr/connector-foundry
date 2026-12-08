@@ -1,9 +1,10 @@
 // The desktop app's menu bar, from the page's side. Its Settings… (Cmd+,
-// on a Mac, Ctrl+, elsewhere), its three tabs (Mod+1 to 3) and its Find…
-// (Mod+F) are commands of the palette's: the main process names them by id
-// (desktop/menu.cjs, through the preload) and the page runs them here as
-// Enter in the palette would. Nothing in a browser, where those chords are
-// the browser's own.
+// on a Mac, Ctrl+, elsewhere), its Export STL… (Mod+E), its Find… (Mod+F)
+// and its three tabs (Mod+1 to 3) are commands of the palette's: the main
+// process names them by id (desktop/menu.cjs, through the preload) and the
+// page runs them here as Enter in the palette would. The page says which
+// tab it shows, and View ticks that one. Nothing in a browser, where those
+// chords are the browser's own.
 
 import { desktopBridge } from "./desktopBridge.js";
 
@@ -28,6 +29,22 @@ export function runMenuCommands(ids, registry, doc = globalThis.document ?? null
   if (!Array.isArray(ids)) return false;
   if (doc?.querySelector("dialog[open]")) return false;
   return ids.some((id) => typeof id === "string" && registry.run(id));
+}
+
+/**
+ * Tells the menu bar which tab the page shows ("library", "bench" or
+ * "holes"), for View's tick. Does nothing outside the desktop app.
+ * @param {string} tab
+ * @param {import("./desktopBridge.js").DesktopBridge | null} [bridge]
+ */
+export function reportDesktopTab(tab, bridge = desktopBridge()) {
+  const setTab = bridge?.menu?.setTab;
+  if (typeof setTab !== "function") return;
+  try {
+    setTab(tab);
+  } catch {
+    // The window is closing: nobody to tell.
+  }
 }
 
 /**

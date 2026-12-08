@@ -294,75 +294,151 @@ test(
   },
 );
 
-// The menu bar's items that are the page's commands (desktop/menu.cjs):
-// read from the real menu, so the Edit role's own menu is what Find… was
-// appended to, and chosen as their keys choose them. The keys themselves
-// are the system's to deliver; a synthesised keydown never reaches a menu.
-test("the menu bar's Settings…, tabs and Find… run the page's commands", { timeout: 120_000 }, async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "foundry-desktop-"));
-  const profile = await newProfile(directory);
-  let app;
-  try {
-    app = await electron.launch({
-      ...(executable ? { executablePath: executable } : {}),
-      args: [...(executable ? [] : ["."]), `--user-data-dir=${profile}`],
-    });
-    const page = await app.firstWindow();
-    const tab = (name) => page.locator(".mode-tabs").getByRole("button", { name, exact: false }).first();
-    await expect(tab("Library")).toHaveAttribute("aria-current", "page", { timeout: 90_000 });
+// The menu bar's own items (desktop/menu.cjs): read from the real menu,
+// so the Edit role's own menu is what Find… was appended to, and chosen as
+// their keys choose them. The keys themselves are the system's to deliver;
+// a synthesised keydown never reaches a menu.
+test(
+  "the menu bar's items run the page's commands, tick its tab and open a file",
+  { timeout: 180_000 },
+  async () => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), "foundry-desktop-"));
+    const profile = await newProfile(directory);
+    const { BoxGeometry, Mesh } = await import("three");
+    const { STLExporter } = await import("three/examples/jsm/exporters/STLExporter.js");
+    const cube = new STLExporter().parse(new Mesh(new BoxGeometry(10, 10, 4)), { binary: true });
+    const model = path.join(directory, "chosen bracket.stl");
+    await writeFile(model, new Uint8Array(cube.buffer, cube.byteOffset, cube.byteLength));
+    let app;
+    try {
+      app = await electron.launch({
+        ...(executable ? { executablePath: executable } : {}),
+        args: [...(executable ? [] : ["."]), `--user-data-dir=${profile}`],
+      });
+      const page = await app.firstWindow();
+      const tab = (name) => page.locator(".mode-tabs").getByRole("button", { name, exact: false }).first();
+      await expect(tab("Library")).toHaveAttribute("aria-current", "page", { timeout: 90_000 });
+      // View's ticked tab, as the menu shows it.
+      const ticked = () =>
+        app.evaluate(({ Menu }) =>
+          Menu.getApplicationMenu()
+            .items.find((menu) => menu.label === "View")
+            .submenu.items.filter((item) => item.type === "radio" && item.checked)
+            .map((item) => item.label),
+        );
+      await expect.poll(ticked).toEqual(["Library"]);
 
-    // Every item of the app's own with a key (a role brings its own), by the menu it is in.
-    const keyed = await app.evaluate(({ Menu }) =>
-      Menu.getApplicationMenu().items.flatMap((menu) =>
-        (menu.submenu?.items ?? [])
-          .filter((item) => item.accelerator && !item.role)
-          .map((item) => ({ menu: menu.label, label: item.label, accelerator: item.accelerator })),
-      ),
-    );
-    const settingsMenu = process.platform === "darwin" ? "Connector Foundry" : "File";
-    assert.deepEqual(keyed, [
-      { menu: settingsMenu, label: "Settings…", accelerator: "CmdOrCtrl+," },
-      { menu: "Edit", label: "Find…", accelerator: "CmdOrCtrl+F" },
-      { menu: "View", label: "Library", accelerator: "CmdOrCtrl+1" },
-      { menu: "View", label: "Bench", accelerator: "CmdOrCtrl+2" },
-      { menu: "View", label: "Holes", accelerator: "CmdOrCtrl+3" },
-    ]);
-    const choose = (label) =>
-      app.evaluate(({ Menu }, label) => {
-        const item = Menu.getApplicationMenu()
-          .items.flatMap((menu) => menu.submenu?.items ?? [])
-          .find((candidate) => candidate.label === label);
-        item.click();
-      }, label);
+      // Every item of the app's own with a key (a role brings its own), by the menu it is in.
+      const keyed = await app.evaluate(({ Menu }) =>
+        Menu.getApplicationMenu().items.flatMap((menu) =>
+          (menu.submenu?.items ?? [])
+            .filter((item) => item.accelerator && !item.role)
+            .map((item) => ({ menu: menu.label, label: item.label, accelerator: item.accelerator })),
+        ),
+      );
+      const mac = process.platform === "darwin";
+      const settingsItem = { label: "Settings…", accelerator: "CmdOrCtrl+," };
+      assert.deepEqual(keyed, [
+        ...(mac ? [{ menu: "Connector Foundry", ...settingsItem }] : []),
+        { menu: "File", label: "Open…", accelerator: "CmdOrCtrl+O" },
+        { menu: "File", label: "Export STL…", accelerator: "CmdOrCtrl+E" },
+        ...(mac ? [] : [{ menu: "File", ...settingsItem }]),
+        { menu: "Edit", label: "Find…", accelerator: "CmdOrCtrl+F" },
+        { menu: "View", label: "Library", accelerator: "CmdOrCtrl+1" },
+        { menu: "View", label: "Bench", accelerator: "CmdOrCtrl+2" },
+        { menu: "View", label: "Holes", accelerator: "CmdOrCtrl+3" },
+      ]);
+      const choose = (label) =>
+        app.evaluate(({ Menu }, label) => {
+          const item = Menu.getApplicationMenu()
+            .items.flatMap((menu) => menu.submenu?.items ?? [])
+            .find((candidate) => candidate.label === label);
+          item.click();
+        }, label);
 
-    await choose("Holes");
-    await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
-    // The empty Holes tab opens on its model picker, a dialog: put away,
-    // the menu's items apply again.
-    await page.keyboard.press("Escape");
-    await expect(page.locator("dialog[open]")).toHaveCount(0);
+      // Export STL…: the Library's own download, through the real
+      // DownloadItem. Only the test chooses a path; production asks.
+      await expect(page.getByRole("button", { name: "Download STL", exact: true })).toBeEnabled({
+        timeout: 90_000,
+      });
+      await app.evaluate(({ session }, directory) => {
+        globalThis.exported = [];
+        session.defaultSession.on("will-download", (_event, item) => {
+          item.setSavePath(`${directory}/${item.getFilename()}`);
+          item.once("done", (_event, state) => globalThis.exported.push({ state, path: item.getSavePath() }));
+        });
+      }, directory);
+      await choose("Export STL…");
+      await expect.poll(() => app.evaluate(() => globalThis.exported.length), { timeout: 90_000 }).toBe(1);
+      const exported = await app.evaluate(() => globalThis.exported[0]);
+      assert.equal(exported.state, "completed");
+      assert.match(exported.path, /\.stl$/);
+      assert.ok((await readFile(exported.path)).byteLength > 84);
 
-    const settings = page.getByRole("dialog", { name: "Settings" });
-    await choose("Settings…");
-    await expect(settings).toBeVisible();
-    // Nothing from behind it: the tab stays, and Settings… again is not a second dialog.
-    await choose("Library");
-    await choose("Settings…");
-    await expect(page.locator("dialog[open]")).toHaveCount(1);
-    await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
-    await page.keyboard.press("Escape");
-    await expect(settings).toHaveCount(0);
+      // Mod+A outside a text field never selects the page's text.
+      await page.locator("body").click({ position: { x: 5, y: 300 } });
+      await page.keyboard.press("ControlOrMeta+a");
+      assert.equal(await page.evaluate(() => String(window.getSelection())), "");
+      // In a text field it is still the field's own.
+      const search = page.locator(".sidebar .search-input");
+      await search.fill("rail");
+      await page.keyboard.press("ControlOrMeta+a");
+      assert.deepEqual(await search.evaluate((el) => [el.selectionStart, el.selectionEnd]), [0, 4]);
+      await search.fill("");
 
-    await choose("Library");
-    await expect(tab("Library")).toHaveAttribute("aria-current", "page");
-    await page.locator("body").click({ position: { x: 5, y: 300 } });
-    await choose("Find…");
-    await expect(page.locator(".sidebar .search-input")).toBeFocused();
-  } finally {
-    await app?.close();
-    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  }
-});
+      await choose("Holes");
+      await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
+      await expect.poll(ticked).toEqual(["Holes"]);
+      // The empty Holes tab opens on its model picker, a dialog: put away,
+      // the menu's items apply again.
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+      const settings = page.getByRole("dialog", { name: "Settings" });
+      await choose("Settings…");
+      await expect(settings).toBeVisible();
+      // Nothing from behind it: the tab stays, and Settings… again is not a second dialog.
+      await choose("Library");
+      await choose("Settings…");
+      await expect(page.locator("dialog[open]")).toHaveCount(1);
+      await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
+      // The radio item ticked itself when chosen; the tick is back on the tab shown.
+      assert.deepEqual(await ticked(), ["Holes"]);
+      await page.keyboard.press("Escape");
+      await expect(settings).toHaveCount(0);
+
+      await choose("Library");
+      await expect(tab("Library")).toHaveAttribute("aria-current", "page");
+      await page.locator("body").click({ position: { x: 5, y: 300 } });
+      await choose("Find…");
+      await expect(page.locator(".sidebar .search-input")).toBeFocused();
+      await expect.poll(ticked).toEqual(["Library"]);
+
+      // Open…: the system's dialog, answered here, and the file imported as
+      // one the app is opened with is.
+      await app.evaluate(({ dialog }, model) => {
+        globalThis.openDialogs = [];
+        dialog.showOpenDialog = async (...args) => {
+          globalThis.openDialogs.push(args.at(-1));
+          return { canceled: false, filePaths: [model] };
+        };
+      }, model);
+      await choose("Open…");
+      const importing = page.getByRole("dialog");
+      await expect(importing.getByRole("heading", { name: "Import a model as the base part" })).toBeVisible({
+        timeout: 60_000,
+      });
+      await expect(tab("Bench")).toHaveAttribute("aria-current", "page");
+      await expect.poll(ticked).toEqual(["Bench"]);
+      const asked = await app.evaluate(() => globalThis.openDialogs);
+      assert.equal(asked.length, 1);
+      assert.deepEqual(asked[0].properties, ["openFile"]);
+    } finally {
+      await app?.close();
+      await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
+  },
+);
 
 // "Open with": a model named on the command line (desktop/launch-files.cjs;
 // Finder's open-file event ends in the same place) is read by the main

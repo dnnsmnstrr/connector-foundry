@@ -5,6 +5,9 @@
 // the file and the page takes it through the preload, then imports it as
 // it would a file dropped on the window (src/lib/launchFiles.js).
 //
+// File > Open… (menu.cjs) ends in the same place: the system's dialog
+// names the file, and from there it is a launch's.
+//
 // Only one file waits at a time, the latest: the page imports one model
 // at a time too. Only the types the app imports are read, and only up to
 // MAX_BYTES, so an argument can't make the app read an arbitrary file
@@ -16,6 +19,14 @@ const path = require("node:path");
 
 /** What the page imports: lib/launchFiles.js's launchFileKind(). */
 const LAUNCH_EXTENSIONS = [".bench.json", ".stl", ".step", ".stp", ".3mf"];
+// File > Open…'s dialog. One filter: macOS greys out what matches none,
+// and a bench file's two-part extension is no extension to it, so every
+// .json can be picked and one that is no bench file is refused by name.
+const OPEN_DIALOG = Object.freeze({
+  title: "Open",
+  properties: ["openFile"],
+  filters: [{ name: "Models and bench files", extensions: ["stl", "step", "stp", "3mf", "json"] }],
+});
 /** Larger than any model the browser's importer finishes with. */
 const MAX_BYTES = 256 * 1024 * 1024;
 
@@ -94,6 +105,24 @@ function setupLaunchFiles({ ipcMain, getWindow, openWindow, isAppURL }) {
       const window = getWindow();
       if (window && !window.webContents.isLoading()) window.webContents.send("launch:file");
     },
+    // File > Open…: asks for a file with the system's dialog (a sheet on
+    // the window, when there is one) and opens it. `dialog` is Electron's.
+    async choose(/** @type {any} */ dialog) {
+      const window = getWindow();
+      const { canceled, filePaths } = await (window
+        ? dialog.showOpenDialog(window, OPEN_DIALOG)
+        : dialog.showOpenDialog(OPEN_DIALOG));
+      const file = canceled ? null : filePaths?.[0];
+      if (!file) return;
+      if (!isLaunchPath(file)) {
+        await dialog.showMessageBox({
+          type: "warning",
+          message: `"${path.basename(file)}" is not an STL, STEP, 3MF or bench file.`,
+        });
+        return;
+      }
+      this.open(file);
+    },
     /** For tests: the path that is waiting. */
     pending: () => pending,
   };
@@ -102,6 +131,7 @@ function setupLaunchFiles({ ipcMain, getWindow, openWindow, isAppURL }) {
 module.exports = {
   LAUNCH_EXTENSIONS,
   MAX_BYTES,
+  OPEN_DIALOG,
   isLaunchPath,
   launchPathFromArgv,
   readLaunchFile,

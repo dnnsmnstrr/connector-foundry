@@ -144,6 +144,22 @@ export function paletteShortcut(e, mac = isMacPlatform()) {
   return (typeof e.key === "string" && e.key.toLowerCase() === "k") || e.code === "KeyK";
 }
 
+// Mod+A (undoShortcut()'s rule for Mod). In a text field it is the
+// field's own select-all, and stays so; anywhere else the browser would
+// select every word on the page, which nobody can want of an app, so the
+// key is taken there (hooks/useCommands.js's useSelectAllShortcut()) and
+// selects every hole where there are holes. Matched on e.key: the key
+// labelled A, whatever the layout. Shift or Alt held is another chord.
+/**
+ * @param {{ key?: string, metaKey: boolean, ctrlKey: boolean, altKey: boolean, shiftKey: boolean }} e
+ * @param {boolean} [mac]
+ */
+export function selectAllShortcut(e, mac = isMacPlatform()) {
+  if (e.altKey || e.shiftKey || typeof e.key !== "string") return false;
+  const primary = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return primary && e.key.toLowerCase() === "a";
+}
+
 // Whether a user's hotkey (userCommands.js) must leave a keydown alone: a
 // held key repeating, a keydown someone already took (a handle drag
 // swallows every key), any dialog open — a hotkey that ran a command from

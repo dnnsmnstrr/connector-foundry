@@ -81,6 +81,7 @@
  * @typedef {object} DesktopMenu
  * @property {() => Promise<string[] | null>} take the command ids of the item that was chosen, if one waits
  * @property {(listener: () => void) => () => void} onCommand says when an item was chosen; returns the unsubscribe
+ * @property {(tab: string) => void} [setTab] which tab the page shows, for the View menu's tick
  */
 /**
  * @typedef {object} DesktopBridge
