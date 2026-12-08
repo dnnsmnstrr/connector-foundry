@@ -18,19 +18,34 @@ attached part has:
   the slot's own and turn with the part's rotation, so a correction stays right whichever way the
   part is then turned. Made for an imported STL whose chosen face center isn't quite over the
   feature that should sit on the slot (a buckle whose plate runs further to one side of its
-  prongs); catalogue parts put their own `mount` over the right feature already.
+  prongs); catalogue parts put their own `mount` over the right feature already. With the part
+  selected, the **arrow keys** nudge it one step of the Grid setting (0.5 mm with the Grid off;
+  `Shift`: ten steps) the way they point in the scene, however the part is turned: → and ↑ are
+  right and away on a face that looks up, right and up on one that looks sideways. A run of
+  presses is one undo step, and the part's outline moves ahead of the render.
+- **Attached by** — on a part with side slots of its own (a BitBeam beam's two long sides, a
+  BitBeam plate's four edges): which of its faces touches the slot. Each of those sides is one
+  slot, on its middle hole (of an even number of holes, the one just before the middle).
+  Attached to a slot that faces sideways, such a part goes on by a side slot of its own rather
+  than by its top, so the two lie flat side by side with their holes in line: a beam on a
+  beam's side makes a wider beam, a beam on a plate's edge extends the plate. "Its top" stands
+  it on that face instead, as any other part attaches; another side turns it round. To slide it
+  along by a hole, shift it 8 mm (the fields above, or the arrow keys). The part starts turned
+  so its own top faces up; the Rotation field turns it from there. A part attached this way is
+  resized in the sidebar (its handles are for a part attached by its top).
 - **Rotation (°)** — turn it on its slot. Click a part in the scene (or its name in the sidebar) to
   select it; ↺/↻ buttons above it turn it in 90° steps, the field takes any angle. Only the part
-  turns, never a joint's flanges. Parts whose place in the scene can be computed (catalogue parts
-  on top slots) are clickable; imported or side-mounted ones are selected from the sidebar. While
+  turns, never a joint's flanges. Catalogue parts are clickable in the scene wherever they are
+  attached; an imported one is selected from the sidebar. While
   a part is selected, the header gives its own size after the whole bench's ("Outside: … · Bolt:
   W 16 × H 10 × D 16 mm"): the part as it renders on its own, H out of the face it attaches by,
   whichever way it is turned on the bench.
 - **Move** and **delete**, from the same controls over the selected part. "Move" (or `M`) arms a
   move: the next open slot marker clicked is where the part goes — another slot on the same part or
   a free anchor on a different one — taking its joint, rotation, and anything stacked on it along.
-  The arrow keys step it straight to the next open slot in that direction on the base part, no
-  arming needed. The trash button, `Delete`, or `Backspace` removes it (and anything attached to
+  While a move is armed, the arrow keys step the part to the next open slot in that direction on
+  the base part, and the move stays armed for the next step (without one they nudge it across
+  its slot: Shift X / Y above). The trash button, `Delete`, or `Backspace` removes it (and anything attached to
   it); `Esc` cancels a move or drops the selection. `R` turns the selected part a quarter turn
   clockwise on its slot, and `Shift+R` counter-clockwise.
 - **Crop** — trim everything else to this part's vertical outline. A plate a few millimetres wider
@@ -125,6 +140,30 @@ viewer's toolbar do the same and say what they would undo. After Start over the 
 offers Undo, and Cmd/Ctrl+Z works in its search straight away. The history keeps the last 100 steps and
 lasts until the page reloads, through switches to the other tabs; opening a bench link starts a
 new one. While you are typing in a field, Cmd/Ctrl+Z undoes the typing.
+
+**Measuring.** **Measure** in the viewer's toolbar (or `E`) shows distances, as the Holes tab's
+does:
+
+- With an attached part selected: how far each of its sides is from the same side of the part
+  it sits on, across the face between them ("flush" where they meet, "2.0 mm over" where the part
+  sticks out past its parent). The distances are between the two parts' outlines, which are their
+  real edges at quarter turns and the box around them at other angles, and they follow the arrow
+  keys at once, before the render: nudge until the numbers are the ones you want.
+- With nothing selected (or the base part): the flat face under the pointer gets its size, its
+  centre and quarter lines, its snap points (the centre, the quadrants, a point in from each
+  corner, the centre of every hole through it) and the distances from the spot a click would
+  take to the face's edges and centre. The spot snaps to those points, then to the lines, then
+  to the Grid setting measured from the face's centre; `Shift` leaves it exactly under the
+  pointer. A click drops a **pin** there: a slot marker at that exact spot. Click the pin and
+  the attach picker opens ("Attach at the pin"); the part you pick lands with its mount on the
+  pin and is selected, so its distances show and the arrow keys nudge it. A click elsewhere
+  moves the pin, `Esc` removes it, and any change to the bench drops it.
+
+A pin hangs the part on the nearest open slot of that face, shifted by the distance between
+them (the part's Shift X / Y says how far), so it needs a face with an open slot: the base
+part's top or sides where those have slots, the top of a part that stacks. On a face with none,
+the click selects the part there, as it does without Measure. Measure isn't held on Alt here as
+it is in Holes: Alt turns the selected part.
 
 `F` (or the Fit button) frames the selected part, or the whole bench with nothing selected, and
 **View ▾** looks from the Top, Front, Right or the Home view; `?` lists every shortcut.

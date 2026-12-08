@@ -287,6 +287,13 @@ export const BUILTIN_COMMANDS = Object.freeze({
     action: "Turn",
     keys: [["R"]],
   },
+  "bench.measure": {
+    title: "Measure distances",
+    section: "Bench",
+    keywords: ["ruler", "dimensions", "distance", "edges", "clearance", "pin", "exact", "position"],
+    keys: [["E"]],
+    action: "Toggle",
+  },
   "bench.crop": {
     title: "Crop to the selected part",
     section: "Bench",

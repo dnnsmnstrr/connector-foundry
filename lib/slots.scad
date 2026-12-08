@@ -90,17 +90,32 @@ function grid_mount_anchors(size, pitch, h, count) =
 // (parts/basics/plate.scad's "xpos" etc.) so both kinds of anchor on
 // the same face agree about which way is out.
 function side_row_anchors(face, size, pitch, count) =
-    let(
-        row_on_x = (face == "xpos" || face == "xneg"),
-        fixed    = row_on_x
-            ? (face == "xpos" ? size.x / 2 : -size.x / 2)
-            : (face == "ypos" ? size.y / 2 : -size.y / 2),
-        dir = face == "xpos" ? RIGHT : face == "xneg" ? LEFT
-            : face == "ypos" ? BACK  : FRONT
-    )
     [
         for (i = [-(count - 1) / 2 : (count - 1) / 2])
             named_anchor(str(face, "_", i),
-                row_on_x ? [fixed, i * pitch, 0] : [i * pitch, fixed, 0],
-                dir, 0)
+                side_face_point(face, size, i * pitch), side_face_dir(face), 0)
     ];
+
+// A side face's outward normal, and the point `along` mm from its middle
+// along its row (the OTHER horizontal axis), at mid-height.
+function side_face_dir(face) =
+    face == "xpos" ? RIGHT : face == "xneg" ? LEFT
+    : face == "ypos" ? BACK  : FRONT;
+function side_face_point(face, size, along) =
+    (face == "xpos" || face == "xneg")
+        ? [(face == "xpos" ? 1 : -1) * size.x / 2, along, 0]
+        : [along, (face == "ypos" ? 1 : -1) * size.y / 2, 0];
+
+// The one slot a side face offers the Bench: an anchor named after the
+// face itself ("xpos"), on the middle hole of that face's row of `count`
+// — so two parts mated side to side through theirs sit hole on hole,
+// whatever their lengths. An even row has no middle hole; the slot then
+// takes the one just below the middle (index -0.5), the same choice on
+// every part, so two even parts still end flush. Not the face's exact
+// center, which is what basics/plate's "xpos" is: on an even row that
+// lies between two holes. catalogue.yaml's `side_slots` restates this
+// for the web editor (slots.js's sideSlotIndex()).
+function side_slot_index(count) = count % 2 == 0 ? -0.5 : 0;
+function side_slot_anchor(face, size, pitch, count) =
+    named_anchor(face,
+        side_face_point(face, size, side_slot_index(count) * pitch), side_face_dir(face), 0);

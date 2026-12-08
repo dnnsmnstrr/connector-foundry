@@ -72,19 +72,33 @@
 #   keeps the name an odd grid's own middle slot has, so a part on it
 #   stays put when the grid is resized.
 #
-# side_slots: for a part with a row of anchors along one or more of its
-#   side faces, not just the top grid `slots` covers — see
-#   lib/slots.scad's side_row_anchors() and
-#   parts/bitbeam/plate.scad. `pitch` (mm) is required; `faces`
-#   lists one entry per side face that can carry a row, each naming the
-#   anchor prefix ("<name>_<i>"), the boolean parameter that turns that
-#   face's row on or off (`enabled_param`), and the current parameter
-#   whose value is that row's anchor count (`count_param`, e.g. a
-#   plate's own grid_y for its xpos/xneg rows, since a row along an edge
-#   has as many anchors as the top grid has in that direction). A face
-#   with no row in the current instance (enabled_param is false) simply
-#   contributes no anchors, same as a face with side_holes off has none
-#   to click.
+# side_slots: for a part other parts are joined to side by side, through
+#   holes along its side faces — see parts/bitbeam/beam.scad and
+#   plate.scad. `pitch` (mm) is required; `faces` lists one entry per
+#   side face ("xpos"/"xneg"/"ypos"/"yneg") with its `name`, the
+#   parameter whose value is the number of holes along it (`count_param`,
+#   e.g. a plate's own grid_y for its xpos/xneg faces), and the boolean
+#   parameter that turns that face's holes on or off (`enabled_param`).
+#   Each face is one slot, named after the face, on its middle hole —
+#   of an even row, which has none, the one just below the middle
+#   (lib/slots.scad's side_slot_anchor()), so parts joined through their
+#   side slots sit hole on hole whatever their lengths. It is there with
+#   the holes off too: the columns on top still line up. A face listed
+#   here must not also be in `anchors`, which would put a second slot of
+#   the same name at the face's exact center.
+#   The slots are also how the part itself goes on a side: attached to a
+#   slot that faces sideways (another part's side slot, a Basics plate's
+#   "xpos"), the web Bench mates it through one of its own side slots
+#   instead of "mount" — the first face listed — so two beams lie side by
+#   side rather than one standing on its top face against the other
+#   (web/src/lib/slots.js's sideMountAnchor()). Order `faces` with that
+#   in mind.
+#   The .scad also has an anchor on every side hole, "<name>_<i>" with
+#   the holes on (side_row_anchors()). The Bench offered each of those as
+#   a slot up to 0.7.0, so a saved bench can still have a part on one;
+#   the web editor keeps placing such a part but no longer lists the
+#   name. tests/test_slots.py renders both kinds and holds them to the
+#   geometry.
 #
 # anchors: for a part with named anchors beyond the default "mount" on
 #   its own faces — see parts/basics/plate.scad and post.scad — the
@@ -2611,6 +2625,13 @@ parts:
       Print flat, no supports. 4.8mm holes on an 8mm pitch through top and
       bottom, and through the sides with side_holes on. LEGO
       Technic-compatible.
+    # One slot on each long side: what a beam mates another beam, or a
+    # plate's edge, through (see side_slots in the header).
+    side_slots:
+      pitch: 8
+      faces:
+        - { name: yneg, enabled_param: side_holes, count_param: len }
+        - { name: ypos, enabled_param: side_holes, count_param: len }
     labels:
       len: Length (holes)
     defaults:
@@ -2744,7 +2765,7 @@ parts:
         - { name: xneg, enabled_param: side_holes, count_param: grid_y }
         - { name: ypos, enabled_param: side_holes, count_param: grid_x }
         - { name: yneg, enabled_param: side_holes, count_param: grid_x }
-    anchors: [bot, xpos, xneg, ypos, yneg]
+    anchors: [bot]
     labels:
       grid_x: Width (cells)
       grid_y: Depth (cells)

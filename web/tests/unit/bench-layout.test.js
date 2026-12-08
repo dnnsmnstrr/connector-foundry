@@ -97,9 +97,23 @@ test("a child on a side slot gets no stack marker instead of one floating above 
   ]);
   assert.equal(top("c1"), null);
   assert.deepEqual(markers, []);
-  assert.equal(box("c1"), null);
-  assert.equal(box("c2"), null);
   assert.equal(top("c2"), null);
+  // Their boxes are known all the same, from the rotation model
+  // (benchOrientation.js): standing on edge against root's side, 4 thick
+  // in x and 40 tall about the slot's height, one behind the other.
+  assert.deepEqual(box("c1"), { min: [20, -20, -18], max: [24, 20, 22] });
+  assert.deepEqual(box("c2"), { min: [24, -20, -18], max: [28, 20, 22] });
+});
+
+test("a part mated by a side anchor of its own lies flat beside its parent", () => {
+  // The same plate by its own "xpos" on root's "xpos", turned as the
+  // Bench starts it there (attachSpin(): 180°, its top up): edge to edge,
+  // tops level.
+  const { box, top } = plateScene([
+    { id: "c1", parentId: "root", slotName: "xpos", childAnchor: "xpos", spin: 180 },
+  ]);
+  assert.deepEqual(box("c1"), { min: [20, -20, 0], max: [60, 20, 4] });
+  assert.equal(top("c1"), null);
 });
 
 test("a stack under a child hanging from root's bot goes further down, not into root", () => {

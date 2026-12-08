@@ -1734,7 +1734,8 @@ a.mode-tab {
   font-size: var(--fs-xs);
 }
 
-.bench-child-meta select {
+.bench-child-meta select,
+.bench-anchor-field select {
   background: var(--bg-inset);
   border: 1px solid var(--border);
   color: var(--text);

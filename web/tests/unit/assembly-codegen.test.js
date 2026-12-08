@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { compileToScad, normalizeSpin } from "../../src/lib/assembly.js";
+import {
+  addChild,
+  compileToScad,
+  createAssembly,
+  normalizeSpin,
+  updateChildAnchor,
+} from "../../src/lib/assembly.js";
 
 const parts = new Map([
   [
@@ -192,4 +198,33 @@ test("normalizeSpin stays in [0, 360) and never returns -0", () => {
     const out = normalizeSpin(spin);
     assert.ok(out >= 0 && out < 360, `${spin} -> ${out}`);
   }
+});
+
+test("a part attached by a side anchor is attached by that name, and re-attached by another", () => {
+  const beams = new Map([
+    ["bitbeam/beam", { id: "bitbeam/beam", file: "parts/bitbeam/beam.scad", module: "bitbeam_beam" }],
+  ]);
+  let a = addChild(createAssembly("bitbeam/beam", {}), {
+    parentId: "root",
+    partId: "bitbeam/beam",
+    params: {},
+    slotName: "ypos",
+    childAnchor: "yneg",
+    spin: 180,
+  });
+  const id = a.nodes[0].id;
+  assert.match(compileToScad(a, beams), /attach\("ypos", "yneg", spin=180\) bitbeam_beam\(\);/);
+
+  // Without a spin of its own the change keeps the one there is; with one, it is set.
+  a = updateChildAnchor(a, id, "ypos");
+  assert.deepEqual([a.nodes[0].childAnchor, a.nodes[0].spin], ["ypos", 180]);
+  a = updateChildAnchor(a, id, "mount", 450);
+  assert.deepEqual([a.nodes[0].childAnchor, a.nodes[0].spin], ["mount", 90]);
+
+  // Nothing to do, the root, or a face a part of its own sits on: unchanged.
+  assert.equal(updateChildAnchor(a, id, "mount"), a);
+  assert.equal(updateChildAnchor(a, "root", "yneg"), a);
+  const stacked = addChild(a, { parentId: id, partId: "bitbeam/beam", params: {}, slotName: "ypos" });
+  assert.equal(updateChildAnchor(stacked, id, "ypos"), stacked);
+  assert.notEqual(updateChildAnchor(stacked, id, "yneg"), stacked);
 });

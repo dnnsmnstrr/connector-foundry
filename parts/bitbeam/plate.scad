@@ -20,10 +20,16 @@
 // them for h >= 1) — so asking for them on a thinner plate is a hard
 // error, not a silently missing bore.
 //
-// Anchors: mount/bot/xpos/xneg/ypos/yneg on the six faces (branch off
-// any side, like basics/plate), a "mount_<i>_<j>" grid on every top
-// hole, and "<face>_<i>" on every side hole — all in register, all real
-// clickable slots in the Bench (see lib/slots.scad).
+// Anchors: mount/bot on the top and bottom, a "mount_<i>_<j>" grid on
+// every top hole, one of xpos/xneg/ypos/yneg on each edge, and
+// "<face>_<i>" on every side hole — all in register. An edge's own
+// anchor is its slot in the Bench, and sits on the middle column of that
+// edge rather than its exact center (lib/slots.scad's
+// side_slot_anchor()): on an even edge the center is between two holes,
+// and a beam mated there would have every hole half a pitch off the
+// plate's. The per-hole ones are for attaching at one particular hole
+// from OpenSCAD, and for benches saved while the Bench still offered
+// them.
 include <../../vendor/BOSL2/std.scad>
 include <../../lib/constants.scad>
 include <../../lib/slots.scad>
@@ -56,10 +62,10 @@ module bitbeam_plate(grid_x = 3, grid_y = 3, height = 1, side_holes = true,
     anchors = concat([
         mount_anchor(size.z / 2),
         named_anchor("bot",  [0, 0, -size.z / 2],  DOWN,  0),
-        named_anchor("xpos", [size.x / 2, 0, 0],  RIGHT, 0),
-        named_anchor("xneg", [-size.x / 2, 0, 0], LEFT,  0),
-        named_anchor("ypos", [0, size.y / 2, 0],  BACK,  0),
-        named_anchor("yneg", [0, -size.y / 2, 0], FRONT, 0),
+        side_slot_anchor("xpos", size, BITBEAM_UNIT, grid_y),
+        side_slot_anchor("xneg", size, BITBEAM_UNIT, grid_y),
+        side_slot_anchor("ypos", size, BITBEAM_UNIT, grid_x),
+        side_slot_anchor("yneg", size, BITBEAM_UNIT, grid_x),
     ], top_anchors, side_anchors);
 
     attachable(anchor, spin, orient, size = size, anchors = anchors) {

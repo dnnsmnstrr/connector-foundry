@@ -7,6 +7,28 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam or plate)
+  attached to a slot that faces sideways now goes on by one of them, so the two lie flat beside
+  each other with their holes in line, instead of standing on end on that face. "Attached by"
+  in the part's sidebar entry picks another of its sides, or its top. A BitBeam beam has a slot
+  on each long side now.
+- **One slot on each side of a BitBeam plate**, on its middle hole, in place of one on every
+  side hole and another at the edge's center: four markers round a plate instead of four per
+  edge. A part goes anywhere along the edge with its shift, the arrow keys or Measure's pin. On
+  a plate with an even number of holes along an edge the slot moved half a hole, off the gap
+  between two holes and onto one, and a part a saved bench has there moves with it. A part a
+  saved bench has on one single side hole stays where it is.
+- **The arrow keys nudge the selected part on the Bench.** One step of the Grid setting across
+  its slot per press, ten with Shift, in the direction the key points in the scene whichever way
+  the part is turned, as they already move a hole in the Holes tab. Stepping a part to the next
+  open slot with the arrows now needs Move armed first (`M`), and keeps it armed.
+- **Measure, on the Bench.** The toolbar's Measure (or `E`) shows how far each side of the
+  selected part is from the same side of the part it sits on, live while the arrow keys nudge
+  it. With nothing selected, the face under the pointer shows its size, guides and the distances
+  to its edges, and a click pins that exact spot: click the pin to attach a part there.
+- **Parts on a side face can be clicked in the scene.** A catalogue part attached to the side of
+  another is selected by a click on it, and outlined, like a part on top; before, only its name
+  in the sidebar selected it.
 - **The intro video has a page.** https://connectorfoundry.org/intro/ plays the 22-second video,
   in the vertical layout on a phone held upright and the landscape one everywhere else (turn the
   phone and it follows, carrying on where it was). A Layout field picks either by hand, and

@@ -40,6 +40,7 @@ test("a grid slot is counted from the middle, a row slot from 1, a face by name"
   assert.equal(slotLabel("mount_0.5_-1.5"), "½ right, 1½ front of centre");
   assert.equal(slotLabel("mount"), "Top");
   assert.equal(slotLabel("bot"), "Bottom");
+  assert.equal(slotLabel("yneg"), "Front side");
   assert.equal(slotLabel("xpos_0"), "Right side 1");
   assert.equal(slotLabel("yneg_2"), "Front side 3");
   assert.equal(slotLabel("something_else"), "something_else");
