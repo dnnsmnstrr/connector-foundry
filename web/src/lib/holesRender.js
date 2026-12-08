@@ -3,8 +3,9 @@
 // (screwHoles.js's holesToScad()). No React here; Holes.jsx renders the
 // preview with these through hooks/useRender.js, and its exports reuse
 // them so an export is the same mesh the preview showed. Also the probe
-// that asks a mesh whether a spot is on one of its faces (surfaceProbe()).
-import { DoubleSide, Mesh, MeshBasicMaterial, Ray, Raycaster, Triangle, Vector3 } from "three";
+// that asks a mesh whether a spot is on one of its faces (surfaceProbe()),
+// and the cast that finds where one of its sides starts (surfaceCaster()).
+import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Ray, Raycaster, Triangle, Vector3 } from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { groundedMesh } from "./importedPart.js";
 import { meshExtents } from "./meshExtents.js";
@@ -196,23 +197,13 @@ export function stlProbe(stl) {
  * @returns {(point: number[], normal: number[]) => boolean}
  */
 export function surfaceProbe(geometry) {
-  /** @type {TriangleGrid | null | undefined} */
-  let grid;
-  let raycaster = null;
+  const nearest = nearestHit(geometry);
   const ray = new Ray();
   return (point, normal) => {
     if (![...point, ...normal].every(Number.isFinite)) return false;
     const n = new Vector3(...normal).normalize();
     ray.set(new Vector3(...point).addScaledVector(n, PROBE_MM), n.clone().negate());
-    if (grid === undefined) grid = triangleGrid(geometry);
-    let hit;
-    if (grid) hit = grid.nearest(ray, PROBE_MM + 1);
-    else {
-      if (!raycaster) raycaster = new Raycaster();
-      raycaster.ray.copy(ray);
-      raycaster.far = PROBE_MM + 1;
-      hit = raycaster.intersectObject(new Mesh(geometry, PROBE_MATERIAL), false)[0];
-    }
+    const hit = nearest(ray, PROBE_MM + 1);
     return Boolean(
       hit &&
       Math.abs(hit.distance - PROBE_MM) < SURFACE_TOLERANCE_MM &&
@@ -220,6 +211,91 @@ export function surfaceProbe(geometry) {
       hit.face.normal.dot(n) > 0.99,
     );
   };
+}
+
+/**
+ * The nearest triangle of `geometry` a ray meets within `far` of its
+ * origin, from either side: `(ray, far) => hit | null`. The first call
+ * buckets the triangles (triangleGrid()); a mesh too awkward to bucket is
+ * raycast whole.
+ * @param {import("three").BufferGeometry} geometry
+ * @returns {(ray: Ray, far: number) => { distance: number, face?: { normal: Vector3 } | null } | null}
+ */
+function nearestHit(geometry) {
+  /** @type {TriangleGrid | null | undefined} */
+  let grid;
+  let raycaster = null;
+  return (ray, far) => {
+    if (grid === undefined) grid = triangleGrid(geometry);
+    if (grid) return grid.nearest(ray, far);
+    if (!raycaster) raycaster = new Raycaster();
+    raycaster.ray.copy(ray);
+    raycaster.far = far;
+    return raycaster.intersectObject(new Mesh(geometry, PROBE_MATERIAL), false)[0] ?? null;
+  };
+}
+
+/**
+ * Where a hole drilled into one side of `geometry` would start: the first
+ * of the mesh a ray meets coming from outside its box, against `normal`,
+ * through `point` (how far along the normal the point itself sits doesn't
+ * matter). Returns `(point, normal) => { point, normal } | null`: the spot,
+ * and which way the triangle there faces, so the caller can tell a face
+ * turned that way from a slope or the far wall of a gap; null where the ray
+ * misses the mesh. For holes placed by coordinates rather than by a click
+ * (holesDrill.js): a click has the viewer's own raycast.
+ * @param {import("three").BufferGeometry} geometry
+ * @returns {(point: number[], normal: number[]) => { point: number[], normal: number[] } | null}
+ */
+export function surfaceCaster(geometry) {
+  const nearest = nearestHit(geometry);
+  const ray = new Ray();
+  /** @type {Box3 | null} */
+  let box = null;
+  const corner = new Vector3();
+  return (point, normal) => {
+    if (![...point, ...normal].every(Number.isFinite)) return null;
+    const n = new Vector3(...normal);
+    if (n.lengthSq() < 1e-18) return null;
+    n.normalize();
+    const position = geometry.getAttribute("position");
+    if (!position) return null;
+    if (!box) box = new Box3().setFromBufferAttribute(/** @type {any} */ (position));
+    if (box.isEmpty()) return null;
+    // How far the box reaches along the normal, either way: its corners'
+    // furthest and nearest.
+    let far = -Infinity;
+    let near = Infinity;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const along = corner.dot(n);
+      if (along > far) far = along;
+      if (along < near) near = along;
+    }
+    const from = new Vector3(...point);
+    from.addScaledVector(n, far + PROBE_MM - from.dot(n));
+    ray.set(from, n.clone().negate());
+    const hit = nearest(ray, far - near + 2 * PROBE_MM);
+    if (!hit?.face) return null;
+    return { point: ray.at(hit.distance, new Vector3()).toArray(), normal: hit.face.normal.toArray() };
+  };
+}
+
+const casters = new WeakMap();
+
+/**
+ * surfaceCaster() of an STL buffer, built the first time it is asked for
+ * and kept with the buffer, as stlProbe() is.
+ * @param {ArrayBuffer | Uint8Array} stl
+ * @returns {ReturnType<typeof surfaceCaster>}
+ */
+export function stlCaster(stl) {
+  let caster = casters.get(stl);
+  if (!caster) {
+    caster = surfaceCaster(probeGeometry(stl));
+    casters.set(stl, caster);
+  }
+  return caster;
 }
 
 // --- The probe's triangle grid ---------------------------------------------

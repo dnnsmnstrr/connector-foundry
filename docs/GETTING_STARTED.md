@@ -159,10 +159,12 @@ tab.
 
 In a browser with [WebMCP](https://developer.chrome.com/docs/ai/webmcp), the app tells the browser's
 AI agent what it can do: the command palette's commands, the parts catalogue with each part's
-parameters, opening a part in any tab, attaching parts on the Bench, what each tab shows, and
-loading a whole bench. Ask the agent for "a 3 by 2 Gridfinity bin with magnets" or "attach a flat
-plate to this board's corner slot" and it works the app as you would. Opening a part over your bench
-or holes asks you first, and anything the agent does to a bench can be undone with **Cmd/Ctrl+Z**.
+parameters, opening a part in any tab, attaching parts on the Bench, drilling holes in the Holes
+tab, what each tab shows, and loading a whole bench. Ask the agent for "a 3 by 2 Gridfinity bin
+with magnets", "attach a flat plate to this board's corner slot" or "four M3 holes in the corners
+of this plate" and it works the app as you would. Opening a part over your bench
+or holes asks you first, and anything the agent does to a bench or to holes can be undone with
+**Cmd/Ctrl+Z**.
 As of October 2026 that is Chrome with `chrome://flags/#enable-webmcp-testing` turned on; elsewhere
 nothing changes. The [desktop app](DESKTOP.md#let-coding-agents-use-it) offers the same to coding
 agents like Claude Code.

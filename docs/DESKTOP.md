@@ -164,7 +164,8 @@ says what each release changed.
 A coding agent on your computer, such as Claude Code, can work the open window over
 [MCP](https://modelcontextprotocol.io/). It gets the same tools an AI agent in a browser gets: run
 any command in the palette, search the parts, open a part with parameters, attach parts on the
-Bench, load a bench, and read what each tab shows, render errors included. Everything it does
+Bench, drill holes in the Holes tab, load a bench, and read what each tab shows, render errors
+included. Everything it does
 happens in the window in front of you, and **Cmd/Ctrl+Z** takes it back.
 
 1. In **Settings → Coding agents**, tick **Let coding agents use the app (MCP)**.

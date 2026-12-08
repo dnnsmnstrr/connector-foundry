@@ -576,6 +576,7 @@ test(
           "search_parts",
           "open_part",
           "attach_part",
+          "add_holes",
           "get_app_state",
           "load_bench",
         ],

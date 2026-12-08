@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { BoxGeometry } from "three";
 
 import { hydrateBenchConfig } from "../../src/lib/benchConfig.js";
 import { createCommandRegistry } from "../../src/lib/commands.js";
 import { downloadBlob } from "../../src/lib/download.js";
+import { drillHoles, drillSpec } from "../../src/lib/holesDrill.js";
+import { surfaceCaster } from "../../src/lib/holesRender.js";
+import { createHolesDoc } from "../../src/lib/screwHoles.js";
+import { getPreset } from "../../src/lib/screwPresets.js";
 import {
   createAppTools,
   createTabBridge,
@@ -199,6 +204,7 @@ test("the draft gets each tool with the signal, and plain results", async () => 
       "search_parts",
       "open_part",
       "attach_part",
+      "add_holes",
       "get_app_state",
       "load_bench",
     ],
@@ -245,7 +251,7 @@ test("the preview gets MCP-shaped results and is told to unregister", async () =
   assert.equal(failed.isError, true);
   assert.match(failed.content[0].text, /There is no command "nope"/);
   controller.abort();
-  assert.equal(unregistered.length, 7);
+  assert.equal(unregistered.length, 8);
 });
 
 test("the desktop app's agents save a Download command's file, with no dialog, and hear where", async () => {
@@ -320,7 +326,7 @@ test("a handle with unregister() is used instead of unregisterTool", () => {
     controller.signal,
   );
   controller.abort();
-  assert.equal(unregistered, 7);
+  assert.equal(unregistered, 8);
 });
 
 test("a tool the browser refuses is skipped; the rest are registered", (t) => {
@@ -339,7 +345,7 @@ test("a tool the browser refuses is skipped; the rest are registered", (t) => {
     createAppTools(() => deps),
     new AbortController().signal,
   );
-  assert.equal(names.length, 6);
+  assert.equal(names.length, 7);
   assert.ok(!names.includes("run_command"));
   assert.equal(warn.mock.callCount(), 1);
 });
@@ -558,12 +564,7 @@ test("get_app_state reports each tab, the bench as a config without its meshes' 
   const { deps, imported } = sampleDeps({
     tab: "bench",
     benchSession: () => ({ assembly: sampleAssembly(), importedParts: new Map([[imported.id, imported]]) }),
-    holesSession: () => ({
-      doc: {
-        source: { kind: "catalogue", partId: "opengrid/board", params: { cells_x: 3 } },
-        holes: [{}, {}],
-      },
-    }),
+    holesSession: () => ({ doc: sampleHolesDoc() }),
     renders: () => 2,
   });
   const state = tools(deps).get_app_state.execute({});
@@ -580,7 +581,24 @@ test("get_app_state reports each tab, the bench as a config without its meshes' 
     state.bench.imports.map((i) => [i.id, i.stl]),
     [["imported:900", "(left out)"]],
   );
-  assert.deepEqual(state.holes, { model: { partId: "opengrid/board", params: { cells_x: 3 } }, holes: 2 });
+  // The Holes tab isn't showing, so there is no box: that is the rendered mesh's.
+  const [first, second] = sampleHolesDoc().holes;
+  assert.deepEqual(state.holes, {
+    model: { partId: "opengrid/board", params: { cells_x: 3 } },
+    holes: 2,
+    newHoles: { type: "m3-cap", label: "M3 socket cap" },
+    placed: [
+      { id: first.id, type: "m3-cap", label: "M3 socket cap", side: "top", at: { x: -10, y: 0, z: 4 } },
+      {
+        id: second.id,
+        type: "skadis-slot",
+        label: "Skådis slot (5 × 15 mm)",
+        side: "front",
+        at: { x: 3, y: -20, z: 2 },
+        turn: 90,
+      },
+    ],
+  });
   assert.equal(state.rendering, true);
 
   const empty = tools(sampleDeps({ librarySelection: () => null }).deps).get_app_state.execute({});
@@ -622,6 +640,221 @@ test("the tab bridge: the latest set wins, and an older unset leaves it alone", 
   assert.equal(bridge.get(), bench);
   unsetBench();
   assert.equal(bridge.get(), null);
+});
+
+// --- add_holes -------------------------------------------------------------------
+
+// A plate as the Holes tab has one, 40 x 40 x 4 standing on z = 0, with a
+// screw hole in its top and a turned Skådis slot in its front. Built once:
+// hole ids come from a counter.
+const plateCast = surfaceCaster(new BoxGeometry(40, 40, 4).translate(0, 0, 2));
+let holesDoc = null;
+function sampleHolesDoc() {
+  if (!holesDoc) {
+    const empty = createHolesDoc({ kind: "catalogue", partId: "opengrid/board", params: { cells_x: 3 } });
+    const top = drillHoles(empty, { side: "top", spots: [[-10, 0, 0]] }, plateCast).doc;
+    const slot = drillSpec(top, getPreset("skadis-slot"), 90);
+    holesDoc = drillHoles(top, { side: "front", spots: [[3, 0, 2]], ...slot }, plateCast).doc;
+  }
+  return holesDoc;
+}
+
+// The Holes tab showing that plate, drilling as it does: into the session's
+// document, with the real drill over the plate's mesh.
+function holesDeps(overrides = {}) {
+  const session = { doc: sampleHolesDoc() };
+  const requests = [];
+  const bridge = createTabBridge();
+  bridge.set({
+    tab: "holes",
+    preview: () => ({ status: "done", error: null }),
+    bounds: () => ({ min: [-20, -20, 0], max: [20, 20, 4.0000001] }),
+    drill: (request) => {
+      requests.push(request);
+      const result = drillHoles(session.doc, request, plateCast);
+      session.doc = result.doc;
+      return result;
+    },
+  });
+  const sample = sampleDeps({ tab: "holes", mounted: bridge.get, holesSession: () => session, ...overrides });
+  return { ...sample, session, requests };
+}
+
+test("get_app_state gives the Holes tab's model its box while Holes shows", () => {
+  const { deps } = holesDeps();
+  const { holes } = tools(deps).get_app_state.execute({});
+  assert.deepEqual(holes.bounds, { x: [-20, 20], y: [-20, 20], z: [0, 4] });
+  assert.equal(holes.placed.length, 2);
+  // Not rendered yet: no box, the rest as ever.
+  const bridge = createTabBridge();
+  bridge.set({ tab: "holes", preview: () => ({ status: "rendering", error: null }), bounds: () => null });
+  const waiting = tools({ ...deps, mounted: bridge.get }).get_app_state.execute({});
+  assert.equal("bounds" in waiting.holes, false);
+  assert.equal(waiting.holes.holes, 2);
+});
+
+test("get_app_state lists a hole on a slope by its direction, and so many holes at most", () => {
+  const { deps, session } = holesDeps();
+  const sloped = { ...session.doc.holes[0], id: "slope", normal: [0, Math.SQRT1_2, Math.SQRT1_2] };
+  const many = Array.from({ length: 250 }, (_, i) => ({ ...session.doc.holes[0], id: `m${i}` }));
+  session.doc = { ...session.doc, holes: [sloped, ...many] };
+  const { holes } = tools(deps).get_app_state.execute({});
+  assert.equal(holes.holes, 251);
+  assert.equal(holes.placed.length, 200);
+  assert.equal(holes.morePlaced, 51);
+  assert.equal(holes.placed[0].side, undefined);
+  assert.deepEqual(holes.placed[0].normal, [0, 0.707, 0.707]);
+});
+
+test("add_holes drills the tab's type into a side at each spot, and says where each hole landed", () => {
+  const { deps, session, requests } = holesDeps();
+  const { add_holes } = tools(deps);
+  const result = add_holes.execute({
+    side: "top",
+    at: [
+      { x: 10, y: 0 },
+      { x: 10, y: 10, z: 99 },
+    ],
+  });
+  assert.deepEqual(requests[0].spots, [
+    [10, 0, 0],
+    [10, 10, 0],
+  ]);
+  assert.equal(requests[0].presetId, "m3-cap");
+  const drilled = session.doc.holes.slice(2);
+  assert.deepEqual(result, {
+    drilled: 2,
+    type: "M3 socket cap",
+    side: "top",
+    holes: [
+      { id: drilled[0].id, at: { x: 10, y: 0, z: 4 } },
+      { id: drilled[1].id, at: { x: 10, y: 10, z: 4 } },
+    ],
+  });
+  // One spot may come without its list.
+  assert.equal(add_holes.execute({ side: "bottom", at: { x: 0, y: 0 } }).holes[0].at.z, 0);
+});
+
+test("add_holes takes another type for its holes, by id or by its command's, and a turn", () => {
+  const { deps, session } = holesDeps();
+  const { add_holes } = tools(deps);
+  const slots = add_holes.execute({ side: "back", at: [{ x: 0, z: 2 }], type: "skadis-slot", turn: 90 });
+  assert.equal(slots.type, "Skådis slot (5 × 15 mm)");
+  assert.deepEqual(slots.holes[0].at, { x: 0, y: 20, z: 2 });
+  const slot = session.doc.holes.at(-1);
+  assert.equal(slot.presetId, "skadis-slot");
+  assert.equal(slot.spec.spin, 90);
+  assert.equal(session.doc.nextPresetId, "m3-cap", "the user's type for new holes is left alone");
+
+  add_holes.execute({ side: "left", at: [{ y: 0, z: 2 }], type: "holes.preset:m4-cap" });
+  assert.equal(session.doc.holes.at(-1).presetId, "m4-cap");
+
+  assert.throws(
+    () => add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }], type: "m99" }),
+    /no hole type "m99".*holes\.preset:/,
+  );
+  assert.throws(
+    () => add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }], turn: 90 }),
+    /"turn" is for a hole with a direction/,
+  );
+  assert.throws(
+    () => add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }], turn: "90" }),
+    /"turn" has to be/,
+  );
+  assert.throws(() => add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }], turn: Infinity }), /"turn"/);
+});
+
+test("add_holes lists the spots that took no hole, and fails when none did", () => {
+  const { deps, session } = holesDeps();
+  const { add_holes } = tools(deps);
+  const before = session.doc.holes.length;
+  const result = add_holes.execute({
+    side: "top",
+    at: [
+      { x: 0, y: 15 },
+      { x: 30, y: 0 },
+      { x: -10, y: 0 },
+    ],
+  });
+  assert.equal(result.drilled, 1);
+  assert.deepEqual(result.skipped, [
+    { at: "x 30, y 0", reason: "Nothing of the model is there." },
+    { at: "x -10, y 0", reason: `Hole ${session.doc.holes[0].id} is already there.` },
+  ]);
+  assert.equal(session.doc.holes.length, before + 1);
+
+  assert.throws(
+    () =>
+      add_holes.execute({
+        side: "front",
+        at: [
+          { x: 50, z: 2 },
+          { x: 0, z: 9 },
+        ],
+      }),
+    /^Error: No hole was drilled\. At x 50, z 2: Nothing of the model is there\. \(1 more spots took none either\.\) get_app_state's holes\.bounds/,
+  );
+  assert.equal(session.doc.holes.length, before + 1);
+});
+
+test("add_holes says what is wrong: no model, another tab, the side, the spots", () => {
+  const { deps, requests } = holesDeps();
+  const { add_holes } = tools(deps);
+  const at = [{ x: 0, y: 0 }];
+  assert.throws(
+    () => tools({ ...deps, holesSession: () => ({ doc: null }) }).add_holes.execute({ side: "top", at }),
+    /no model in Holes yet.*open_part/,
+  );
+  assert.throws(
+    () => tools({ ...deps, tab: "library" }).add_holes.execute({ side: "top", at }),
+    /on the Holes tab.*app\.holes/,
+  );
+  assert.throws(
+    () => tools({ ...deps, mounted: () => null }).add_holes.execute({ side: "top", at }),
+    /on the Holes tab/,
+  );
+  assert.throws(() => add_holes.execute({ at }), /"side" is required/);
+  assert.throws(() => add_holes.execute({ side: "inside", at }), /"side" is one of top, bottom, front/);
+  assert.throws(() => add_holes.execute({ side: "top" }), /"at" has to be a list of 1 to 100 spots/);
+  assert.throws(() => add_holes.execute({ side: "top", at: [] }), /"at" has to be a list/);
+  assert.throws(
+    () => add_holes.execute({ side: "top", at: Array.from({ length: 101 }, () => ({ x: 0, y: 0 })) }),
+    /1 to 100 spots/,
+  );
+  assert.throws(
+    () =>
+      add_holes.execute({
+        side: "front",
+        at: [
+          { x: 0, z: 1 },
+          { x: 0, y: 2 },
+        ],
+      }),
+    /Spot 2 of "at" needs x and z.*runs along y/,
+  );
+  assert.throws(
+    () => add_holes.execute({ side: "top", at: [{ x: 0, y: NaN }] }),
+    /Spot 1 of "at" needs x and y/,
+  );
+  assert.throws(() => add_holes.execute({ side: "top", at: [{ x: "0", y: 0 }] }), /Spot 1/);
+  assert.throws(() => add_holes.execute({ side: "top", at: [[0, 0]] }), /Spot 1/);
+  assert.equal(requests.length, 0, "nothing reached the tab");
+});
+
+test("add_holes passes on the Holes tab's refusal", () => {
+  const bridge = createTabBridge();
+  bridge.set({
+    tab: "holes",
+    preview: () => ({ status: "rendering", error: null }),
+    drill: () => {
+      throw new Error("The model isn't rendered yet.");
+    },
+  });
+  const { deps } = holesDeps({ mounted: bridge.get });
+  assert.throws(
+    () => tools(deps).add_holes.execute({ side: "top", at: [{ x: 0, y: 0 }] }),
+    /isn't rendered yet/,
+  );
 });
 
 // --- attach_part -----------------------------------------------------------------

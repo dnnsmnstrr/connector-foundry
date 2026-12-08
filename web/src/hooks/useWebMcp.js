@@ -26,11 +26,12 @@ export function useWebMcp(deps) {
 
 /**
  * What a tab hands the tools while it is mounted (lib/webmcp.js's
- * tabBridge): how its preview render went and, on the Bench, its open
- * slots and attach. The latest `tab` is read when a tool asks, through a
- * ref, so its closures are this render's; it is cheap to pass on every
- * render, since nothing is built until then. Set whether or not the
- * browser has WebMCP: one object is cheaper than asking.
+ * tabBridge): how its preview render went; on the Bench, its open slots
+ * and attach; on Holes, its model's box and drill. The latest `tab` is
+ * read when a tool asks, through a ref, so its closures are this render's;
+ * it is cheap to pass on every render, since nothing is built until then.
+ * Set whether or not the browser has WebMCP: one object is cheaper than
+ * asking.
  * @param {import("../lib/webmcp.js").MountedTab} tab
  */
 export function useWebMcpTab(tab) {
@@ -38,6 +39,7 @@ export function useWebMcpTab(tab) {
   tabRef.current = tab;
   const name = tab.tab;
   const bench = Boolean(tab.attach);
+  const holes = Boolean(tab.drill);
   useEffect(
     () =>
       tabBridge.set({
@@ -52,7 +54,16 @@ export function useWebMcpTab(tab) {
               },
             }
           : {}),
+        ...(holes
+          ? {
+              bounds: () => tabRef.current.bounds?.() ?? null,
+              drill: (request) => {
+                if (!tabRef.current.drill) throw new Error("Holes are drilled on the Holes tab.");
+                return tabRef.current.drill(request);
+              },
+            }
+          : {}),
       }),
-    [name, bench],
+    [name, bench, holes],
   );
 }

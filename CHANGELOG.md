@@ -7,6 +7,15 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **AI agents can drill holes.** A new tool, `add_holes`, for the browser's AI agent (WebMCP)
+  and for coding agents in the desktop app (MCP): holes in the Holes tab's model by a side of it
+  (top, bottom, front, back, left, right) and the coordinates across that side, where a person
+  clicks a face. They are of the tab's type for new holes, or one named for the call (an M3
+  screw, a Skådis slot), which can be turned on its face. A spot off the model, on a slope or on
+  a hole already there takes none, and the agent is told which and why. A call is one step to
+  undo, and its holes end up selected. `get_app_state` now gives an agent what it needs to aim:
+  the model's box, the type new holes get, and each hole's side and position. Before, an agent
+  could open a model in Holes and pick a hole type, but not place a hole.
 - **Side to side on the Bench.** A part with side slots of its own (a BitBeam beam or plate)
   attached to a slot that faces sideways now goes on by one of them, so the two lie flat beside
   each other with their holes in line, instead of standing on end on that face. "Attached by"

@@ -61,7 +61,7 @@ import {
 import { getHolesSession, redoHoles, setHolesDoc, undoHoles } from "./lib/holesSession.js";
 import { hasCoarsePointer, ignoresShortcut, isBehindOpenDialog } from "./lib/isEditableTarget.js";
 import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
-import { meshExtents } from "./lib/meshExtents.js";
+import { meshBounds, meshExtents } from "./lib/meshExtents.js";
 import { weldVertices } from "./lib/meshWeld.js";
 import RulerIcon from "./components/RulerIcon.jsx";
 import { renderPart } from "./lib/openscad-client.js";
@@ -77,9 +77,11 @@ import {
   cachedHoled,
   meshSource,
   renderHoled,
+  stlCaster,
   stlProbe,
   surfaceProbe,
 } from "./lib/holesRender.js";
+import { drillHoles } from "./lib/holesDrill.js";
 import { outsideDimensions } from "./lib/outsideDimensions.js";
 import {
   addHole,
@@ -359,8 +361,39 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
   // than its radius would land in it and read as off the model.
   const baseStl = preview.result?.base ?? null;
   const { status, error: renderError, setError: setRenderError } = preview;
-  // How the preview went, for the browser's AI agent (lib/webmcp.js).
-  useWebMcpTab({ tab: "holes", preview: () => ({ status, error: renderError }) });
+  // For an agent (lib/webmcp.js): how the preview went, the model's box,
+  // and the drill behind its add_holes. That drills into the base without
+  // holes, not the mesh on screen: a call's coordinates then mean the same
+  // whatever is cut already and however far the last render got, and a
+  // spot in another hole's bore finds the face that hole is on, and so the
+  // hole (a click there would select it). Only once that base is the
+  // document's own: while another model renders, the old one's surfaces
+  // are not where the holes would land. The document is the session's, not
+  // this render's: two calls in a row land before React renders between
+  // them, and the second would drop the first's holes.
+  useWebMcpTab({
+    tab: "holes",
+    preview: () => ({ status, error: renderError }),
+    bounds: () =>
+      baseStl && preview.key?.source === getHolesSession().doc?.source ? meshBounds(baseStl) : null,
+    drill: (request) => {
+      const current = getHolesSession().doc;
+      if (!current) throw new Error("There is no model in Holes yet.");
+      if (!baseStl || preview.key?.source !== current.source) {
+        throw new Error(
+          "The model isn't rendered yet (get_app_state's preview says how that is going). Try again once it is.",
+        );
+      }
+      const result = drillHoles(current, request, stlCaster(baseStl));
+      if (result.added.length) {
+        setDoc(result.doc, {
+          label: result.added.length > 1 ? `drill ${result.added.length} holes` : "drill a hole",
+        });
+        setSelectedIds(result.added.map((hole) => hole.id));
+      }
+      return result;
+    },
+  });
 
   // Two geometries from one STL: the parsed one for display (flat facet
   // normals straight from the file), and a welded, indexed copy for the

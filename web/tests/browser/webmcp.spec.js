@@ -41,6 +41,7 @@ const TOOLS = [
   "search_parts",
   "open_part",
   "attach_part",
+  "add_holes",
   "get_app_state",
   "load_bench",
 ];
@@ -175,4 +176,89 @@ test("an agent finds a part, opens it on the Bench, attaches to a slot and goes 
     reason: "The user chose to keep what they had.",
   });
   await expect(activeTab(page)).toContainText("Library");
+});
+
+test("an agent opens a part in Holes, drills into its sides and reads the holes back", async ({ page }) => {
+  await page.goto("/app/");
+  await expect(page.getByRole("heading", { name: "Flat plate", exact: true })).toBeVisible();
+  expect(await call(page, "add_holes", { side: "top", at: [{ x: 0, y: 0 }] })).toEqual({
+    error: expect.stringMatching(/^There is no model in Holes yet/),
+  });
+
+  expect(await call(page, "open_part", { partId: "basics/plate", target: "holes" })).toEqual({
+    opened: "Flat plate",
+    tab: "holes",
+  });
+  await expect(activeTab(page)).toContainText("Holes");
+  // The model's box, once it has rendered: the mock's cube, 10 x 10 x 4
+  // about the origin.
+  await expect
+    .poll(async () => (await call(page, "get_app_state")).holes?.bounds)
+    .toEqual({ x: [-5, 5], y: [-5, 5], z: [-2, 2] });
+
+  // Two on the top, and a third spot past the edge that takes none.
+  const top = await call(page, "add_holes", {
+    side: "top",
+    at: [
+      { x: -3, y: 0 },
+      { x: 3, y: 0 },
+      { x: 30, y: 0 },
+    ],
+  });
+  expect(top).toEqual({
+    drilled: 2,
+    type: "M3 socket cap",
+    side: "top",
+    holes: [
+      { id: expect.any(String), at: { x: -3, y: 0, z: 2 } },
+      { id: expect.any(String), at: { x: 3, y: 0, z: 2 } },
+    ],
+    skipped: [{ at: "x 30, y 0", reason: "Nothing of the model is there." }],
+  });
+  await expect(page.getByRole("heading", { name: "Holes (2)" })).toBeVisible();
+  const undo = page.getByRole("button", { name: "Undo", exact: true }).first();
+  await expect(undo).toHaveAttribute("title", /^Undo drill 2 holes/);
+
+  // Another type for one call, turned, into the front; the tab's own type stays.
+  const front = await call(page, "add_holes", {
+    side: "front",
+    at: [{ x: 0, z: 0 }],
+    type: "skadis-slot",
+    turn: 90,
+  });
+  expect(front.holes).toEqual([{ id: expect.any(String), at: { x: 0, y: -5, z: 0 } }]);
+  const { holes, preview } = await call(page, "get_app_state");
+  expect(holes.holes).toBe(3);
+  expect(holes.newHoles).toEqual({ type: "m3-cap", label: "M3 socket cap" });
+  expect(holes.placed).toEqual([
+    { id: top.holes[0].id, type: "m3-cap", label: "M3 socket cap", side: "top", at: { x: -3, y: 0, z: 2 } },
+    { id: top.holes[1].id, type: "m3-cap", label: "M3 socket cap", side: "top", at: { x: 3, y: 0, z: 2 } },
+    {
+      id: front.holes[0].id,
+      type: "skadis-slot",
+      label: "Skådis slot (5 × 15 mm)",
+      side: "front",
+      at: { x: 0, y: -5, z: 0 },
+      turn: 90,
+    },
+  ]);
+  expect(["rendering", "done"]).toContain(preview.status);
+
+  // The new hole is the selection, so the selection's commands act on it;
+  // and each call was one undo step.
+  const { commands } = await call(page, "list_commands", { query: "delete" });
+  expect(commands.map((c) => c.id)).toContain("holes.delete");
+  await call(page, "run_command", { id: "holes.delete" });
+  await expect(page.getByRole("heading", { name: "Holes (2)" })).toBeVisible();
+  await call(page, "run_command", { id: "holes.undo" });
+  await call(page, "run_command", { id: "holes.undo" });
+  await call(page, "run_command", { id: "holes.undo" });
+  expect((await call(page, "get_app_state")).holes.holes).toBe(0);
+
+  // On another tab there is nothing to drill into.
+  await call(page, "run_command", { id: "app.library" });
+  await expect(activeTab(page)).toContainText("Library");
+  expect(await call(page, "add_holes", { side: "top", at: [{ x: 0, y: 0 }] })).toEqual({
+    error: expect.stringMatching(/^Holes are drilled on the Holes tab/),
+  });
 });

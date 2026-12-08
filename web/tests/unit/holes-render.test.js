@@ -21,7 +21,9 @@ import {
   meshSource,
   probeGeometry,
   renderHoled,
+  stlCaster,
   stlProbe,
+  surfaceCaster,
   surfaceProbe,
 } from "../../src/lib/holesRender.js";
 import { addHole, createHolesDoc } from "../../src/lib/screwHoles.js";
@@ -125,6 +127,47 @@ test("surfaceProbe: on a face turned like the hole, and nowhere else", () => {
   // A view of the bytes parses too.
   const view = new Uint8Array(source.stlBytes);
   assert.equal(surfaceProbe(probeGeometry(view))([0, 0, 4], [0, 0, 1]), true);
+});
+
+test("surfaceCaster: where a side of the mesh starts at a spot, and which way the surface there faces", () => {
+  // A 20 x 10 x 4 plate standing on z = 0 with a 6 x 6 x 2 block on its
+  // +x half: two levels facing up.
+  const geometry = mergeGeometries([
+    new BoxGeometry(20, 10, 4).translate(0, 0, 2),
+    new BoxGeometry(6, 6, 2).translate(5, 0, 5),
+  ]);
+  const cast = surfaceCaster(geometry);
+  const hit = (point, normal) => {
+    const found = cast(point, normal);
+    return found && { point: found.point.map((v) => Math.round(v * 1e6) / 1e6 || 0), normal: found.normal };
+  };
+  assert.deepEqual(hit([-5, 0, 0], [0, 0, 1]), { point: [-5, 0, 4], normal: [0, 0, 1] });
+  assert.deepEqual(hit([5, 0, 0], [0, 0, 1]).point, [5, 0, 6], "the block is met first");
+  assert.deepEqual(hit([5, 0, 99], [0, 0, 1]).point, [5, 0, 6], "wherever along the normal the point sits");
+  assert.deepEqual(hit([5, 0, 3], [0, 0, -1]), { point: [5, 0, 0], normal: [0, 0, -1] });
+  assert.deepEqual(hit([0, 0, 2], [0, -1, 0]), { point: [0, -5, 2], normal: [0, -1, 0] });
+  assert.deepEqual(hit([0, 0, 2], [0, -4, 0]).point, [0, -5, 2], "the normal need not be unit length");
+  assert.deepEqual(hit([0, 1, 2], [1, 0, 0]).point, [10, 1, 2]);
+  assert.equal(cast([11, 0, 0], [0, 0, 1]), null, "off the edge");
+  assert.equal(cast([NaN, 0, 0], [0, 0, 1]), null);
+  assert.equal(cast([0, 0, 0], [0, 0, 0]), null, "no direction");
+
+  // A box on its edge shows the top a slope: the cast says so, and leaves
+  // the verdict to its caller.
+  const slope = surfaceCaster(new BoxGeometry(10, 10, 10).rotateY(Math.PI / 4))([2, 0, 0], [0, 0, 1]);
+  assert.ok(
+    Math.abs(slope.normal[0] - Math.SQRT1_2) < 1e-6 && Math.abs(slope.normal[2] - Math.SQRT1_2) < 1e-6,
+  );
+
+  // Long thin triangles, too awkward to bucket: the whole-mesh raycast answers the same way.
+  assert.deepEqual(
+    surfaceCaster(new CircleGeometry(30, 400).toNonIndexed())([3, 4, 0], [0, 0, 1]).point.map(Math.round),
+    [3, 4, 0],
+  );
+
+  const source = meshSource("box", new BoxGeometry(20, 10, 4), false);
+  assert.equal(stlCaster(source.stlBytes), stlCaster(source.stlBytes), "one caster per buffer");
+  assert.deepEqual(stlCaster(source.stlBytes)([0, 0, 0], [0, 0, 1]).point, [0, 0, 4]);
 });
 
 // The probe as it was before its triangle grid: one three.js raycast over
