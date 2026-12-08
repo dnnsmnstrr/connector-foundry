@@ -2,8 +2,9 @@
 // page registers its tools for coding agents (lib/webmcp.js), the
 // Settings switch for the MCP server that serves them (desktop/mcp.cjs),
 // the updater (desktop/updates.cjs, read through lib/desktopUpdates.js),
-// the direct slicer hand-off (desktop/slicer.cjs) and the hand-off to a
-// running SolidCraft (desktop/solidcraft.cjs).
+// the menu bar's commands (desktop/menu.cjs, read through
+// lib/desktopMenu.js), the direct slicer hand-off (desktop/slicer.cjs) and
+// the hand-off to a running SolidCraft (desktop/solidcraft.cjs).
 // Absent in a browser.
 
 /**
@@ -76,10 +77,17 @@
  * @property {(bytes: ArrayBuffer | Uint8Array, filename: string) => Promise<DesktopSolidCraftResult>} send
  */
 /**
+ * The menu bar's items that are the page's commands (desktop/menu.cjs, read through lib/desktopMenu.js).
+ * @typedef {object} DesktopMenu
+ * @property {() => Promise<string[] | null>} take the command ids of the item that was chosen, if one waits
+ * @property {(listener: () => void) => () => void} onCommand says when an item was chosen; returns the unsubscribe
+ */
+/**
  * @typedef {object} DesktopBridge
  * @property {{ registerTool: (tool: object) => { unregister: () => void } }} modelContext
  * @property {DesktopMcp} mcp
  * @property {DesktopUpdates} updates
+ * @property {DesktopMenu} [menu]
  * @property {DesktopSlicer} [slicer]
  * @property {DesktopSolidCraft} [solidcraft] absent in an app from before it could (an interface update on an older shell)
  */

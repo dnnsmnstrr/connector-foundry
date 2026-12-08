@@ -3,7 +3,8 @@
 // place and a unit test can check it, rather than spread over JSX. It
 // describes what the listeners do — App.jsx's shell keys, Bench.jsx's and
 // Holes.jsx's selection keys, StlViewer's view keys and resize handles, the
-// undo hooks, the command palette's keys — so a change to one of those is a
+// undo hooks, the command palette's keys, the desktop app's menu bar
+// (desktop/menu.cjs) — so a change to one of those is a
 // change to a row here too. The palette shows the same keys as hints on its
 // commands (commandCatalog.js), and a unit test holds those to this table.
 //
@@ -63,6 +64,18 @@ export const SHORTCUT_SECTIONS = [
         action: "Redo",
       },
       { keys: [["Up/Down"]], action: "Step a number field (Shift: ten steps)" },
+      // The desktop app's menu bar (desktop/menu.cjs), whose keys work while
+      // typing in a field too. In a browser these chords are the browser's.
+      { keys: [["Mod", ","]], action: "Desktop app: open Settings" },
+      {
+        keys: [
+          ["Mod", "1"],
+          ["Mod", "2"],
+          ["Mod", "3"],
+        ],
+        action: "Desktop app: switch to the Library, the Bench or Holes",
+      },
+      { keys: [["Mod", "F"]], action: "Desktop app: search, as / does" },
     ],
   },
   {

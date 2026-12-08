@@ -89,6 +89,7 @@ import {
   takeSharedFile,
   watchLaunchFiles,
 } from "./lib/launchFiles.js";
+import { runMenuCommands, watchDesktopMenu } from "./lib/desktopMenu.js";
 import { promptInstall } from "./lib/webApp.js";
 import { tabBridge } from "./lib/webmcp.js";
 import {
@@ -728,6 +729,11 @@ export default function App() {
   const openPalette = () => (commandRegistry.home() ?? (() => setPalette({ path: [] })))();
   usePaletteShortcut(() => setPalette({ path: [] }));
   useEffect(() => commandRegistry.setOpener((id) => setPalette({ path: [id] })), []);
+  // The desktop app's menu bar (lib/desktopMenu.js): Settings… under
+  // Cmd/Ctrl+, the tabs under Mod+1 to 3 and Find… under Mod+F run the
+  // commands below by id. An item chosen with no window open is taken
+  // once this one has mounted, by when those commands are on offer.
+  useEffect(() => watchDesktopMenu((ids) => runMenuCommands(ids, commandRegistry)), []);
 
   // A part in the Library — from the palette on another tab, where the
   // Library's own part commands aren't mounted, or a user's command with

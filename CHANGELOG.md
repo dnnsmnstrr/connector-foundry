@@ -38,6 +38,12 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   0.8.0" after the reload. Between two releases the site still gets newer builds of the same
   version, and the notice says so ("A newer build of version 0.7.0 is ready"). The button's
   tooltip and the palette's **Reload to update** say the same.
+- **The desktop app's menu bar has Settings…, the tabs and Find…, under the keys other apps use.**
+  **Cmd+,** opens Settings from the app's menu on a Mac, **Ctrl+,** on Windows and Linux;
+  **Cmd/Ctrl+1**, **2** and **3** switch to the Library, the Bench and Holes (View);
+  **Cmd/Ctrl+F** goes to the search, as `/` does (Edit). They work while typing in a field too.
+  The single keys (`S`, `1` to `3`, `/`) stay as they are, and in a browser those chords remain
+  the browser's own. Installed apps get this with the full update, not an interface update.
 
 ## 0.7.0 — 2026-12-06
 

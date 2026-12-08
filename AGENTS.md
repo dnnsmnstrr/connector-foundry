@@ -165,7 +165,10 @@ open, or with a modifier key held. The Cmd/Ctrl shortcuts are undo and redo (`un
 `ignoresUndoShortcut()`: a text field keeps them for its own undo, through
 `web/src/hooks/useUndoShortcuts.js`), Mod+K for the command palette (`paletteShortcut()`), and a
 user's own hotkeys (`ignoresHotkey()`; Mod+Shift or Mod+Alt chords only, checked against
-`web/src/lib/hotkeys.js`'s `RESERVED_CHORDS`). Every key and pointer gesture is listed once, in
+`web/src/lib/hotkeys.js`'s `RESERVED_CHORDS`). The desktop app's menu bar adds the platform's
+own chords for commands that exist already (`web/desktop/menu.cjs`: Mod+, for Settings, Mod+1
+to 3, Mod+F), which a browser tab must leave to the browser: a new one is an entry in
+`MENU_COMMANDS` naming the command's id, not a key listener. Every key and pointer gesture is listed once, in
 `web/src/lib/shortcuts.js` (the `?` sheet): a key added or changed is a row added or changed
 there.
 

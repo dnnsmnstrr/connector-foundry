@@ -1,9 +1,21 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  MenuItem,
+  net,
+  protocol,
+  session,
+  shell,
+} = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { launchPathFromArgv, setupLaunchFiles } = require("./launch-files.cjs");
 const { setupMcp } = require("./mcp.cjs");
+const { buildApplicationMenu, setupMenu } = require("./menu.cjs");
 const { APP_URL, assetPath, isAppURL } = require("./paths.cjs");
 const { openModelInSlicer } = require("./slicer.cjs");
 const { sendModelToSolidCraft } = require("./solidcraft.cjs");
@@ -252,46 +264,29 @@ function start() {
     isAppURL,
   });
   updates = setupUpdates({ getWindow: () => window ?? null, isAppURL });
+  // The menu bar (menu.cjs): on Windows only its shortcuts, the window
+  // having no bar to show it in. Its Settings…, tabs and Find… are the
+  // page's commands, which wait for the page to take them.
+  const menu = setupMenu({
+    ipcMain,
+    getWindow: () => window ?? null,
+    openWindow: () => {
+      if (!window) createWindow();
+      else focusWindow();
+    },
+    isAppURL,
+  });
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      // The standard app menu, with Check for Updates… where Mac apps keep it.
-      ...(isMac
-        ? [
-            {
-              label: app.name,
-              submenu: [
-                { role: "about" },
-                { label: "Check for Updates…", click: () => updates.checkFromMenu() },
-                { type: "separator" },
-                { role: "services" },
-                { type: "separator" },
-                { role: "hide" },
-                { role: "hideOthers" },
-                { role: "unhide" },
-                { type: "separator" },
-                { role: "quit" },
-              ],
-            },
-          ]
-        : []),
+    buildApplicationMenu(
+      { Menu, MenuItem },
       {
-        label: "File",
-        submenu: [{ role: "close" }, ...(isMac ? [] : [{ type: "separator" }, { role: "quit" }])],
+        isMac,
+        appName: app.name,
+        devTools: !app.isPackaged,
+        run: menu.run,
+        checkForUpdates: () => updates.checkFromMenu(),
       },
-      { role: "editMenu" },
-      {
-        label: "View",
-        submenu: [
-          { role: "resetZoom" },
-          { role: "zoomIn" },
-          { role: "zoomOut" },
-          { type: "separator" },
-          { role: "togglefullscreen" },
-          ...(!app.isPackaged ? [{ role: "toggleDevTools" }] : []),
-        ],
-      },
-      { role: "windowMenu" },
-    ]),
+    ),
   );
   mcp = setupMcp({
     getWindow: () => window ?? null,

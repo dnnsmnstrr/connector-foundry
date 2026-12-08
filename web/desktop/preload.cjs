@@ -1,4 +1,4 @@
-// What the desktop window's page may ask of the main process: six
+// What the desktop window's page may ask of the main process: seven
 // things, two of them for coding agents (mcp-server.cjs). The page stays
 // sandboxed with no Node; this is the whole surface, exposed as
 // window.foundryDesktop.
@@ -31,6 +31,10 @@
 // `launchFiles` is a model or bench file the app was opened with
 // (launch-files.cjs): take() hands over the one that is waiting, if any,
 // and onFile() says when another has come in.
+//
+// `menu` is the menu bar's items that are the page's own commands
+// (menu.cjs: Settings…, the tabs, Find…): take() hands over the ids of the
+// one that was chosen, if any, and onCommand() says when one has been.
 
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -134,6 +138,15 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
       const handler = () => listener();
       ipcRenderer.on("launch:file", handler);
       return () => ipcRenderer.removeListener("launch:file", handler);
+    },
+  },
+  menu: {
+    take: () => ipcRenderer.invoke("menu:take"),
+    // Calls `listener` when an item was chosen and waits to be taken; returns the unsubscribe.
+    onCommand(listener) {
+      const handler = () => listener();
+      ipcRenderer.on("menu:command", handler);
+      return () => ipcRenderer.removeListener("menu:command", handler);
     },
   },
 });

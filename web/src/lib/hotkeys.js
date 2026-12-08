@@ -86,8 +86,9 @@ export function chordOf(e, mac = isMacPlatform()) {
 /**
  * Chords a user hotkey must not take, with whose they are. Best-effort: the
  * app's own (undo is Mod+Z and Mod+Shift+Z; Mod+K opens the palette), the
- * desktop app's menu (web/desktop/main.cjs, roles only — Hide Others, the
- * developer tools), and the browser and system chords a page either cannot
+ * desktop app's menu (web/desktop/menu.cjs: its roles — Hide Others, the
+ * developer tools; its own items are Mod with a key alone, which no user
+ * hotkey can be), and the browser and system chords a page either cannot
  * override at all (Chrome keeps Mod+Shift+N, T, W and Q) or should not
  * (bookmarks, the developer tools, a hard reload). `mac` / `other` limit
  * one to a platform.

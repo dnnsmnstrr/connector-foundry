@@ -294,6 +294,76 @@ test(
   },
 );
 
+// The menu bar's items that are the page's commands (desktop/menu.cjs):
+// read from the real menu, so the Edit role's own menu is what Find… was
+// appended to, and chosen as their keys choose them. The keys themselves
+// are the system's to deliver; a synthesised keydown never reaches a menu.
+test("the menu bar's Settings…, tabs and Find… run the page's commands", { timeout: 120_000 }, async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "foundry-desktop-"));
+  const profile = await newProfile(directory);
+  let app;
+  try {
+    app = await electron.launch({
+      ...(executable ? { executablePath: executable } : {}),
+      args: [...(executable ? [] : ["."]), `--user-data-dir=${profile}`],
+    });
+    const page = await app.firstWindow();
+    const tab = (name) => page.locator(".mode-tabs").getByRole("button", { name, exact: false }).first();
+    await expect(tab("Library")).toHaveAttribute("aria-current", "page", { timeout: 90_000 });
+
+    // Every item of the app's own with a key (a role brings its own), by the menu it is in.
+    const keyed = await app.evaluate(({ Menu }) =>
+      Menu.getApplicationMenu().items.flatMap((menu) =>
+        (menu.submenu?.items ?? [])
+          .filter((item) => item.accelerator && !item.role)
+          .map((item) => ({ menu: menu.label, label: item.label, accelerator: item.accelerator })),
+      ),
+    );
+    const settingsMenu = process.platform === "darwin" ? "Connector Foundry" : "File";
+    assert.deepEqual(keyed, [
+      { menu: settingsMenu, label: "Settings…", accelerator: "CmdOrCtrl+," },
+      { menu: "Edit", label: "Find…", accelerator: "CmdOrCtrl+F" },
+      { menu: "View", label: "Library", accelerator: "CmdOrCtrl+1" },
+      { menu: "View", label: "Bench", accelerator: "CmdOrCtrl+2" },
+      { menu: "View", label: "Holes", accelerator: "CmdOrCtrl+3" },
+    ]);
+    const choose = (label) =>
+      app.evaluate(({ Menu }, label) => {
+        const item = Menu.getApplicationMenu()
+          .items.flatMap((menu) => menu.submenu?.items ?? [])
+          .find((candidate) => candidate.label === label);
+        item.click();
+      }, label);
+
+    await choose("Holes");
+    await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
+    // The empty Holes tab opens on its model picker, a dialog: put away,
+    // the menu's items apply again.
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await choose("Settings…");
+    await expect(settings).toBeVisible();
+    // Nothing from behind it: the tab stays, and Settings… again is not a second dialog.
+    await choose("Library");
+    await choose("Settings…");
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await expect(tab("Holes")).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+
+    await choose("Library");
+    await expect(tab("Library")).toHaveAttribute("aria-current", "page");
+    await page.locator("body").click({ position: { x: 5, y: 300 } });
+    await choose("Find…");
+    await expect(page.locator(".sidebar .search-input")).toBeFocused();
+  } finally {
+    await app?.close();
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
+
 // "Open with": a model named on the command line (desktop/launch-files.cjs;
 // Finder's open-file event ends in the same place) is read by the main
 // process and imported by the page as a dropped file is. Where a launch

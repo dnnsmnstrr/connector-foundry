@@ -147,6 +147,11 @@ says what each release changed.
   browser, so the two start out separate. To bring your web settings over, use **Export settings…**
   in the web app's Settings and **Import settings…** in the desktop app's; a bench moves the same way,
   with **Download bench file** and **Import bench file…**.
+- **A menu bar with the usual keys.** **Cmd+,** (**Ctrl+,** on Windows and Linux) opens Settings,
+  **Cmd/Ctrl+1**, **2** and **3** switch to the Library, the Bench and Holes, and **Cmd/Ctrl+F**
+  goes to the search. On a Mac they are in the menu bar too: **Connector Foundry → Settings…**,
+  **View** and **Edit → Find…**. In a browser those keys belong to the browser, so the web app has
+  only the single keys (`S`, `1` to `3`, `/`), which work here as well.
 - **One window.** Opening the app again brings the running window to the front. On Windows the
   window controls sit at the right end of the app's own header, which doubles as the title bar.
 - **Same version as its release.** The web app always runs the latest code from the main branch; the
