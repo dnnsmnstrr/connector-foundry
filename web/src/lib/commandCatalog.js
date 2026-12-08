@@ -113,6 +113,12 @@ export const BUILTIN_COMMANDS = Object.freeze({
     section: "Settings",
     keywords: ["$fn", "resolution", "quality", "facets", "smooth"],
   },
+  // The desktop app's: which program Open in slicer starts.
+  "app.defaultSlicer": {
+    title: "Default slicer…",
+    section: "Settings",
+    keywords: ["open in slicer", "prusaslicer", "orcaslicer", "bambu", "cura", "3mf", "print", "program"],
+  },
   "app.benchFollowsLibrary": {
     title: "Start an empty Bench with the Library's part",
     section: "Settings",

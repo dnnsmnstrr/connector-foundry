@@ -17,7 +17,7 @@ const { launchPathFromArgv, setupLaunchFiles } = require("./launch-files.cjs");
 const { setupMcp } = require("./mcp.cjs");
 const { buildApplicationMenu, setupMenu } = require("./menu.cjs");
 const { APP_URL, assetPath, isAppURL } = require("./paths.cjs");
-const { openModelInSlicer } = require("./slicer.cjs");
+const { listInstalledSlicers, openModelInSlicer } = require("./slicer.cjs");
 const { sendModelToSolidCraft } = require("./solidcraft.cjs");
 const { setupUpdates } = require("./updates.cjs");
 
@@ -240,9 +240,18 @@ function start() {
     return openModelInSlicer({
       bytes: payload?.bytes,
       filename: payload?.filename,
+      slicer: payload?.slicer,
       tempRoot: app.getPath("temp"),
       openPath: (filePath) => shell.openPath(filePath),
     });
+  });
+  // Settings' list of slicers to pick from: ids and names only, the page
+  // has no use for where each is installed.
+  ipcMain.handle("slicer:list", (event) => {
+    if (!window || event.sender !== window.webContents || !isAppURL(event.senderFrame?.url ?? "")) {
+      return [];
+    }
+    return listInstalledSlicers().map(({ id, name }) => ({ id, name }));
   });
   ipcMain.handle("solidcraft:send", (event, payload) => {
     if (!window || event.sender !== window.webContents || !isAppURL(event.senderFrame?.url ?? "")) {

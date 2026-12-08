@@ -62,8 +62,15 @@
  * @property {string} [error]
  */
 /**
+ * A slicer installed on this computer, as Settings lists it.
+ * @typedef {{ id: string, name: string }} InstalledSlicer
+ */
+/**
  * @typedef {object} DesktopSlicer
- * @property {(bytes: ArrayBuffer | Uint8Array, filename: string) => Promise<DesktopSlicerResult>} open
+ * @property {(bytes: ArrayBuffer | Uint8Array, filename: string, slicer?: string | null) => Promise<DesktopSlicerResult>} open
+ *   `slicer` is the id of the one to open it in; without one, the system's own
+ * @property {() => Promise<unknown>} [list] the installed slicers; absent in an app from
+ *   before the choice (an interface update on an older shell), which opens the system's own
  */
 /**
  * @typedef {object} DesktopSolidCraftResult
@@ -111,18 +118,73 @@ export function hasDesktopSlicer() {
 }
 
 /**
+ * Whether this desktop app can say which slicers are installed, and open a
+ * model in a chosen one (Settings' Slicer row).
+ * @returns {boolean}
+ */
+export function hasDesktopSlicerChoice() {
+  return typeof desktopBridge()?.slicer?.list === "function";
+}
+
+// A slicer's id is a short slug (desktop/slicer.cjs's tables). The same
+// check reads a stored choice (uiPrefs.js), which a settings file anyone
+// wrote may have set.
+const SLICER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const SLICER_NAME_MAX = 60;
+const SLICERS_MAX = 40;
+
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+export function isSlicerId(value) {
+  return typeof value === "string" && SLICER_ID.test(value);
+}
+
+/**
+ * The slicers installed on this computer, for Settings to offer: none
+ * outside the desktop app, in an app from before the choice, or when the
+ * lookup fails. The answer is the shell's, which may be older or newer than
+ * this page, so only entries of the expected shape are kept.
+ * @returns {Promise<InstalledSlicer[]>}
+ */
+export async function listDesktopSlicers() {
+  const list = desktopBridge()?.slicer?.list;
+  if (typeof list !== "function") return [];
+  let raw;
+  try {
+    raw = await list();
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  /** @type {InstalledSlicer[]} */
+  const slicers = [];
+  for (const entry of raw.slice(0, SLICERS_MAX)) {
+    const id = entry?.id;
+    const name = typeof entry?.name === "string" ? entry.name.trim() : "";
+    if (!isSlicerId(id) || !name || name.length > SLICER_NAME_MAX) continue;
+    if (!slicers.some((s) => s.id === id)) slicers.push({ id, name });
+  }
+  return slicers;
+}
+
+/**
  * Writes `bytes` to a temporary file named `filename` (.3mf or .stl) and
- * opens it in the user's desktop slicer without a Save dialog.
+ * opens it in the user's desktop slicer without a Save dialog: in `slicer`
+ * (an installed one's id) when given and still installed, otherwise in the
+ * program the system opens such files with.
  * @param {ArrayBuffer | Uint8Array} bytes
  * @param {string} filename
+ * @param {string | null} [slicer]
  * @returns {Promise<DesktopSlicerResult>}
  */
-export async function openInDesktopSlicer(bytes, filename) {
+export async function openInDesktopSlicer(bytes, filename, slicer = null) {
   const open = desktopBridge()?.slicer?.open;
   if (typeof open !== "function") {
     throw new Error("Opening directly in a slicer is only available in the desktop app.");
   }
-  const result = await open(bytes, filename);
+  const result = await (isSlicerId(slicer) ? open(bytes, filename, slicer) : open(bytes, filename));
   if (!result?.ok) {
     throw new Error(result?.error || "Couldn't open the model in a slicer.");
   }

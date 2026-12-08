@@ -125,8 +125,12 @@ says what each release changed.
   it fetches is its own updates, from GitHub, which you can turn off.
 - **Open in slicer.** Every tab has an **Open in slicer** button (and a command palette entry): it
   writes the model as a temporary `.3mf` file — on the Bench, every body in one file — and opens it
-  straight in your default slicer (or an installed copy of OrcaSlicer, Bambu Studio, PrusaSlicer,
-  SuperSlicer or UltiMaker Cura), with no Save dialog.
+  straight in your slicer, with no Save dialog. Which slicer is **Settings → Printer → Default
+  slicer** (or "Default slicer…" in the command palette): **System default**, the program your
+  computer opens `.3mf` files with, or one of the slicers found installed on it (OrcaSlicer, Bambu
+  Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and
+  AnycubicSlicerNext). Where the computer has no program for `.3mf` files, System default is the
+  first of those it finds.
 - **Send to SolidCraft.** Beside **Copy for Layerling**, every tab has a **Send to SolidCraft**
   button (and a command palette entry). With the [SolidCraft](https://solidcraft.io/) desktop app
   running, it inserts the model into the design you have open there as a new component: one mesh

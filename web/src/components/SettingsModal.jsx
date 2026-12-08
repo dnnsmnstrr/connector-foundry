@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useGridSnap } from "../hooks/useGridSnap.js";
 import { useHiddenLibrary } from "../hooks/useHiddenLibrary.js";
+import { useSlicerChoice } from "../hooks/useSlicerChoice.js";
 import { groupBySystem, resolveSystemOrder } from "../lib/catalogueUtils.js";
 import { GUIDES_URL, REPO_URL } from "../lib/commandCatalog.js";
 import { desktopBridge } from "../lib/desktopBridge.js";
@@ -40,7 +41,8 @@ import UpdateSettings from "./UpdateSettings.jsx";
 // "same override layer" as per-part defaults but not scoped to a part
 // (see lib/userOverrides.js) — and UI preferences (lib/uiPrefs.js),
 // including the order of the system headings in every part list and
-// which systems and parts are listed at all. With them, a backup of
+// which systems and parts are listed at all, and in the desktop app the
+// slicer Open in slicer starts (hooks/useSlicerChoice.js). With them, a backup of
 // all of it plus the bench presets and saved part defaults
 // (lib/settingsBackup.js).
 //
@@ -100,6 +102,9 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
   const hiddenPartIds = useMemo(() => new Set(hidden.parts), [hidden]);
   const pickable = useMemo(() => parts.filter((p) => !p.hidden), [parts]);
   const partsBySystem = useMemo(() => groupBySystem(pickable), [pickable]);
+  // The desktop app's: which slicer Open in slicer starts. Read live, as
+  // the palette's Default slicer page sets the same value.
+  const slicerChoice = useSlicerChoice();
   const hiddenCount = pickable.filter((p) => hiddenSystems.has(p.system) || hiddenPartIds.has(p.id)).length;
   const catalogueDefault = globalDefaults?.FIT_CLEARANCE;
   const current = saved.FIT_CLEARANCE ?? catalogueDefault;
@@ -515,7 +520,41 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
                     <option value="fine">Fine</option>
                   </select>
                 </label>
+                {slicerChoice.available && (
+                  <label className="field settings-row has-info-tip">
+                    <span className="field-label">
+                      Default slicer
+                      <InfoTip
+                        label="About the default slicer"
+                        text="The program Open in slicer hands a model to. System default is the one your computer opens 3MF files with. Only slicers found on this computer are listed."
+                      />
+                    </span>
+                    {/* The stored id stays when its slicer is not installed
+                        (hooks/useSlicerChoice.js); the row then shows what an
+                        open does, the system's own. */}
+                    <select
+                      aria-label="Default slicer"
+                      value={slicerChoice.chosen?.id ?? ""}
+                      disabled={!slicerChoice.slicers}
+                      onChange={(e) => slicerChoice.choose(e.target.value || null)}
+                    >
+                      <option value="">System default</option>
+                      {(slicerChoice.slicers ?? []).map((slicer) => (
+                        <option key={slicer.id} value={slicer.id}>
+                          {slicer.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
+              {/* A select with one choice looks broken without a word on why. */}
+              {slicerChoice.available && slicerChoice.slicers?.length === 0 && (
+                <p className="muted settings-help">
+                  No slicer was found in the usual places on this computer, so Open in slicer uses the program
+                  that opens 3MF files.
+                </p>
+              )}
 
               <h4 className="settings-section">Grid sizes</h4>
               <div className="settings-group">

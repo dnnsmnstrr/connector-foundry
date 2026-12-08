@@ -33,8 +33,10 @@ and give its own settings, where a single STL would fuse them into one lump.
 - **In a browser**, download the file and open it in the slicer, or drag it from the browser's
   download bar onto the slicer's window.
 - **In the [desktop app](DESKTOP.md)**, **Open in slicer** writes the 3MF to a temporary file and
-  opens it in your default slicer, or in an installed copy of OrcaSlicer, Bambu Studio, PrusaSlicer,
-  SuperSlicer or UltiMaker Cura. Nothing is saved to Downloads.
+  opens it in the slicer picked under **Settings → Printer → Default slicer**: the program your
+  computer opens `.3mf` files with, unless you pick one of the installed slicers it lists
+  (OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura). Nothing is saved to
+  Downloads.
 - **From the [command line](CLI.md)**, `foundry render … --open` opens the rendered STL in your
   slicer, and `--slicer` or the `FOUNDRY_SLICER` variable picks which one.
 - **On a phone**, **Print…** walks you through Prusa's EasyPrint:

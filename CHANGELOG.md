@@ -7,6 +7,13 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Desktop app: pick the slicer.** Settings → Printer has a **Default slicer**: the program
+  **Open in slicer** starts, from the slicers found installed on the computer (OrcaSlicer, Bambu
+  Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and
+  AnycubicSlicerNext). **System default**, the program the computer opens `.3mf` files with, is
+  what it did before and still does until one is picked. "Default slicer…" in the command
+  palette sets the same. A picked slicer that is later removed opens the system's own again.
+  This needs the full app update, not only the interface's.
 - **AI agents can drill holes.** A new tool, `add_holes`, for the browser's AI agent (WebMCP)
   and for coding agents in the desktop app (MCP): holes in the Holes tab's model by a side of it
   (top, bottom, front, back, left, right) and the coordinates across that side, where a person

@@ -22,7 +22,8 @@
 //
 // `slicer` opens a rendered model (.3mf or .stl) directly in the user's
 // desktop slicer via a temporary file (slicer.cjs), skipping the Save
-// dialog.
+// dialog: in the one Settings names by its id, or the system's own. `list`
+// is the installed slicers Settings offers.
 //
 // `solidcraft` inserts a rendered model (.3mf or .stl) into the design open
 // in a running SolidCraft, through that app's control channel
@@ -127,7 +128,8 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
     },
   },
   slicer: {
-    open: (bytes, filename) => ipcRenderer.invoke("slicer:open", { bytes, filename }),
+    open: (bytes, filename, slicer) => ipcRenderer.invoke("slicer:open", { bytes, filename, slicer }),
+    list: () => ipcRenderer.invoke("slicer:list"),
   },
   solidcraft: {
     send: (bytes, filename) => ipcRenderer.invoke("solidcraft:send", { bytes, filename }),

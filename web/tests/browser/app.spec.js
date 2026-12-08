@@ -602,6 +602,69 @@ test("Settings shows the running Electron app and interface versions", async ({ 
   );
 });
 
+test("the desktop app's Default slicer picks the program Open in slicer starts", async ({ page }) => {
+  await catalogue(page);
+  await mockWorker(page);
+  await page.addInitScript(() => {
+    window.__slicerOpens = [];
+    window.foundryDesktop = {
+      // The page tells the updater it started, whatever else the bridge has.
+      updates: { status: async () => null, onStatus: () => () => {}, loaded: () => {} },
+      slicer: {
+        list: async () => [
+          { id: "orcaslicer", name: "OrcaSlicer" },
+          { id: "prusaslicer", name: "PrusaSlicer" },
+        ],
+        open: async (_bytes, filename, slicer) => {
+          window.__slicerOpens.push(slicer ?? null);
+          return { ok: true, path: `/tmp/${filename}`, ...(slicer ? { slicer: "PrusaSlicer" } : {}) };
+        },
+      },
+    };
+  });
+  const opens = () => page.evaluate(() => window.__slicerOpens);
+  const openRow = async () => {
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("tab", { name: "Printer" }).click();
+    return page.getByRole("combobox", { name: "Default slicer" });
+  };
+  await page.goto("/app/");
+  await expect.poll(() => jobCount(page)).toBe(1);
+  await finish(page, 0);
+
+  // Nothing chosen: the system's own program, as before the setting.
+  const open = page.locator(".slicer-button");
+  await open.click();
+  await expect.poll(opens).toEqual([null]);
+
+  let row = await openRow();
+  await expect(row.locator("option")).toHaveText(["System default", "OrcaSlicer", "PrusaSlicer"]);
+  await expect(row).toHaveValue("");
+  await expect(page.getByText("No slicer was found")).toHaveCount(0);
+  await row.selectOption({ label: "PrusaSlicer" });
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect.poll(opens).toEqual([null, "prusaslicer"]);
+  await expect(page.locator(".command-hud")).toHaveText("Opened in PrusaSlicer");
+
+  // The palette's page shows and sets the same choice.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search commands" }).fill("default slicer");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: /PrusaSlicer/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("option", { name: /OrcaSlicer/ }).click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage["connector-foundry.defaultSlicer"]))
+    .toBe("orcaslicer");
+
+  // A stored choice that is not installed here reads as the system's own.
+  await page.evaluate(() => localStorage.setItem("connector-foundry.defaultSlicer", "cura"));
+  await page.reload();
+  row = await openRow();
+  await expect(row.locator("option")).toHaveCount(3);
+  await expect(row).toHaveValue("");
+});
+
 test("Bench edits keep explicit exports while discarding the obsolete preview", async ({ page }) => {
   await catalogue(page);
   await mockWorker(page);

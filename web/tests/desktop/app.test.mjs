@@ -407,6 +407,25 @@ test(
       await expect(
         page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "GitHub" }),
       ).toHaveCount(0);
+      // Printer offers the slicers installed on this computer, by id and
+      // name and nothing else (which, depends on the machine), after the
+      // system's own, which is the choice until another is made.
+      const installed = await page.evaluate(() => window.foundryDesktop.slicer.list());
+      assert.ok(Array.isArray(installed));
+      for (const slicer of installed) {
+        assert.deepEqual(Object.keys(slicer).sort(), ["id", "name"]);
+        assert.match(slicer.id, /^[a-z0-9-]+$/);
+      }
+      await settings.getByRole("tab", { name: "Printer" }).click();
+      const slicerRow = settings.getByRole("combobox", { name: "Default slicer" });
+      await expect(slicerRow).toHaveValue("");
+      await expect(slicerRow.locator("option")).toHaveText([
+        "System default",
+        ...installed.map((slicer) => slicer.name),
+      ]);
+      await expect(settings.getByText("No slicer was found in the usual places")).toHaveCount(
+        installed.length ? 0 : 1,
+      );
       // Nothing from behind it: the tab stays, and Settings… again is not a second dialog.
       await choose("Library");
       await choose("Settings…");

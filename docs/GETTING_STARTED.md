@@ -109,6 +109,9 @@ Two settings change every part, under **⚙ Settings** at the top right (or the 
 - **Grid sizes** changes the Gridfinity cell size and MOD-GRID hole spacing for a printer or a
   nonstandard grid. The same values affect part previews, Bench attachments and the Holes tab.
 
+In the [desktop app](DESKTOP.md), **Default slicer** in the same section picks the program **Open in
+slicer** starts, from the slicers installed on your computer.
+
 To keep your own values for one part — "my Gridfinity bins always have magnet holes" — set them and
 click **Save as my default**. [User overrides](OVERRIDES.md) has the details. Settings can hide the
 systems you never print from the part lists, and **Export settings…** saves all of this to a file, to

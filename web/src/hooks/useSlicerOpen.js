@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { showCommandHud } from "../lib/commandHud.js";
 import { hasDesktopSlicer, openInDesktopSlicer } from "../lib/desktopBridge.js";
 import { stlBodiesTo3mf } from "../lib/threeMfWrite.js";
+import { getDefaultSlicer } from "../lib/uiPrefs.js";
 
 const LABELS = {
   idle: "Open in slicer",
@@ -15,7 +16,9 @@ export const SLICER_OPEN_TITLE =
 /**
  * State for an "Open in slicer" button in the desktop app: `open(bodiesPromise, filename)`
  * packs the rendered STL bodies into a 3MF and hands the temporary file to the
- * user's desktop slicer (desktop/slicer.cjs). A failure goes to `onError`.
+ * user's desktop slicer (desktop/slicer.cjs): the one chosen in Settings
+ * (uiPrefs.js's getDefaultSlicer()), or the system's own. A failure goes to
+ * `onError`.
  * @param {(message: string) => void} onError
  */
 export function useSlicerOpen(onError) {
@@ -33,7 +36,9 @@ export function useSlicerOpen(onError) {
     Promise.resolve(bodiesPromise)
       .then((bodies) => {
         const bytes = stlBodiesTo3mf(bodies.map(({ name, stlBuffer }) => ({ name, stl: stlBuffer })));
-        return openInDesktopSlicer(bytes, filename);
+        // Read when the model is ready, not when the button was pressed: the
+        // choice may have been made while a slow render ran.
+        return openInDesktopSlicer(bytes, filename, getDefaultSlicer());
       })
       .then(
         (result) => {

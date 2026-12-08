@@ -23,6 +23,7 @@ import { useBenchSession } from "./hooks/useBenchSession.js";
 import { useCatalogue, useGlobalDefaults } from "./hooks/useCatalogue.js";
 import { useCommands, usePaletteShortcut, useSelectAllShortcut } from "./hooks/useCommands.js";
 import { useDesktopMcp } from "./hooks/useDesktopMcp.js";
+import { useSlicerChoice } from "./hooks/useSlicerChoice.js";
 import { useUserCommands } from "./hooks/useUserCommands.js";
 import { useWebApp } from "./hooks/useWebApp.js";
 import iconUrl from "../desktop/icon.svg";
@@ -280,6 +281,8 @@ export default function App() {
   const { assembly, importedParts } = useBenchSession();
   // The desktop app's MCP server for coding agents; null in a browser.
   const desktopMcp = useDesktopMcp();
+  // The desktop app's choice of slicer, for the palette's Default slicer page.
+  const slicerChoice = useSlicerChoice();
   // Library's current { part, params }, kept in a ref (it changes on
   // every parameter keystroke; nothing here needs to re-render for it).
   // Read by switchToBench() when the "Bench follows Library" setting is
@@ -919,6 +922,24 @@ export default function App() {
               section: "Circle detail",
               checked: detail() === value,
               actions: [{ title: "Use", run: () => setCircleDetail(value, detailDefault) }],
+            })),
+        }),
+      }),
+      builtin("app.defaultSlicer", {
+        when: slicerChoice.available,
+        subtitle: slicerChoice.chosen?.name ?? "System default",
+        page: () => ({
+          id: "default-slicer",
+          title: "Default slicer",
+          searchLabel: "Search slicers",
+          note: "The program Open in slicer hands a model to. System default is the one your computer opens 3MF files with.",
+          items: () =>
+            [{ id: null, name: "System default" }, ...(slicerChoice.slicers ?? [])].map((slicer) => ({
+              id: `app.defaultSlicer:${slicer.id ?? "system"}`,
+              title: slicer.name,
+              section: "Default slicer",
+              checked: (slicerChoice.chosen?.id ?? null) === slicer.id,
+              actions: [{ title: "Use", run: () => slicerChoice.choose(slicer.id) }],
             })),
         }),
       }),

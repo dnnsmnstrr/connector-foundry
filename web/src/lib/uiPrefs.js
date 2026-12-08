@@ -5,6 +5,8 @@
 // browser-storage read/write in this app (see userOverrides.js's
 // header) — wrapped in try/catch so a private window or blocked
 // storage degrades to "not collapsed" rather than breaking the app.
+import { isSlicerId } from "./desktopBridge.js";
+
 const SIDEBAR_COLLAPSED_KEY = "connector-foundry.sidebarCollapsed";
 // Off by default: switching to the Bench shows its own part picker. On:
 // the switch behaves like Library's "Open in Bench" button — the part
@@ -321,6 +323,58 @@ export function setGridSnap(mm) {
 export function subscribeGridSnap(listener) {
   gridSnapListeners.add(listener);
   return () => gridSnapListeners.delete(listener);
+}
+
+// --- Default slicer -------------------------------------------------------
+// Which slicer the desktop app's "Open in slicer" starts (Settings →
+// Printer): the id of one of desktop/slicer.cjs's known slicers, or null
+// for the program the system opens 3MF files with, which is what an app
+// without the setting does. Only the id is kept, and only if it looks like
+// one: the desktop app starts nothing it does not find installed under that
+// id, so a choice from another computer's settings file opens the system's
+// own there. Same cached-value + listener shape as the grid above, so
+// Settings and the palette's Default slicer page show the one value.
+const DEFAULT_SLICER_KEY = "connector-foundry.defaultSlicer";
+
+let defaultSlicer;
+const defaultSlicerListeners = new Set();
+
+function readDefaultSlicer() {
+  try {
+    const stored = localStorage.getItem(DEFAULT_SLICER_KEY);
+    return isSlicerId(stored) ? stored : null;
+  } catch {
+    // best-effort — see header comment
+    return null;
+  }
+}
+
+/** @returns {string | null} a slicer's id, or null for the system's own */
+export function getDefaultSlicer() {
+  if (defaultSlicer === undefined) defaultSlicer = readDefaultSlicer();
+  return defaultSlicer;
+}
+
+/** @param {string | null} id a slicer's id; null, or anything that is not an id, is the system's own */
+export function setDefaultSlicer(id) {
+  const next = isSlicerId(id) ? id : null;
+  // Read (and cache) the current value before writing, as setGridSnap() does.
+  const previous = getDefaultSlicer();
+  try {
+    if (next === null) localStorage.removeItem(DEFAULT_SLICER_KEY);
+    else localStorage.setItem(DEFAULT_SLICER_KEY, next);
+  } catch {
+    // best-effort — see header comment; the in-memory value still updates
+  }
+  if (next === previous) return;
+  defaultSlicer = next;
+  for (const listener of defaultSlicerListeners) listener();
+}
+
+// For useSyncExternalStore (hooks/useSlicerChoice.js). Returns the unsubscribe.
+export function subscribeDefaultSlicer(listener) {
+  defaultSlicerListeners.add(listener);
+  return () => defaultSlicerListeners.delete(listener);
 }
 
 // --- Command palette recents ----------------------------------------------
