@@ -112,8 +112,9 @@ test("the guide and the landing page give the same setup the app copies", () => 
   const landing = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   assert.ok(guide.includes(devtoolsClaudeCommand()), "the guide's Claude Code command");
   assert.ok(landing.includes(devtoolsClaudeCommand()), "the landing page's Claude Code command");
-  // The guide's JSON block, whatever its line breaks.
-  const block = guide.match(/```json\n([\s\S]*?)```/);
+  // The guide's JSON block, whatever its line breaks: a Windows checkout
+  // has CRLF, and inside the block JSON.parse() takes either.
+  const block = guide.match(/```json\r?\n([\s\S]*?)```/);
   assert.ok(block, "the guide has a JSON block");
   assert.deepEqual(JSON.parse(block[1]), JSON.parse(devtoolsJsonConfig()));
   assert.ok(guide.includes(WEBMCP_FLAG_URL), "the guide names Chrome's switch");
