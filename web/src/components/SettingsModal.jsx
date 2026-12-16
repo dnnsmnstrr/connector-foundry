@@ -218,7 +218,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
   // --- Backup (lib/settingsBackup.js) ---
   const importInputRef = useRef(null);
   const [backupError, setBackupError] = useState(null);
-  // main.jsx's class for the desktop shell, read as PrintSheet.jsx does.
+  // main.jsx's class for the desktop shell.
   const desktop = document.documentElement.classList.contains("desktop");
 
   // --- Sections ---

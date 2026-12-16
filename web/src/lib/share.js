@@ -1,7 +1,7 @@
 // Hand a rendered model (an STL or 3MF) to the device's share sheet, or
-// save it when there is no sheet that takes it. The "Print with EasyPrint…"
-// sheet uploads the STL straight to EasyPrint (lib/easyPrint.js) and keeps
-// this module's share-or-download for the file itself; EASYPRINT_URL is
+// save it when there is no sheet that takes it. "Print with EasyPrint…"
+// uploads the model straight to EasyPrint (lib/easyPrint.js) and keeps this
+// module's share-or-download for the file itself; EASYPRINT_URL is
 // where the desktop and store apps, which cannot upload, send the user.
 // docs/GETTING_STARTED.md ("Print from a phone with EasyPrint") describes
 // the flow (tests/unit/share.test.js holds the guide to the link).

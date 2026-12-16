@@ -32,7 +32,9 @@ import { partSections } from "./lib/catalogueUtils.js";
 import { benchName, compileToScad } from "./lib/assembly.js";
 import { defaultBenchName, exportFilename } from "./lib/benchName.js";
 import { builtin, partCommand } from "./lib/commandCatalog.js";
-import PrintSheet from "./components/PrintSheet.jsx";
+import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
+import { showCommandHud } from "./lib/commandHud.js";
+import { isNativeApp } from "./lib/nativeApp.js";
 import { altKeyName, chordText } from "./lib/shortcuts.js";
 import { downloadBlob } from "./lib/download.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
@@ -1246,32 +1248,30 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     return (await renderHoled(doc, catalogueById, globalOverrides, signal)).stl;
   }
 
-  // "Print with EasyPrint…" (components/PrintSheet.jsx): the holed mesh
-  // as one file. Its render is the preview's own request, so a sheet
-  // opened on a finished preview has the bytes at once; a stale preview
-  // renders first and the sheet's button waits. Closing the sheet (or
-  // leaving the tab) aborts its interest in the render, so an edit right
-  // after can cancel a stale one instead of waiting behind it, and the
-  // aborted sheet's late result is ignored.
-  const [printSheet, setPrintSheet] = useState(
-    /** @type {{ bytes: ArrayBuffer | Uint8Array | null, error?: string } | null} */ (null),
-  );
+  // Reserve the destination in the click, then post the holed mesh when its
+  // render completes; abort an older print render when the model changes.
   const printAbort = useRef(/** @type {AbortController | null} */ (null));
-  function openPrintSheet() {
+  useEffect(() => () => printAbort.current?.abort(), [doc]);
+  function printWithEasyPrint() {
+    const target = reserveEasyPrintTab();
+    if (!target) {
+      if (!document.documentElement.classList.contains("desktop") && !isNativeApp())
+        showCommandHud("Allow popups to open EasyPrint");
+      return;
+    }
     printAbort.current?.abort();
     const controller = (printAbort.current = new AbortController());
-    setPrintSheet({ bytes: null });
     holedBuffer(controller.signal).then(
-      (bytes) => !controller.signal.aborted && setPrintSheet({ bytes }),
-      (err) => !controller.signal.aborted && setPrintSheet({ bytes: null, error: err.message }),
+      (bytes) => {
+        if (controller.signal.aborted) return;
+        const file = new File([bytes], exportFilename(exportName, "holes", ".stl"), {
+          type: "model/stl",
+        });
+        uploadToEasyPrint(file, { target });
+      },
+      (err) => !controller.signal.aborted && setRenderError(err.message),
     );
   }
-  function closePrintSheet() {
-    printAbort.current?.abort();
-    printAbort.current = null;
-    setPrintSheet(null);
-  }
-  useEffect(() => () => printAbort.current?.abort(), []);
 
   // `save` is where an export's file goes: downloadBlob() for the buttons
   // and the palette, a desktop agent's own for its export
@@ -1578,7 +1578,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       }),
       builtin("holes.downloadStl", { run: downloadStl }),
       builtin("holes.download3mf", { run: download3mf }),
-      builtin("holes.print", { run: openPrintSheet }),
+      builtin("holes.print", { run: printWithEasyPrint }),
       builtin("holes.downloadScad", { run: downloadScad }),
       builtin("holes.downloadProject", { run: downloadProject }),
       builtin("holes.layerling", { run: copyToLayerling }),
@@ -1971,7 +1971,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
           {
             key: "print",
             label: "Print with EasyPrint…",
-            onClick: openPrintSheet,
+            onClick: printWithEasyPrint,
             disabled: status === "error",
             title: "Send the file to Prusa's EasyPrint, which slices and prints from a phone",
             className: "print-button",
@@ -2030,7 +2030,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
               <button
                 type="button"
                 className="download-button print-button part-header-print"
-                onClick={openPrintSheet}
+                onClick={printWithEasyPrint}
                 disabled={!geometries || !!(renderError || handleFailed)}
               >
                 Print…
@@ -2288,19 +2288,6 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         </div>
       </main>
 
-      {printSheet && (
-        <PrintSheet
-          title={exportName || "Holes"}
-          bodies={[
-            {
-              name: exportFilename(exportName, "holes", ".stl"),
-              bytes: printSheet.bytes,
-              error: printSheet.error,
-            },
-          ]}
-          onClose={closePrintSheet}
-        />
-      )}
       {importOpen && (
         <ImportFlow mode="mesh" initialFile={importFile} onCancel={endImport} onConfirm={pickImportedMesh} />
       )}

@@ -73,8 +73,9 @@ import {
 import { defaultBenchName, exportFilename } from "./lib/benchName.js";
 import { SITE_URL, builtin, copyLink, partCommand } from "./lib/commandCatalog.js";
 import { showCommandHud } from "./lib/commandHud.js";
+import { isNativeApp } from "./lib/nativeApp.js";
 import { shareOrCopyLink, shareableAppLink } from "./lib/share.js";
-import PrintSheet from "./components/PrintSheet.jsx";
+import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
 import { chordText } from "./lib/shortcuts.js";
 import { PIN_MARKER_ID, boxClearances, pinTarget, pinnedShift, snappedOnFace } from "./lib/benchMeasure.js";
 import { boxTopCenter, nodeWorldBoxes, pickNodeAt } from "./lib/benchPick.js";
@@ -1607,7 +1608,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     });
   }
 
-  function renderAllBodies() {
+  function renderAllBodies({ signal } = {}) {
     const nodesById = new Map(assembly.nodes.map((n) => [n.id, n]));
     const labelOf = (tag) => {
       if (tag === ROOT_ID) return benchName(assembly) ?? rootPart.name;
@@ -1617,7 +1618,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     };
     const tags = bodyTags(assembly);
     return Promise.all(
-      tags.map(async (tag) => ({ name: labelOf(tag), stlBuffer: await renderAssembly(tag) })),
+      tags.map(async (tag) => ({ name: labelOf(tag), stlBuffer: await renderAssembly(tag, { signal }) })),
     );
   }
 
@@ -1702,52 +1703,34 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     });
   }
 
-  // "Print with EasyPrint…" (components/PrintSheet.jsx): every body
-  // rendered as its own file, named after the bench (so the name is asked
-  // for first, like every export), filled in as each render lands. Started
-  // from the tap rather than an effect: renderAssembly() closes over the
-  // bench. Closing the sheet, opening another or leaving the tab aborts
-  // its renders: the queue is first in, first out, and a sheet's renders
-  // left behind would hold up the next preview by a render per body (a
-  // download of the same body keeps its own share of a job alive).
-  const [printSheet, setPrintSheet] = useState(
-    /** @type {{ name: string, bodies: Array<{ tag: string, name: string, bytes: ArrayBuffer | null, error?: string }> } | null} */ (
-      null
-    ),
-  );
+  // Reserve EasyPrint during the click, render every body and upload one
+  // named 3MF so the user lands on the whole Bench ready to slice.
   const printAbort = useRef(/** @type {AbortController | null} */ (null));
-  useEffect(() => () => printAbort.current?.abort(), []);
-  function openPrintSheet() {
+  useEffect(() => () => printAbort.current?.abort(), [assembly]);
+  function printWithEasyPrint() {
+    const target = reserveEasyPrintTab();
+    if (!target) {
+      if (!document.documentElement.classList.contains("desktop") && !isNativeApp())
+        showCommandHud("Allow popups to open EasyPrint");
+      return;
+    }
     withName((name) => {
       printAbort.current?.abort();
       const controller = (printAbort.current = new AbortController());
-      const tags = bodyTags(assembly);
-      const fill = (tag, patch) => {
-        if (controller.signal.aborted) return;
-        setPrintSheet(
-          (sheet) =>
-            sheet && {
-              ...sheet,
-              bodies: sheet.bodies.map((body) => (body.tag === tag ? { ...body, ...patch } : body)),
-            },
-        );
-      };
-      setPrintSheet({
-        name,
-        bodies: tags.map((tag) => ({ tag, name: exportFilename(name, tag, ".stl"), bytes: null })),
-      });
-      for (const tag of tags) {
-        renderAssembly(tag, { signal: controller.signal }).then(
-          (bytes) => fill(tag, { bytes }),
-          (err) => fill(tag, { error: friendlyRenderError(err.message) }),
-        );
-      }
+      renderAllBodies({ signal: controller.signal })
+        .then((bodies) => {
+          if (controller.signal.aborted) return;
+          const bytes = stlBodiesTo3mf(
+            bodies.map(({ name: body, stlBuffer }) => ({ name: body, stl: stlBuffer })),
+          );
+          uploadToEasyPrint(new File([bytes], exportFilename(name, null, ".3mf"), { type: "model/3mf" }), {
+            target,
+          });
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted) setRenderError(friendlyRenderError(err.message));
+        });
     });
-  }
-  function closePrintSheet() {
-    printAbort.current?.abort();
-    printAbort.current = null;
-    setPrintSheet(null);
   }
 
   // "Send this bench to another device": the address bar's link — the
@@ -2049,7 +2032,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         }),
       ),
       builtin("bench.download3mf", { run: download3mf }),
-      builtin("bench.print", { run: openPrintSheet }),
+      builtin("bench.print", { run: printWithEasyPrint }),
       builtin("bench.shareLink", {
         actions: [
           { title: "Share", run: shareBenchLink },
@@ -2496,7 +2479,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                 {
                   key: "print",
                   label: "Print with EasyPrint…",
-                  onClick: openPrintSheet,
+                  onClick: printWithEasyPrint,
                   title: "Send the files to Prusa's EasyPrint, which slices and prints from a phone",
                   className: "print-button",
                 },
@@ -2533,7 +2516,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
               <button
                 type="button"
                 className="download-button print-button part-header-print"
-                onClick={openPrintSheet}
+                onClick={printWithEasyPrint}
                 disabled={!viewBuffer || Boolean(viewError)}
               >
                 Print…
@@ -2784,14 +2767,6 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         />
       )}
 
-      {printSheet && (
-        <PrintSheet
-          title={printSheet.name}
-          bodies={printSheet.bodies}
-          allFileName={exportFilename(printSheet.name, null, ".3mf")}
-          onClose={closePrintSheet}
-        />
-      )}
       {pendingExport && (
         <NameBenchModal
           defaultName={defaultBenchName(assembly, partsById)}

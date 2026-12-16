@@ -4,7 +4,8 @@ import ParamsEditor from "./components/ParamsEditor.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import PartBrowser from "./components/PartBrowser.jsx";
 import PartNote from "./components/PartNote.jsx";
-import PrintSheet from "./components/PrintSheet.jsx";
+import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
+import { modelFile } from "./lib/share.js";
 import SidebarResizer from "./components/SidebarResizer.jsx";
 import SidebarToggle from "./components/SidebarToggle.jsx";
 import StlViewer from "./components/StlViewer.jsx";
@@ -481,18 +482,15 @@ export default function Library({
     slicer.open([{ name: selected.name, stlBuffer }], `${slugify(selected.id)}.3mf`);
   }
 
-  // "Print…" (components/PrintSheet.jsx), on a phone or tablet only (the
-  // narrow layout, `drawer`): there it takes Download STL's place beside
-  // the title, as the Bench's and Holes' Print… do, and the sheet's Share
-  // STL… hands the file to the share sheet, which is how a phone gets it
-  // to EasyPrint. On a computer it could only hand over the file Download
-  // STL already saves (EasyPrint takes no model from another site), so
-  // neither the button nor its command is there. The sheet shows the
-  // current render's file, so it can open while a render runs and enable
-  // its buttons when the mesh lands; when no render is coming (a failed
-  // one, or one cancelled with the old mesh on screen) the row says why,
-  // and the button is off.
-  const [printOpen, setPrintOpen] = useState(false);
+  // Reserve the destination in the click so the rendered STL can be posted
+  // once it is ready without a popup blocker. On a phone this is the direct
+  // one-tap path; Download STL remains available separately.
+  function printWithEasyPrint() {
+    if (!selected || !canDownload) return;
+    const target = reserveEasyPrintTab();
+    if (target) uploadToEasyPrint(modelFile(stlBuffer, `${slugify(selected.id)}.stl`), { target });
+    else downloadStl();
+  }
   const printProblem = canDownload
     ? undefined
     : status === "error"
@@ -550,8 +548,8 @@ export default function Library({
       selected &&
         builtin("library.print", {
           when: drawer,
-          disabled: printProblem ?? false,
-          run: () => setPrintOpen(true),
+          disabled: canDownload ? false : (printProblem ?? "Rendering…"),
+          run: printWithEasyPrint,
         }),
       selected && builtin("library.layerling", { disabled: waiting, run: copyToLayerling }),
       selected &&
@@ -627,10 +625,8 @@ export default function Library({
           selected.source
         )}
       </p>
-      {/* The ways out other than the Download STL over the 3D view, laid
-          out as in the Bench's and the Holes tab's sidebars. No EasyPrint
-          row: on a computer its sheet could only hand over the file
-          Download STL saves, and on a phone the header has Print…. */}
+      {/* Other formats and destinations, laid out as in the Bench's and
+          Holes tab's sidebars. */}
       <h3 className="export-heading">Export</h3>
       <ExportPanel
         formats={[
@@ -727,8 +723,8 @@ export default function Library({
                   <button
                     type="button"
                     className="download-button print-button part-header-print"
-                    onClick={() => setPrintOpen(true)}
-                    disabled={Boolean(printProblem)}
+                    onClick={printWithEasyPrint}
+                    disabled={!canDownload || Boolean(printProblem)}
                   >
                     Print…
                   </button>
@@ -839,8 +835,7 @@ export default function Library({
                         {slicer.label}
                       </button>
                     )}
-                    {/* Under 900 px the header's Print… is in its place
-                        (styles.css), the sheet's Download one tap on. */}
+                    {/* Download stays available beside Print… on narrow screens. */}
                     <button
                       type="button"
                       className="download-button library-download"
@@ -854,19 +849,6 @@ export default function Library({
               </div>
             </div>
           </>
-        )}
-        {printOpen && selected && (
-          <PrintSheet
-            title={selected.name}
-            bodies={[
-              {
-                name: `${slugify(selected.id)}.stl`,
-                bytes: canDownload ? stlBuffer : null,
-                error: printProblem,
-              },
-            ]}
-            onClose={() => setPrintOpen(false)}
-          />
         )}
       </main>
     </div>

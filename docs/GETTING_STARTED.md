@@ -81,16 +81,13 @@ measure your hardware — the webbing on your bag, the slot in your rail — and
 ## Print from a phone with EasyPrint
 
 Prusa's [EasyPrint](https://www.printables.com/slice) slices a model in the cloud and sends it to a
-printer on Prusa Connect. **Print with EasyPrint…** uploads the generated STL directly to EasyPrint
-and opens it, ready to slice, in a new tab: beside the title on a phone or tablet, in every tab; on a
-computer it is on the Bench and Holes tabs. The upload names Connector Foundry as the model's source.
-Sign in with a Prusa Account if prompted, choose a printer and press **Print**. **Download STL** (or
-**Share STL…** where your browser's share sheet takes model files) stays beside it and saves the file
-to your device, as does **3MF**.
+printer on Prusa Connect. **Print…** opens EasyPrint immediately, then uploads the model when its
+render is ready. Library parts and Holes upload as STL; the Bench uploads every body together as a
+3MF. Sign in with a Prusa Account if prompted, choose a printer and press **Print**. **Download STL**
+remains available separately.
 
-The desktop app and the iOS and Android apps cannot send a file to a web page, so there the button is
-**Open EasyPrint** instead: download the STL, then in EasyPrint choose **Models → Add… → Upload model**,
-pick the file, choose the printer and **Print**.
+The desktop app and iOS and Android apps open EasyPrint directly; use the separate download action to
+save a model, then choose **Models → Add… → Upload model** there.
 
 The part was set up on your computer and the printer is next to your phone? On the Bench, **Send this
 bench to another device** (in the command palette) shares the bench's link, or copies it: open it on the

@@ -4784,13 +4784,6 @@ a.bench-modal-header-button {
   }
 }
 
-/* ---------------------------------------------------------------------
-   "Print with EasyPrint…" (components/PrintSheet.jsx): a row per body
-   with its Share/Download and 3MF buttons, the EasyPrint link, the
-   steps. The phone-only Print… buttons (the Library's, the Bench's and
-   Holes') sit in their headers, beside the title (.part-header-print),
-   under 900 px only.
-   ------------------------------------------------------------------- */
 /* "Install the app" where the browser has no dialog for it
    (components/InstallSheet.jsx). */
 .install-sheet-modal {
@@ -4850,89 +4843,9 @@ a.bench-modal-header-button {
   position: static;
 }
 
-.print-sheet-modal {
-  width: min(440px, 100vw - 2rem);
-}
-
-.print-sheet {
-  padding: 0 1.25rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.print-sheet-intro,
-.print-sheet-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-}
-
-.print-sheet-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.print-sheet-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 0.75rem;
-  padding: 0.5rem 0.6rem;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-}
-
-.print-sheet-name {
-  font-size: var(--fs-md);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.print-sheet-error {
-  font-size: var(--fs-sm);
-}
-
-.print-sheet-buttons,
-.print-sheet-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.print-sheet-button {
-  position: static;
-}
-
-.print-sheet-secondary {
-  background: var(--control);
-}
-
-.print-sheet-steps {
-  margin: 0;
-  padding-left: 1.25rem;
-  font-size: var(--fs-md);
-  line-height: 1.45;
-}
-
-.print-sheet-steps li + li {
-  margin-top: 0.3rem;
-}
-
 @media (max-width: 900px) {
   :root:not(.desktop) .part-header-print {
     display: block;
-  }
-
-  /* The Library's Download STL: its header's Print… takes its place, as
-     the Bench's and Holes' do; the sheet has the download. */
-  :root:not(.desktop) .viewer-actions .library-download {
-    display: none;
   }
 
   /* The title row as tall as the button, the h2's own bottom margin
@@ -5193,8 +5106,7 @@ a.bench-modal-header-button {
    colour under the pointer: grey ones a lighter grey, the outlined and
    link-style ones no fill of the primary's. Last in the file so that
    they win at equal specificity. */
-.holes-small-button:hover:not(:disabled),
-.print-sheet-secondary:hover:not(:disabled) {
+.holes-small-button:hover:not(:disabled) {
   background: var(--control-hover);
 }
 
