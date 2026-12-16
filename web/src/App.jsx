@@ -189,8 +189,6 @@ function report(problem) {
 // (not unmounted) between messages.
 function CommandHud() {
   const hud = useSyncExternalStore(subscribeCommandHud, getCommandHud);
-  // Re-read so the palette's toggle names the theme it is in.
-  const theme = useSyncExternalStore(subscribeTheme, getTheme);
   return (
     <div className="command-hud" role="status" aria-live="polite" hidden={!hud}>
       {hud?.text}
@@ -254,6 +252,8 @@ function ShellBody({ children }) {
 // share, and the URL mirror of the bench (lib/benchUrlState.js) so a reload
 // comes back to it.
 export default function App() {
+  // Re-read so the palette's toggle names the theme it is in.
+  const theme = useSyncExternalStore(subscribeTheme, getTheme);
   const { parts, error } = useCatalogue();
   const globalDefaults = useGlobalDefaults();
   const globalOverrides = useGlobalOverrides();
