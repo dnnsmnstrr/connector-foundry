@@ -241,7 +241,7 @@ test("a link from the desktop app points at the website's app, with the same sta
 test("the guide describes the direct upload and the manual path the same link", () => {
   const guide = fs.readFileSync(new URL("../../../docs/GETTING_STARTED.md", import.meta.url), "utf8");
   assert.ok(guide.includes(EASYPRINT_URL), "the guide links EasyPrint");
-  assert.ok(guide.includes("uploads the generated STL directly"), "the guide says it uploads directly");
+  assert.ok(guide.includes("uploads the generated model directly"), "the guide says it uploads directly");
   assert.ok(guide.includes("Models → Add… → Upload model"), "the guide gives the manual upload path");
   assert.ok(guide.includes("Prusa Account"), "the guide says it needs an account");
 });

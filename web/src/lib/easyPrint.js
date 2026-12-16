@@ -67,6 +67,7 @@ export function buildEasyPrintForm(
   form.enctype = "multipart/form-data";
   form.target = target;
   form.hidden = true;
+  if (target === "_blank") form.setAttribute("rel", "noopener");
 
   for (const [name, value] of easyPrintFields(file.name)) {
     const input = doc.createElement("input");
