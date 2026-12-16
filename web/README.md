@@ -306,6 +306,20 @@ the app. The desktop shell never shows the landing page: `desktop/paths.cjs` ser
 `app/index.html` at `foundry://app/`, so its URL and every bench link written into it are as
 before.
 
+Every built page carries a Content-Security-Policy in a `<meta>` tag
+(`scripts/vite-plugin-csp.mjs`; GitHub Pages sends no headers we control). Scripts come from the
+site itself, plus each page's inline scripts by hash (only the landing page's redirect above);
+OpenSCAD's wasm may compile; nothing is fetched from elsewhere. The only other hosts it names are
+the guides' video player (`www.youtube-nocookie.com`, `frame-src`) and EasyPrint's importer
+(`slicer.printables.com`, `form-action`). **A feature that needs another host adds it there**,
+with a comment saying why; otherwise the browser blocks it with only a console line, which
+`tests/browser/csp.spec.js` turns into a failure for the pages it visits. The build fails for an
+inline event handler or a `javascript:` URL, which no hash can allow. Dev builds have no policy
+(the dev server injects inline scripts of its own). The desktop app sends its own policy as a
+header (`desktop/main.cjs`); a page under both obeys both, and a unit test keeps their
+`script-src` and `connect-src` the same. A meta policy cannot set `frame-ancestors`, so another
+site can still frame the pages, and workers loaded from a URL get no policy from it.
+
 `scripts/vite-plugin-site.mjs` ties the pages together:
 
 - It renders the guides (`build-docs.mjs`) whenever Vite starts, and again under `npm run dev`

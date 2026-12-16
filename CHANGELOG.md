@@ -7,6 +7,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The website has a Content-Security-Policy.** Every page now says where its scripts, frames
+  and data may come from: the site itself, YouTube's no-cookie player for the guides' videos, and
+  EasyPrint for **Print with EasyPrint**. If a shared bench link or an imported file ever got
+  markup past the app's checks, the browser would refuse to run it or send anything elsewhere.
+  Nothing changes for anyone using the site.
 - **Light theme.** Choose **Appearance** in Settings → General to switch between dark and light
   themes. The choice is saved in this browser; **Toggle dark / light mode** is also in the command
   palette.
