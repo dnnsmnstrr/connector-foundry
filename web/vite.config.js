@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import cspPlugin from "./scripts/vite-plugin-csp.mjs";
 import iosSplashPlugin from "./scripts/vite-plugin-ios-splash.mjs";
 import openscadWasmMemoPlugin from "./scripts/vite-plugin-openscad-wasm-memo.mjs";
 import scadWatchPlugin from "./scripts/vite-plugin-scad-watch.mjs";
@@ -23,6 +24,7 @@ export default defineConfig({
     sitePlugin(),
     serviceWorkerPlugin(),
     iosSplashPlugin(),
+    cspPlugin(),
   ],
   // Vite's default 5173 unless the launcher assigns a port through PORT
   // (the desktop app's preview does, when 5173 is taken by something else).

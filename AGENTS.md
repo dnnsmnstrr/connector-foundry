@@ -144,6 +144,12 @@ allowed keys, and handled by both readers (or explicitly only one, with a commen
 `resize` is read only by the web app's handles, and `check_minimums()` in the CLI says why it
 ignores its bounds). Quote strings like `yes`, `on`, `1e3`: the two parsers read them differently.
 
+**The website's pages have a Content-Security-Policy** (`web/scripts/vite-plugin-csp.mjs`, a
+`<meta>` tag added at build time). A feature that loads, frames, fetches or posts to another host
+adds that host there, or the browser blocks it with nothing but a console line; inline event
+handlers and `javascript:` URLs fail the build. `tests/browser/csp.spec.js` watches for
+violations; `npm run dev` has no policy, so check a change like that in the built site.
+
 **Persisted and shared state is untrusted.** localStorage, sessionStorage, the URL hash
 (`#bench=`), imported `.bench.json` / `.settings.json` files: validate the shape *and* the values
 (finite numbers, string names, known keys) before use, and keep the app working when storage

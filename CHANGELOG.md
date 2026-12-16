@@ -27,6 +27,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   server's part needs the full app update, not only the interface's.
 - **Website: open the hero's pair on the Bench.** A pencil button beside the pause under the landing
   page's 3D view opens the pair on show in the app, already attached and ready to change.
+- **The website has a Content-Security-Policy.** Every page now says where its scripts, frames
+  and data may come from: the site itself, YouTube's no-cookie player for the guides' videos, and
+  EasyPrint for **Print with EasyPrint**. If a shared bench link or an imported file ever got
+  markup past the app's checks, the browser would refuse to run it or send anything elsewhere.
+  Nothing changes for anyone using the site.
 - **Light theme.** Choose **Appearance** in Settings → General to switch between dark and light
   themes. The choice is saved in this browser; **Toggle dark / light mode** is also in the command
   palette.
