@@ -34,8 +34,8 @@ const MARKER_HOVER_COLOR = 0xffd23f;
 const MODEL_COLOR = 0x5b8ff9;
 // The same colours as styles.css's --viewer-bg, which the panel shows
 // before the canvas has drawn, for each theme.
-const BACKGROUND_COLORS = { dark: 0x1a1b1e, light: 0xe9ebf0 };
-const GRID_COLORS = { dark: [0x444444, 0x2a2b2e], light: [0xa9acb5, 0xd0d3da] };
+const BACKGROUND_COLORS = { dark: 0x1a1b1e, light: 0xf3f4f7 };
+const GRID_COLORS = { dark: [0x444444, 0x2a2b2e], light: [0xa9acb5, 0xd6d9e0] };
 const viewerBackground = () => BACKGROUND_COLORS[getTheme()];
 // The floor grid in the current theme: the centre lines, then the rest.
 function makeGrid() {

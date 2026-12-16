@@ -440,7 +440,7 @@ export const THEME_DEFAULT = "dark";
 const THEME_KEY = "connector-foundry.theme";
 // The browser chrome's colour (the address bar on a phone) for each theme:
 // the app's --bg-inset.
-const THEME_COLORS = Object.freeze({ dark: "#17181b", light: "#f3f4f7" });
+const THEME_COLORS = Object.freeze({ dark: "#17181b", light: "#f8f9fb" });
 
 /** @type {string | null} */
 let theme = null;
