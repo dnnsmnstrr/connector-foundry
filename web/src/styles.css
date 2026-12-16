@@ -40,8 +40,6 @@
   --text-disabled: #55565b;
   --white: #ffffff;
   --easyprint-orange: #fd5000;
-  --easyprint-ink: #121212;
-  --easyprint-active: #f7f7f9;
 
   /* The app's blue: focus rings and selection (--accent), filled buttons
      (--primary), and the tinted surfaces of whatever is selected. */
@@ -1837,8 +1835,8 @@ a.mode-tab {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.8rem;
-  background: var(--white);
-  color: var(--easyprint-ink);
+  background: var(--surface);
+  color: var(--text-strong);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   font: inherit;
@@ -1857,7 +1855,7 @@ a.mode-tab {
 }
 
 .easyprint-button:active:not(:disabled) {
-  background: var(--easyprint-active);
+  background: var(--control-active);
 }
 
 .easyprint-button:focus-visible {
