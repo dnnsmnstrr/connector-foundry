@@ -331,3 +331,77 @@ test("on an upright phone the intro page shows the vertical video, whole, and fo
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(video).toHaveAttribute("src", /\/video\/intro-short\.mp4$/);
 });
+
+// A phone shows the parts gallery a page at a time (demos/gallery.js);
+// a wider screen shows every card, as it always did.
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("the parts gallery comes six to a page, and a filter starts on its first page", async ({ page }) => {
+    await page.goto("/");
+    const total = Number(await page.locator('[data-filter="all"] .filter-chip-count').textContent());
+    const pages = Math.ceil(total / 6);
+    const pager = page.getByRole("navigation", { name: "Pages of parts" });
+    const cards = page.locator(".part-card:visible");
+    await expect(cards).toHaveCount(6);
+    await expect(pager).toContainText(`1 of ${pages}`);
+    const previous = pager.getByRole("button", { name: "Previous page of parts" });
+    const next = pager.getByRole("button", { name: "Next page of parts" });
+    await expect(previous).toBeDisabled();
+    const first = await cards.first().getAttribute("data-part");
+
+    await next.tap();
+    await expect(pager).toContainText(`2 of ${pages}`);
+    await expect(cards).toHaveCount(Math.min(6, total - 6));
+    expect(await cards.first().getAttribute("data-part")).not.toBe(first);
+    await expect(
+      page.getByRole("status").filter({ hasText: `Showing 7 to 12 of ${total} parts` }),
+    ).toBeAttached();
+    // The new page starts at the top of the gallery.
+    await expect(page.locator("[data-gallery-filters]")).toBeInViewport();
+
+    // A filter goes back to its own first page.
+    const chip = page.locator('[data-filter="gridfinity"]');
+    const count = Number(await chip.locator(".filter-chip-count").textContent());
+    await chip.tap();
+    await expect(cards).toHaveCount(Math.min(6, count));
+    await expect(page.locator('.part-card:visible:not([data-system="gridfinity"])')).toHaveCount(0);
+    if (count > 6) await expect(pager).toContainText(`1 of ${Math.ceil(count / 6)}`);
+    else await expect(pager).toBeHidden();
+
+    // The last page of "All" has the remainder, and Next stops there.
+    await page.locator('[data-filter="all"]').tap();
+    for (let i = 1; i < pages; i++) await next.tap();
+    await expect(pager).toContainText(`${pages} of ${pages}`);
+    await expect(next).toBeDisabled();
+    await expect(cards).toHaveCount(total - (pages - 1) * 6);
+  });
+});
+
+// A wide screen pages too, three full rows of its columns to a page; a
+// window made narrower re-sizes the page and keeps the first card in view.
+test("a wide screen pages the gallery in whole rows, and a resize keeps them whole", async ({ page }) => {
+  await page.goto("/");
+  const total = Number(await page.locator('[data-filter="all"] .filter-chip-count').textContent());
+  const gallery = page.locator("[data-gallery]");
+  const columns = () =>
+    gallery.evaluate((el) => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+  const cards = page.locator(".part-card:visible");
+  const pager = page.getByRole("navigation", { name: "Pages of parts" });
+  const wide = await columns();
+  expect(wide).toBeGreaterThan(2);
+  await expect(cards).toHaveCount(wide * 3);
+  await expect(pager).toContainText(`1 of ${Math.ceil(total / (wide * 3))}`);
+
+  // Page 2's first card stays on the page shown when the grid narrows.
+  await pager.getByRole("button", { name: "Next page of parts" }).click();
+  const firstOnTwo = await cards.first().getAttribute("data-part");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect.poll(columns).toBeLessThan(wide);
+  const narrow = await columns();
+  const size = narrow <= 2 ? 6 : narrow * 3;
+  await expect(page.locator(`.part-card[data-part="${firstOnTwo}"]`)).toBeVisible();
+  // A full page, unless it is the last one.
+  const shown = await cards.count();
+  expect(shown === size || shown === total % size).toBe(true);
+});

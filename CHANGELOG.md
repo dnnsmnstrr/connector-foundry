@@ -7,6 +7,10 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **The website's parts gallery comes a page at a time.** Every part at once was a wall of about
+  sixty cards, on a phone a scroll of sixty. A page is now three full rows of the grid (fifteen
+  cards on a wide screen), six cards on a phone, with Previous and Next under them; a system filter
+  starts on its first page, and resizing the window keeps the cards you were looking at.
 - **AI agents: find it, and get in from a browser too.** Settings has a new section, **AI agents**
   (in the command palette: **AI agents…**, or type `mcp`), which says which way in is open and
   copies the setup for each. In a browser it shows whether the browser hands the app's tools to
