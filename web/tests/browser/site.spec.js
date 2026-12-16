@@ -158,6 +158,21 @@ test.describe("with reduced motion", () => {
     await expect(page.locator(".hero-pause")).toBeHidden();
   });
 
+  test("the hero's edit link follows the pair and opens it on the Bench", async ({ page }) => {
+    await page.goto("/");
+    const pairs = page.locator("[data-hero-pager] button[aria-pressed]");
+    const edit = page.locator(".hero-edit");
+    await expect(edit).toBeVisible();
+    const first = await edit.getAttribute("href");
+    await pairs.nth(1).click();
+    await expect(edit).not.toHaveAttribute("href", first ?? "");
+    await expect(edit).toHaveAttribute("aria-label", /^Open openGrid with GoPro on the Bench$/);
+    await edit.click();
+    await expect(page).toHaveURL(/\/app\/#mode=bench&bench=/);
+    // Named after the pair, so it opened the pair rather than an empty Bench.
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("openGrid with GoPro");
+  });
+
   test("the system filter narrows the parts gallery", async ({ page }) => {
     await page.goto("/");
     const chip = page.locator('[data-filter="gridfinity"]');

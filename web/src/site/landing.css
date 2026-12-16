@@ -419,7 +419,8 @@
   gap: 0.4rem;
 }
 
-.hero-pager button {
+.hero-pager button,
+.hero-pager .hero-edit {
   position: relative;
   overflow: hidden;
   padding: 0.38rem 0.8rem;
@@ -436,7 +437,8 @@
     background-color 0.2s;
 }
 
-.hero-pager button:hover {
+.hero-pager button:hover,
+.hero-pager .hero-edit:hover {
   color: var(--text);
   border-color: #4a5464;
 }
@@ -460,15 +462,20 @@
   transform: scaleX(var(--pair-progress, 0));
 }
 
-/* The tour's pause button, last in the row: a pair button's pill with an
-   icon for its text, as wide as the pills are tall (34px here, a
+/* The tour's pause button and the edit link after the pairs: a pair
+   button's pill with an icon for its text, as wide as the pills are tall (34px here, a
    finger's 44px below; a flex item's aspect-ratio does not follow the
    height the row stretches it to). */
-.hero-pager .hero-pause {
+.hero-pager .hero-pause,
+.hero-pager .hero-edit {
   display: inline-grid;
   place-items: center;
   min-width: 2.125rem;
-  padding: 0;
+  /* The pills' height of their own: on a narrow screen the two wrap onto
+     a row with no pair beside them to stretch to, and were only as tall
+     as the icon. */
+  min-height: 2.125rem;
+  padding: 0.38rem 0;
 }
 
 /* The rule above would show it again under reduced motion, where
@@ -477,10 +484,21 @@
   display: none;
 }
 
-.hero-pause svg {
+.hero-pause svg,
+.hero-edit svg {
   width: 0.8rem;
   height: 0.8rem;
   fill: currentColor;
+}
+
+/* The edit link after it: the same round pill, with a pencil drawn in
+   lines where the pause's bars are filled. */
+.hero-edit svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 /* Paused, the glow under the parts holds its breath with them. */
@@ -526,16 +544,26 @@
     padding: 0.32rem 0.6rem;
     font-size: 0.72rem;
   }
+  /* As tall as the smaller pills here (0.32rem padding, 0.72rem text at
+     1.6, the border), and as wide. */
+  .hero-pager .hero-pause,
+  .hero-pager .hero-edit {
+    min-width: 1.92rem;
+    min-height: 1.92rem;
+    padding: 0.32rem 0;
+  }
 }
 
 /* Touch: the pair buttons grow to a finger's height, and on a phone the
    second row (above) grows with them: the button, the gap and the room the
    row had over it. */
 @media (pointer: coarse) {
-  .hero-pager button {
+  .hero-pager button,
+  .hero-pager .hero-edit {
     min-height: 44px;
   }
-  .hero-pager .hero-pause {
+  .hero-pager .hero-pause,
+  .hero-pager .hero-edit {
     min-width: 44px;
   }
 }

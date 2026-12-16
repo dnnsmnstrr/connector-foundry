@@ -7,6 +7,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Website: open the hero's pair on the Bench.** A pencil button beside the pause under the landing
+  page's 3D view opens the pair on show in the app, already attached and ready to change.
 - **Light theme.** Choose **Appearance** in Settings → General to switch between dark and light
   themes. The choice is saved in this browser; **Toggle dark / light mode** is also in the command
   palette.

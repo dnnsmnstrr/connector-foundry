@@ -43,6 +43,31 @@ test("a part's card opens that part on the Bench", () => {
   }
 });
 
+test("each hero pair's link opens that pair on the Bench, as the hero shows it", () => {
+  const byId = new Map(catalogue.parts.map((part) => [part.id, part]));
+  const { heroBench } = siteData(catalogue);
+  for (const pair of HERO_PAIRS) {
+    const link = heroBench[pair.key];
+    assert.match(link, /^app\/#mode=bench&bench=[\w-]+$/);
+    globalThis.window = {
+      location: { pathname: "/app/", search: "", hash: link.slice(link.indexOf("#")) },
+      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    };
+    const { assembly } = restoreBenchFromUrl(byId);
+    assert.equal(assembly.root.partId, pair.base.part);
+    assert.deepEqual(assembly.root.params, pair.base.params ?? {});
+    assert.equal(assembly.nodes.length, 1);
+    const [node] = assembly.nodes;
+    assert.equal(node.partId, pair.attached.part);
+    assert.equal(node.slotName, "mount");
+    assert.equal(node.joint, "fused");
+    // What hero-parts.mjs renders the attached part with, over its defaults.
+    const attached = byId.get(pair.attached.part);
+    assert.deepEqual(node.params, { ...attached.attached_defaults, ...pair.attached.params });
+    assert.ok(assembly.name, `${pair.key} has a name`);
+  }
+});
+
 test("every hero part is a catalogue part, set only through its own parameters", () => {
   const byId = new Map(catalogue.parts.map((part) => [part.id, part]));
   for (const pair of HERO_PAIRS) {

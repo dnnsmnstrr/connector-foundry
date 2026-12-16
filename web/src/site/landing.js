@@ -184,6 +184,25 @@ function hero() {
   showPaused();
   pager.append(pause);
 
+  // Beside the pause, the way into the app with what is on show: the pair
+  // on the Bench, ready to change (the link is built with the page,
+  // vite-plugin-site.mjs's heroBenchLink()). It follows the pair, and
+  // stays under reduced motion, where there is still a pair to open.
+  const EDIT_ICON = "M9.2 1.8l3 3-7.4 7.4H1.8v-3zM7.8 3.2l3 3";
+  const edit = document.createElement("a");
+  edit.className = "hero-edit";
+  svg("path", { d: EDIT_ICON }, svg("svg", { viewBox: "0 0 14 14", "aria-hidden": "true" }, edit));
+  /** @param {number} index */
+  function showEdit(index) {
+    const pair = HERO_PAIRS[index];
+    const label = `Open ${pair.base.words} with ${pair.attached.words} on the Bench`;
+    edit.href = `${import.meta.env.BASE_URL}${siteData.heroBench[pair.key]}`;
+    edit.setAttribute("aria-label", label);
+    edit.title = label;
+  }
+  showEdit(0);
+  pager.append(edit);
+
   let current = 0;
   function show(index) {
     for (const [kind, reel] of Object.entries(reels)) {
@@ -199,6 +218,7 @@ function hero() {
     }
     current = index;
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    showEdit(index);
     // The pictures shown before (or instead of) the 3D view.
     const pair = HERO_PAIRS[index];
     const images = stage.querySelectorAll(".hero-fallback img");

@@ -14,6 +14,8 @@ declare module "virtual:site-data" {
   }
   const data: {
     parts: SitePart[];
+    /** each hero pair's link that opens it on the Bench, by its key, relative to the site's base */
+    heroBench: Record<string, string>;
     /** the catalogue entry the Library demo resizes through lib/resize.js */
     resizePart: any;
   };
