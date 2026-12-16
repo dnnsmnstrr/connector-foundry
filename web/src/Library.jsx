@@ -4,6 +4,7 @@ import ParamsEditor from "./components/ParamsEditor.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import PartBrowser from "./components/PartBrowser.jsx";
 import PartNote from "./components/PartNote.jsx";
+import EasyPrintButton from "./components/EasyPrintButton.jsx";
 import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
 import { modelFile } from "./lib/share.js";
 import SidebarResizer from "./components/SidebarResizer.jsx";
@@ -547,7 +548,6 @@ export default function Library({
       selected && builtin("library.downloadProject", { run: downloadProject }),
       selected &&
         builtin("library.print", {
-          when: drawer,
           disabled: canDownload ? false : (printProblem ?? "Rendering…"),
           run: printWithEasyPrint,
         }),
@@ -720,14 +720,6 @@ export default function Library({
               <div>
                 <div className="part-header-title">
                   <h2>{selected.name}</h2>
-                  <button
-                    type="button"
-                    className="download-button print-button part-header-print"
-                    onClick={printWithEasyPrint}
-                    disabled={!canDownload || Boolean(printProblem)}
-                  >
-                    Print…
-                  </button>
                 </div>
                 <PartNote key={selected.id} text={selected.print_note} />
                 {/* The line keeps its height while a render is in flight
@@ -824,6 +816,19 @@ export default function Library({
                 )}
                 {stlBuffer && (
                   <div className="viewer-actions">
+                    <button
+                      type="button"
+                      className="download-button library-download"
+                      onClick={() => downloadStl()}
+                      disabled={!canDownload}
+                    >
+                      Download STL
+                    </button>
+                    <EasyPrintButton
+                      onClick={printWithEasyPrint}
+                      disabled={!canDownload || Boolean(printProblem)}
+                      title="Upload this STL to Prusa EasyPrint and open it ready to slice"
+                    />
                     {slicer.available && (
                       <button
                         type="button"
@@ -835,15 +840,6 @@ export default function Library({
                         {slicer.label}
                       </button>
                     )}
-                    {/* Download stays available beside Print… on narrow screens. */}
-                    <button
-                      type="button"
-                      className="download-button library-download"
-                      onClick={() => downloadStl()}
-                      disabled={!canDownload}
-                    >
-                      Download STL
-                    </button>
                   </div>
                 )}
               </div>

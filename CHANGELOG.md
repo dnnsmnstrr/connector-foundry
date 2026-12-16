@@ -9,8 +9,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 - **Print with EasyPrint opens directly.** The extra sheet is gone: Library and Holes upload their
   STL, and the Bench uploads all bodies together as one 3MF, after reserving the EasyPrint tab during
-  the click. **Download STL** remains a separate export. Desktop and store apps open EasyPrint and
-  keep manual upload available because their web views cannot post the model into a new tab.
+  the click. A branded EasyPrint button now sits beneath **Download STL** for prominence. Desktop and
+  store apps open EasyPrint and keep manual upload available because their web views cannot post the
+  model into a new tab.
 - **Desktop app: pick the slicer.** Settings → Printer has a **Default slicer**: the program
   **Open in slicer** starts, from the slicers found installed on the computer (OrcaSlicer, Bambu
   Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and
@@ -381,7 +382,7 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   Crop box or from the command palette. The scene keeps showing the bench as it goes together;
   **Folded** (or **Split**) in the viewer's toolbar shows the body as it will export. The export says
   when a part can't fold (Split still can).
-  
+
 ### Holes tab
 
 - **The hole type search has a clear button.** A ✕ in the field empties it, as Escape does, and

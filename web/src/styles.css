@@ -39,6 +39,9 @@
   --text-dim: #8b8c91;
   --text-disabled: #55565b;
   --white: #ffffff;
+  --easyprint-orange: #fd5000;
+  --easyprint-ink: #121212;
+  --easyprint-active: #f7f7f9;
 
   /* The app's blue: focus rings and selection (--accent), filled buttons
      (--primary), and the tinted surfaces of whatever is selected. */
@@ -652,12 +655,6 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.part-header .part-header-print {
-  display: none;
-  position: static;
-  flex: none;
 }
 
 .print-note {
@@ -1530,25 +1527,29 @@ a.mode-tab {
   max-width: 40ch;
 }
 
-/* Library's viewer: "Copy for Layerling" beside "Download STL", the pair
-   pinned where the lone download button used to sit. */
+/* Library's viewer: Download STL, the branded EasyPrint button and direct
+   slicer hand-off stay together where the lone download used to sit. */
 .viewer-actions {
   position: absolute;
   bottom: 1.25rem;
   right: 1.25rem;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
 }
 
 .viewer-actions .download-button {
   position: static;
 }
 
+.viewer-actions .easyprint-button {
+  width: auto;
+}
+
 /* The secondary action: outlined, like the header's "Open in Bench". A
-   view has one filled button, its main way out (Download STL, or Print…
-   on a phone); every other action beside it is outlined. */
+   view has one filled button, its main way out (Download STL); other local
+   actions beside it are outlined. */
 .secondary-button {
   background: transparent;
   border: 1px solid var(--primary-strong);
@@ -1826,6 +1827,57 @@ a.mode-tab {
   position: static;
   width: 100%;
   text-align: center;
+}
+
+.easyprint-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--white);
+  color: var(--easyprint-ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.easyprint-button:hover:not(:disabled) {
+  border-color: var(--easyprint-orange);
+  box-shadow: var(--shadow-outline);
+}
+
+.easyprint-button:active:not(:disabled) {
+  background: var(--easyprint-active);
+}
+
+.easyprint-button:focus-visible {
+  outline: 2px solid var(--easyprint-orange);
+  outline-offset: 2px;
+}
+
+.easyprint-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.easyprint-button__logo {
+  display: block;
+  width: auto;
+  height: 1.375rem;
+}
+
+.easyprint-button__label {
+  letter-spacing: 0.01em;
 }
 
 /* components/ExportPanel.jsx: under the filled Download STL, the other
@@ -4844,12 +4896,7 @@ a.bench-modal-header-button {
 }
 
 @media (max-width: 900px) {
-  :root:not(.desktop) .part-header-print {
-    display: block;
-  }
-
-  /* The title row as tall as the button, the h2's own bottom margin
-     taken by the row's centring. */
+  /* Keep the heading compact above its dimensions on narrow layouts. */
   :root:not(.desktop) .part-header-title h2 {
     margin-bottom: 0;
   }

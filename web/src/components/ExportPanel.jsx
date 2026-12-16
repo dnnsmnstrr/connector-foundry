@@ -1,11 +1,13 @@
 // The Export section of a tab's sidebar: the Bench's, the Holes tab's and
 // the Library's parameter column. One filled button per printable body,
 // the way out most people take, then the other ways as two short lists:
-// the other file formats, and the apps a model can be handed to directly.
+// the EasyPrint action, other file formats, and apps that accept a model.
 // The lists are quiet rows rather than a stack of outlined buttons: with
 // the desktop app's slicer and SolidCraft actions there are up to nine
 // ways out, and nine equal buttons read as nine equal choices.
 //
+import EasyPrintButton from "./EasyPrintButton.jsx";
+
 // Each tab owns its actions (what a render is, what a name is) and passes
 // them in; this only lays them out, so the three tabs can't drift apart.
 
@@ -17,8 +19,8 @@
  *   disabled?: boolean,
  *   title?: string,
  *   className?: string,
- * }} ExportAction `className` is a hook for the stylesheet and the tests
- *   (print-button, slicer-button), never the row's look.
+ * }} ExportAction `className` is a hook for the stylesheet (slicer-button),
+ *   never the row's look.
  */
 
 /** @param {{ heading: string, actions: ExportAction[] }} props */
@@ -48,11 +50,12 @@ function ExportList({ heading, actions }) {
 //            that prints as several. May be empty (the Library's is over
 //            its 3D view).
 //   formats  the other files: 3MF, the bench file, the OpenSCAD sources
-//   sendTo   the apps: a slicer, SolidCraft, Layerling, EasyPrint
+//   easyPrint  prominent upload action immediately after Download STL
+//   sendTo   other destinations: a slicer, SolidCraft, Layerling
 /**
- * @param {{ primary?: ExportAction[], formats: ExportAction[], sendTo: ExportAction[] }} props
+ * @param {{ primary?: ExportAction[], easyPrint?: { onClick: () => void, disabled?: boolean, title?: string }, formats: ExportAction[], sendTo: ExportAction[] }} props
  */
-export default function ExportPanel({ primary = [], formats, sendTo }) {
+export default function ExportPanel({ primary = [], easyPrint, formats, sendTo }) {
   return (
     <div className="bench-export">
       {primary.map(({ key, label, onClick, disabled, title }) => (
@@ -67,6 +70,7 @@ export default function ExportPanel({ primary = [], formats, sendTo }) {
           {label}
         </button>
       ))}
+      {easyPrint && <EasyPrintButton {...easyPrint} />}
       <ExportList heading="Other formats" actions={formats} />
       <ExportList heading="Send to" actions={sendTo} />
     </div>

@@ -39,7 +39,8 @@ and give its own settings, where a single STL would fuse them into one lump.
   Downloads.
 - **From the [command line](CLI.md)**, `foundry render … --open` opens the rendered STL in your
   slicer, and `--slicer` or the `FOUNDRY_SLICER` variable picks which one.
-- **On a phone**, **Print…** uploads the generated model to Prusa's EasyPrint:
+- The branded **Print with EasyPrint** button under **Download STL** uploads the model to Prusa's
+  EasyPrint:
   [Print from a phone with EasyPrint](GETTING_STARTED.md#print-from-a-phone-with-easyprint).
 
 A website cannot open a desktop slicer by itself: slicers that accept links only take them from

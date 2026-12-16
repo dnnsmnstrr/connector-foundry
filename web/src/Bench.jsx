@@ -2417,6 +2417,10 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                 label: tags.length === 1 ? "Download STL" : `Download STL: ${bodyName(tag, tags)}`,
                 onClick: () => downloadBody(tag),
               }))}
+              easyPrint={{
+                onClick: printWithEasyPrint,
+                title: "Upload every body together to Prusa EasyPrint as one 3MF",
+              }}
               formats={[
                 {
                   key: "3mf",
@@ -2476,13 +2480,6 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
                   disabled: layerling.copying,
                   title: LAYERLING_COPY_TITLE,
                 },
-                {
-                  key: "print",
-                  label: "Print with EasyPrint…",
-                  onClick: printWithEasyPrint,
-                  title: "Send the files to Prusa's EasyPrint, which slices and prints from a phone",
-                  className: "print-button",
-                },
               ]}
             />
 
@@ -2505,22 +2502,8 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
       <main className="workspace">
         <header className="part-header">
           <div>
-            {/* On a phone, Print… beside the title (styles.css shows it
-                under 900 px only): the Export section is far down the
-                drawer there. Always there, disabled while there is nothing
-                to print or an error is up (the sheet would only run the
-                failing render again; the palette and Export keep it), so
-                the header never changes height and moves the viewer. */}
             <div className="part-header-title">
               <h2>Bench</h2>
-              <button
-                type="button"
-                className="download-button print-button part-header-print"
-                onClick={printWithEasyPrint}
-                disabled={!viewBuffer || Boolean(viewError)}
-              >
-                Print…
-              </button>
             </div>
             {dimensions && (
               <p

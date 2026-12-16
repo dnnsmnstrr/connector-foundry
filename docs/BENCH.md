@@ -184,8 +184,8 @@ Export walks the whole tree: one STL per body (`D` downloads it; a bench of seve
 3MF with all of them), the generated `.scad`, or **Download OpenSCAD project**, a zip that opens in
 OpenSCAD without this repository ([Other tools](INTEROP.md#openscad)). **Print with EasyPrint…**
 renders every body, combines them into one 3MF and uploads it directly to Prusa's EasyPrint
-([Getting started](GETTING_STARTED.md#print-from-a-phone-with-easyprint));
-on a phone it is the **Print…** button over the 3D view. Every exported file is
+([Getting started](GETTING_STARTED.md#print-from-a-phone-with-easyprint)) from the branded button
+below **Download STL**. Every exported file is
 named after the bench — `<name>_<body>.stl`, `<name>.scad`, `<name>.bench.json` — so a downloads
 folder full of them says what each one is. The **Name** field at the top of the sidebar sets it;
 a bench exported without one is asked first, with a name built from its parts proposed

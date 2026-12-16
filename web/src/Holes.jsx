@@ -1915,6 +1915,11 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         primary={[
           { key: "stl", label: "Download STL", onClick: () => downloadStl(), disabled: status === "error" },
         ]}
+        easyPrint={{
+          onClick: printWithEasyPrint,
+          disabled: status === "error",
+          title: "Upload this STL to Prusa EasyPrint and open it ready to slice",
+        }}
         formats={[
           {
             key: "3mf",
@@ -1968,14 +1973,6 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
             disabled: status === "error" || layerling.copying,
             title: LAYERLING_COPY_TITLE,
           },
-          {
-            key: "print",
-            label: "Print with EasyPrint…",
-            onClick: printWithEasyPrint,
-            disabled: status === "error",
-            title: "Send the file to Prusa's EasyPrint, which slices and prints from a phone",
-            className: "print-button",
-          },
         ]}
       />
     </>
@@ -2020,21 +2017,8 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
       <main className="workspace">
         <header className="part-header">
           <div>
-            {/* On a phone, Print… beside the title (the sidebar's Print
-                with EasyPrint… is in the drawer there): over the viewer's
-                foot it crowded the snapping bar, which had to sit above
-                it. Always there, disabled until there is a model to print,
-                so the header never changes height and moves the viewer. */}
             <div className="part-header-title">
               <h2>Holes</h2>
-              <button
-                type="button"
-                className="download-button print-button part-header-print"
-                onClick={printWithEasyPrint}
-                disabled={!geometries || !!(renderError || handleFailed)}
-              >
-                Print…
-              </button>
             </div>
             {dimensions && (
               <p

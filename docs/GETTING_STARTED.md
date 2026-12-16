@@ -67,8 +67,8 @@ The app has three tabs, at the top of the window (or the keys `1`, `2` and `3`):
    to print it from a phone (below). In the [desktop app](DESKTOP.md), **Open in slicer** opens the
    model directly in your slicer without saving a file first; in a browser, **Download 3MF** (on the
    Bench, Holes and in Cmd/Ctrl+K) saves a compact `.3mf` with millimetre units and part names (all
-   bodies in one file on the Bench). On a phone or tablet, **Print…** beside the part's name has
-   the download. With
+   bodies in one file on the Bench). The branded **Print with EasyPrint** button sits below
+   **Download STL** in the Export section. With
    [Layerling](https://layerling.com/), **Copy for Layerling** skips the file and pastes the part in
    directly; in the desktop app, **Send to SolidCraft** does the same for a design open in
    [SolidCraft](https://solidcraft.io/).
