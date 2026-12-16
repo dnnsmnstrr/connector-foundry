@@ -1705,8 +1705,16 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
 
   // Reserve EasyPrint during the click, render every body and upload one
   // named 3MF so the user lands on the whole Bench ready to slice.
+  // A print under way stops when what it renders changes, but not for a new
+  // name: the name prompt (withName()) sets one just as the print starts,
+  // and keying on the whole assembly cancelled that print without a word.
+  // setAssemblyName() keeps these references, so a rename leaves them as
+  // they were. An empty Bench has no assembly at all.
   const printAbort = useRef(/** @type {AbortController | null} */ (null));
-  useEffect(() => () => printAbort.current?.abort(), [assembly]);
+  useEffect(
+    () => () => printAbort.current?.abort(),
+    [assembly?.root, assembly?.nodes, assembly?.cropTo, assembly?.fold],
+  );
   function printWithEasyPrint() {
     const target = reserveEasyPrintTab();
     if (!target) {

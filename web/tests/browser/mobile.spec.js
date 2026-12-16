@@ -86,9 +86,25 @@ async function touchDrag(page, from, dy) {
 
 const centre = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
-// The Library's render has landed: Download STL is on. Under 900 px it is
-// out of sight (the header's Print… is in its place), so by its class.
+// The Library's render has landed: Download STL is on.
 const rendered = (page) => expect(page.locator(".library-download")).toBeEnabled();
+
+// EasyPrint, answered locally (lib/easyPrint.js): the tab a print opens on
+// its page, and the import the form then posts into it. Returns the posted
+// bodies, as text, in the order they arrive.
+async function easyPrintImports(page) {
+  const posted = [];
+  await page
+    .context()
+    .route("https://www.printables.com/slice", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" }),
+    );
+  await page.context().route("https://slicer.printables.com/import", (route) => {
+    posted.push(route.request().postDataBuffer()?.toString("latin1") ?? "");
+    return route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" });
+  });
+  return posted;
+}
 
 // The drawer's height once it has stopped moving.
 async function settledHeight(page) {
@@ -131,13 +147,17 @@ test.describe("on a phone", () => {
     expect((await box(page.getByRole("tab", { name: "Parameters" }))).height).toBeGreaterThanOrEqual(44);
     await expect(page.locator(".params-panel")).toHaveCount(0);
     await expect(page.locator(".sidebar .search-input")).toHaveCount(0);
-    // Print… in Download STL's place: in the header, beside the title.
-    await expect(page.getByRole("button", { name: "Download STL", exact: true })).toBeHidden();
-    const title = await box(page.getByRole("heading", { level: 2 }));
-    const print = await box(page.locator(".part-header").getByRole("button", { name: "Print…" }));
-    expect(print.y).toBeLessThanOrEqual(title.y + title.height / 2);
-    expect(print.y + print.height).toBeGreaterThanOrEqual(title.y + title.height / 2);
-    expect(print.x).toBeGreaterThan(title.x + title.width);
+    // Download STL and EasyPrint over the view's foot, one over the other,
+    // finger-sized, as tall as each other and clear of the closed sheet.
+    const download = await box(page.getByRole("button", { name: "Download STL", exact: true }));
+    const easyPrint = await box(
+      page.locator(".viewer-actions").getByRole("button", { name: "Print with EasyPrint" }),
+    );
+    expect(download.height).toBeGreaterThanOrEqual(44);
+    expect(easyPrint.height).toBeCloseTo(download.height, 0);
+    expect(easyPrint.y).toBeGreaterThan(download.y);
+    expect(easyPrint.y + easyPrint.height).toBeLessThanOrEqual(sheet.y);
+    expect(easyPrint.x + easyPrint.width).toBeLessThanOrEqual(390);
 
     // The header's buttons on one row, none of them wrapped.
     const buttons = page.locator(".part-header-actions button");
@@ -166,8 +186,12 @@ test.describe("on a phone", () => {
     await expect(handle).toHaveAccessibleName("Hide the parameters and parts");
     expect(await settledHeight(page)).toBeCloseTo(room / 2, -1);
     await expect(page.locator(".sidebar .params-panel")).toBeInViewport();
-    // Print… still in sight, above the sheet.
-    await expect(page.locator(".part-header").getByRole("button", { name: "Print…" })).toBeInViewport();
+    // The view's buttons ride up with it: EasyPrint still in sight, above
+    // the sheet.
+    const easyPrint = await box(
+      page.locator(".viewer-actions").getByRole("button", { name: "Print with EasyPrint" }),
+    );
+    expect(easyPrint.y + easyPrint.height).toBeLessThanOrEqual((await box(page.locator(".sidebar"))).y);
 
     // Pulled up: nearly all of it, with a strip of the screen left over.
     await touchDrag(page, centre(await box(handle)), -300);
@@ -474,7 +498,6 @@ test.describe("on a phone", () => {
     const holesTab = page.getByRole("tab", { name: "Holes", exact: true });
     const typesTab = page.getByRole("tab", { name: "Hole types", exact: true });
     await expect(handle).toHaveAttribute("aria-expanded", "false");
-    await expect(handle.locator(".sidebar-toggle-text")).toBeHidden();
     await expect(typesTab).toBeVisible();
     await typesTab.tap();
     await expect(handle).toHaveAttribute("aria-expanded", "true");
@@ -526,15 +549,8 @@ test.describe("on a phone", () => {
     await expect(page.locator(".viewer-toolbar").getByRole("combobox", { name: "Spacing" })).toBeHidden();
     expect((await box(page.locator(".viewer-toolbar"))).height).toBeLessThanOrEqual(50);
 
-    // Print… is in the header, on the title's row; the view's foot is the
-    // snapping bar's, inside the view, with a finger's 44 px for its toggle.
-    const title = await box(page.getByRole("heading", { name: "Holes", level: 2 }));
-    const printButton = page.locator(".part-header").getByRole("button", { name: "Print…" });
-    await expect(printButton).toBeEnabled();
-    const print = await box(printButton);
-    expect(print.y).toBeLessThanOrEqual(title.y + title.height / 2);
-    expect(print.y + print.height).toBeGreaterThanOrEqual(title.y + title.height / 2);
-    expect(print.x).toBeGreaterThan(title.x + title.width);
+    // The view's foot is the snapping bar's, inside the view, with a
+    // finger's 44 px for its toggle.
     const bar = await box(page.getByRole("group", { name: "Snapping" }));
     expect(bar.y + bar.height).toBeLessThanOrEqual(view.y + view.height);
     expect(bar.x).toBeGreaterThanOrEqual(view.x);
@@ -543,35 +559,40 @@ test.describe("on a phone", () => {
     expect(toggle.height).toBeGreaterThanOrEqual(44);
   });
 
-  test("the Library's Print… opens the print sheet with the part's file", async ({ page }) => {
+  test("the Library's EasyPrint button uploads the part's STL", async ({ page }) => {
+    const posted = await easyPrintImports(page);
     await setUp(page);
     await page.goto("/app/");
     await rendered(page);
-    await page.locator(".part-header").getByRole("button", { name: "Print…" }).tap();
-    const sheet = page.getByRole("dialog", { name: "Print with EasyPrint" });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("button", { name: /Download STL|Share STL/ })).toBeEnabled();
+    const tab = page.waitForEvent("popup");
+    await page.locator(".viewer-actions").getByRole("button", { name: "Print with EasyPrint" }).tap();
+    await tab;
+    await expect.poll(() => posted.length).toBe(1);
+    expect(posted[0]).toMatch(/filename="[\w-]+\.stl"/);
+    expect(posted[0]).toContain("Connector Foundry");
   });
 
-  test("the Bench's Print button is in its header, beside the title", async ({ page }) => {
+  test("the Bench's EasyPrint button is in its drawer, and uploads the bench as one 3MF", async ({
+    page,
+  }) => {
+    const posted = await easyPrintImports(page);
     await setUp(page);
     await page.goto("/app/");
     await rendered(page);
     await page.getByRole("button", { name: "Open in Bench", exact: true }).tap();
-    const print = page.locator(".part-header").getByRole("button", { name: "Print…" });
-    await expect(print).toBeEnabled();
-    const title = await box(page.getByRole("heading", { name: "Bench", level: 2 }));
-    const at = await box(print);
-    expect(at.y).toBeLessThanOrEqual(title.y + title.height / 2);
-    expect(at.y + at.height).toBeGreaterThanOrEqual(title.y + title.height / 2);
-    expect(at.x).toBeGreaterThan(title.x + title.width);
-    expect(at.x + at.width).toBeLessThanOrEqual(390);
-    await print.tap();
+    // Nothing to print in the header: the export section is the drawer's.
+    await expect(page.locator(".part-header").getByRole("button", { name: /Print/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show the bench parts" }).tap();
+    const easyPrint = page.locator(".sidebar").getByRole("button", { name: "Print with EasyPrint" });
+    await easyPrint.scrollIntoViewIfNeeded();
+    const tab = page.waitForEvent("popup");
+    await easyPrint.tap();
+    await tab;
     // A bench opened from the Library has no name yet: it is asked for
-    // first, as for every export, and the sheet follows.
+    // first, as for every export, and the upload follows.
     await page.getByRole("dialog", { name: "Name this bench" }).getByRole("button", { name: "Export" }).tap();
-    await expect(page.getByRole("dialog", { name: "Print with EasyPrint" })).toBeVisible();
-    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await expect.poll(() => posted.length).toBe(1);
+    expect(posted[0]).toMatch(/filename="[^"]+\.3mf"/);
   });
 });
 
