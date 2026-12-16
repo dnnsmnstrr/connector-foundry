@@ -6,8 +6,6 @@ import {
   canShareFile,
   canShareLink,
   CHROMIUM_SHARE_EXTENSIONS,
-  EASYPRINT_NOTE,
-  EASYPRINT_STEPS,
   EASYPRINT_URL,
   modelFile,
   shareableAppLink,
@@ -43,15 +41,8 @@ function chromiumNav(share = () => Promise.resolve()) {
 const abort = () => Promise.reject(new DOMException("The user cancelled", "AbortError"));
 const notAllowed = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
 
-test("the EasyPrint facts the sheet and the docs read", () => {
+test("the EasyPrint link the desktop and store apps send the user to", () => {
   assert.equal(EASYPRINT_URL, "https://www.printables.com/slice");
-  assert.equal(EASYPRINT_STEPS.length, 3);
-  assert.ok(EASYPRINT_STEPS.every((step) => typeof step === "string" && step.length > 0));
-  assert.ok(Object.isFrozen(EASYPRINT_STEPS));
-  assert.match(EASYPRINT_STEPS[0], /Save to Files/);
-  assert.match(EASYPRINT_STEPS[1], /Prusa Account/);
-  assert.match(EASYPRINT_STEPS[2], /Upload model/);
-  assert.match(EASYPRINT_NOTE, /STL and 3MF/);
 });
 
 test("Chromium's allowlist has the media, text and PDF extensions and no model file", () => {
@@ -247,9 +238,10 @@ test("a link from the desktop app points at the website's app, with the same sta
   assert.equal(shareableAppLink(web, { siteUrl: site }), web);
 });
 
-test("the guide's EasyPrint steps name the same link and upload path as the sheet", () => {
+test("the guide describes the direct upload and the manual path the same link", () => {
   const guide = fs.readFileSync(new URL("../../../docs/GETTING_STARTED.md", import.meta.url), "utf8");
   assert.ok(guide.includes(EASYPRINT_URL), "the guide links EasyPrint");
-  assert.ok(guide.includes("Models → Add… → Upload model"), "the guide gives the upload path");
+  assert.ok(guide.includes("uploads the generated STL directly"), "the guide says it uploads directly");
+  assert.ok(guide.includes("Models → Add… → Upload model"), "the guide gives the manual upload path");
   assert.ok(guide.includes("Prusa Account"), "the guide says it needs an account");
 });

@@ -7,6 +7,12 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Print with EasyPrint… uploads the file.** It no longer walks you through saving the STL and
+  adding it in EasyPrint by hand: each body's **Print with EasyPrint** button sends the STL straight
+  to Prusa's EasyPrint and opens it, ready to slice, in a new tab, credited to Connector Foundry
+  (connectorfoundry.com). **Download STL** (and the 3MF) stay beside it. The desktop and the iOS
+  and Android apps cannot post a file to a web page, so there the button is **Open EasyPrint** and
+  the file goes in by hand, as before.
 - **Desktop app: pick the slicer.** Settings → Printer has a **Default slicer**: the program
   **Open in slicer** starts, from the slicers found installed on the computer (OrcaSlicer, Bambu
   Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura, and on a Mac ElegooSlicer, Creality Print and

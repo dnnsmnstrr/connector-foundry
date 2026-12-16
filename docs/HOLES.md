@@ -299,5 +299,5 @@ none. Click the rail's axis; depth, through, clearance and direction are editabl
 
 Export the result as an
 STL, or as `.scad` — `difference() { part; holes }` over the same sources, so it keeps working
-with a native OpenSCAD. **Print with EasyPrint…** shares or saves the STL (or a 3MF) and opens
-Prusa's EasyPrint, to print it from a phone ([Getting started](GETTING_STARTED.md#print-from-a-phone-with-easyprint)).
+with a native OpenSCAD. **Print with EasyPrint…** uploads the STL directly and opens it ready to
+slice ([Getting started](GETTING_STARTED.md#print-from-a-phone-with-easyprint)).

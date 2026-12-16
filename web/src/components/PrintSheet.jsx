@@ -1,34 +1,18 @@
 import { useMemo } from "react";
 import Modal from "./Modal.jsx";
-import { copyLink, openLink } from "../lib/commandCatalog.js";
 import { showCommandHud } from "../lib/commandHud.js";
 import { downloadBlob } from "../lib/download.js";
+import { canUploadToEasyPrint, uploadToEasyPrint } from "../lib/easyPrint.js";
 import { isNativeApp } from "../lib/nativeApp.js";
-import {
-  EASYPRINT_NOTE,
-  EASYPRINT_STEPS,
-  EASYPRINT_URL,
-  canShareFile,
-  modelFile,
-  shareOrDownload,
-} from "../lib/share.js";
+import { EASYPRINT_URL, canShareFile, modelFile, shareOrDownload } from "../lib/share.js";
 import { stlBodiesTo3mf } from "../lib/threeMfWrite.js";
 
-// "Print with EasyPrint…": the sheet behind the Library's, the Bench's and
-// the Holes tab's Print buttons (and their palette commands). Prusa's
-// EasyPrint slices in the cloud and prints to a Prusa Connect printer, but
-// nothing can send it a model — no API, no URL scheme, no share target
-// (lib/share.js has the research) — so the sheet does what can be done:
-// hands each body's file to the device (the share sheet where the
-// browser allows a model file, a download elsewhere), opens EasyPrint,
-// and lists the three steps from file to print.
-//
-// Two taps, never one: share() and window.open() each need and consume
-// the tap's transient activation, and the share sheet would cover a tab
-// opened under it anyway. For the same reason the file bytes are in hand
-// before the button is enabled — share() called after a render's await
-// has no activation left and is refused — so a body still rendering shows
-// "Rendering…" instead.
+// "Print with EasyPrint" uploads the body's STL straight to EasyPrint's
+// import endpoint (lib/easyPrint.js), which opens it in a new tab as a
+// ready-to-slice project, attributed to Connector Foundry. The STL stays
+// available as a download beside it. Where a page cannot POST into a new tab
+// (the desktop app and the store apps) the first button opens EasyPrint
+// itself instead, and the file goes in by hand from the download.
 //
 // In the iOS and Android store apps the first button is "Save STL": it
 // puts the file straight into the app's own folder (lib/nativeApp.js),
@@ -82,6 +66,10 @@ export default function PrintSheet({ title, bodies, allFileName, onClose }) {
     });
   };
   const handOverStl = (body, share) => handOver(modelFile(body.bytes, body.name), share);
+  const direct = canUploadToEasyPrint({ desktop, native });
+  // Synchronous on purpose: the new tab needs the click's activation.
+  const printWithEasyPrint = (body) => uploadToEasyPrint(modelFile(body.bytes, body.name));
+  const openEasyPrint = () => window.open(EASYPRINT_URL, "_blank", "noopener");
   // The 3MF is written on the tap, synchronously, so the activation is
   // still there to share it: a typical part takes tens of milliseconds,
   // a 200k-triangle import under a second on a laptop.
@@ -106,7 +94,9 @@ export default function PrintSheet({ title, bodies, allFileName, onClose }) {
     <Modal title="Print with EasyPrint" className="print-sheet-modal" onClose={onClose}>
       <div className="print-sheet">
         <p className="muted print-sheet-intro">
-          {title}: EasyPrint needs the file on this device first, then it slices and prints it.
+          {direct
+            ? `${title}: Print with EasyPrint uploads the STL and opens it, ready to slice, in a new tab. Sign in with a Prusa Account there if asked.`
+            : `${title}: this app cannot upload to EasyPrint. Download the STL, open EasyPrint and add it under Models → Add… → Upload model.`}
         </p>
         <ul className="print-sheet-rows">
           {bodies.length > 1 && (
@@ -134,6 +124,20 @@ export default function PrintSheet({ title, bodies, allFileName, onClose }) {
                 <button
                   type="button"
                   className="download-button print-sheet-button"
+                  disabled={direct && !body.bytes}
+                  onClick={() => (direct ? printWithEasyPrint(body) : openEasyPrint())}
+                >
+                  {!direct
+                    ? "Open EasyPrint ↗"
+                    : body.bytes
+                      ? "Print with EasyPrint"
+                      : body.error
+                        ? "Not available"
+                        : "Rendering…"}
+                </button>
+                <button
+                  type="button"
+                  className="download-button print-sheet-button print-sheet-secondary"
                   disabled={!body.bytes}
                   onClick={() => handOverStl(body)}
                 >
@@ -162,29 +166,6 @@ export default function PrintSheet({ title, bodies, allFileName, onClose }) {
             </li>
           ))}
         </ul>
-        <div className="print-sheet-links">
-          <button
-            type="button"
-            className="download-button print-sheet-button"
-            onClick={() => openLink(EASYPRINT_URL)}
-          >
-            Open EasyPrint ↗
-          </button>
-          <button
-            type="button"
-            className="download-button print-sheet-button print-sheet-secondary"
-            title={EASYPRINT_URL}
-            onClick={() => copyLink(EASYPRINT_URL)}
-          >
-            Copy link
-          </button>
-        </div>
-        <ol className="print-sheet-steps">
-          {EASYPRINT_STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <p className="muted print-sheet-note">{EASYPRINT_NOTE}</p>
       </div>
     </Modal>
   );

@@ -81,18 +81,16 @@ measure your hardware — the webbing on your bag, the slot in your rail — and
 ## Print from a phone with EasyPrint
 
 Prusa's [EasyPrint](https://www.printables.com/slice) slices a model in the cloud and sends it to a
-printer on Prusa Connect, all from a phone's browser or the Prusa app. No website can hand it a model
-directly (it has no way in for other sites), so getting a part there takes three steps.
-**Print…** walks you through them: beside the title on a phone or tablet, in every tab. On a
-computer it is **Print with EasyPrint…** on the Bench and Holes tabs, and in the Library
-**Download STL** is the first step.
+printer on Prusa Connect. **Print with EasyPrint…** uploads the generated STL directly to EasyPrint
+and opens it, ready to slice, in a new tab: beside the title on a phone or tablet, in every tab; on a
+computer it is on the Bench and Holes tabs. The upload names Connector Foundry as the model's source.
+Sign in with a Prusa Account if prompted, choose a printer and press **Print**. **Download STL** (or
+**Share STL…** where your browser's share sheet takes model files) stays beside it and saves the file
+to your device, as does **3MF**.
 
-1. **Share STL…** (or **Download STL**) puts the file on the phone. On an iPhone or iPad, the share
-   sheet's **Save to Files** keeps it where EasyPrint can find it; Chrome and Android save it to
-   Downloads, since Chrome's share sheet refuses model files. **3MF** is the same part a fifth of the
-   size, and on the Bench one 3MF holds every body.
-2. **Open EasyPrint** and sign in with your Prusa Account.
-3. In EasyPrint, **Models → Add… → Upload model**, pick the file, choose the printer and **Print**.
+The desktop app and the iOS and Android apps cannot send a file to a web page, so there the button is
+**Open EasyPrint** instead: download the STL, then in EasyPrint choose **Models → Add… → Upload model**,
+pick the file, choose the printer and **Print**.
 
 The part was set up on your computer and the printer is next to your phone? On the Bench, **Send this
 bench to another device** (in the command palette) shares the bench's link, or copies it: open it on the

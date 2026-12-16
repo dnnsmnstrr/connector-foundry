@@ -1,12 +1,10 @@
 // Hand a rendered model (an STL or 3MF) to the device's share sheet, or
-// save it when there is no sheet that takes it — the phone path to Prusa
-// EasyPrint (printables.com/slice), which only accepts a model uploaded
-// from the device: share or save the file here, then upload it there.
-// The "Print with EasyPrint…" sheet reads EASYPRINT_* for its steps;
-// docs/GETTING_STARTED.md ("Print from a phone with EasyPrint") writes the
-// same steps by hand, so a change to one is a change to both
-// (tests/unit/share.test.js holds the guide to the link and the upload
-// path only).
+// save it when there is no sheet that takes it. The "Print with EasyPrint…"
+// sheet uploads the STL straight to EasyPrint (lib/easyPrint.js) and keeps
+// this module's share-or-download for the file itself; EASYPRINT_URL is
+// where the desktop and store apps, which cannot upload, send the user.
+// docs/GETTING_STARTED.md ("Print from a phone with EasyPrint") describes
+// the flow (tests/unit/share.test.js holds the guide to the link).
 //
 // The activation contract: navigator.share() requires and CONSUMES
 // transient user activation (5 s in Blink's navigator_share.cc and
@@ -53,16 +51,6 @@
 import { downloadBlob } from "./download.js";
 
 export const EASYPRINT_URL = "https://www.printables.com/slice";
-
-/** What the sheet tells the user to do, in order. */
-export const EASYPRINT_STEPS = Object.freeze([
-  "Save or share the file to this device (Save to Files on an iPhone or iPad; Downloads elsewhere).",
-  "Open EasyPrint and sign in with a Prusa Account.",
-  "Models → Add… → Upload model, pick the file, choose the printer, Print.",
-]);
-
-export const EASYPRINT_NOTE =
-  "EasyPrint takes STL and 3MF files and needs a Prusa Account; it has no way for a website to send a model in.";
 
 /**
  * The file extensions Chromium's share service lets through

@@ -7,7 +7,7 @@ import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 // from the Bench's and Holes' buttons and from the palette, hands the file
 // over — a download in Chromium, which refuses model files in its share
 // sheet, or the share sheet where one takes them (stubbed here) — and
-// opens EasyPrint with a tap of its own. The Library has it on a phone or
+// uploads the STL to EasyPrint's import endpoint (answered locally). The Library has it on a phone or
 // tablet only (mobile.spec.js), in Download STL's place: on a computer the
 // sheet could only hand over what Download STL saves.
 
@@ -88,15 +88,37 @@ test("on a computer the Library has no print sheet: Download STL is its way out"
   await expect(page.getByRole("option", { name: /Print with EasyPrint/ })).toHaveCount(0);
 });
 
-test("the sheet downloads the STL where the share sheet refuses it, and opens EasyPrint", async ({
+test("the sheet uploads the STL to EasyPrint with the attribution, and keeps Download STL", async ({
   page,
 }) => {
   await setUp(page);
+  // EasyPrint itself, answered locally: what the form posts is what is checked.
+  /** @type {{ body: Buffer | null, type: string | undefined }} */
+  const posted = { body: null, type: undefined };
+  await page.context().route("https://slicer.printables.com/import", (route) => {
+    posted.body = route.request().postDataBuffer();
+    posted.type = route.request().headers()["content-type"];
+    return route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" });
+  });
   await openHoles(page);
   await page.getByRole("button", { name: "Print with EasyPrint…", exact: true }).click();
   await expect(sheet(page)).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await expect(sheet(page)).toContainText("Upload model");
+  await expect(sheet(page)).toContainText("uploads the STL");
+  await expect(sheet(page)).not.toContainText("Upload model");
+
+  const popup = page.waitForEvent("popup");
+  await sheet(page).getByRole("button", { name: "Print with EasyPrint", exact: true }).click();
+  await (await popup).waitForLoadState();
+  expect(posted.type).toMatch(/^multipart\/form-data; boundary=/);
+  const text = /** @type {Buffer} */ (posted.body).toString("latin1");
+  expect(text).toContain(`name="file"; filename="${HOLES_STL}"`);
+  expect(text).toMatch(/name="file_name"\r\n\r\nFlat-plate_holes\.stl\r\n/);
+  expect(text).toMatch(/name="file_source_name"\r\n\r\nConnector Foundry\r\n/);
+  expect(text).toMatch(/name="file_source_url"\r\n\r\nhttps:\/\/connectorfoundry\.com\/\r\n/);
+  // The STL's own bytes travel in the file part.
+  expect(text).toContain(String.fromCharCode(...cubeBytes.slice(0, 80)));
+  expect(await page.evaluate(() => window.__opened)).toEqual([]);
 
   const saved = page.waitForEvent("download");
   await sheet(page).getByRole("button", { name: "Download STL", exact: true }).click();
@@ -104,8 +126,6 @@ test("the sheet downloads the STL where the share sheet refuses it, and opens Ea
   expect(download.suggestedFilename()).toBe(HOLES_STL);
   expect((await readFile(await download.path())).length).toBe(cubeBytes.length);
 
-  await sheet(page).getByRole("button", { name: "Open EasyPrint ↗" }).click();
-  expect(await page.evaluate(() => window.__opened)).toEqual(["https://www.printables.com/slice"]);
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
 });

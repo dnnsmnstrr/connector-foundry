@@ -15,7 +15,7 @@ prints as several bodies, one 3MF with all of them).
 | Print it | **Download STL** | One binary STL per printable body. Every slicer opens it. |
 | Print a bench that has several bodies | **Download 3MF** | One file with every body as its own named object, with its units. A fifth of the size of the STLs. |
 | Skip the Downloads folder (desktop app) | **Open in slicer** | The same 3MF, opened directly in your slicer. |
-| Print from a phone | **Print with EasyPrint…** | The files and the three steps to get them into Prusa's EasyPrint. |
+| Print with EasyPrint | **Print with EasyPrint…** | Uploads the generated STL to EasyPrint and opens it ready to slice. |
 | Change the model in OpenSCAD | **Download OpenSCAD project** | A zip that opens in OpenSCAD on its own: the model's source, every file it includes, your printer settings. |
 | Add the model to a checkout of this repository | **Download .scad** | The one generated file, for the repository's `assemblies/` folder. |
 | Keep working on a bench later, or on another device | **Download bench file** | A `.bench.json` with the parts, parameters, joints and any imported models. Only Connector Foundry reads it. |
@@ -39,7 +39,7 @@ and give its own settings, where a single STL would fuse them into one lump.
   Downloads.
 - **From the [command line](CLI.md)**, `foundry render … --open` opens the rendered STL in your
   slicer, and `--slicer` or the `FOUNDRY_SLICER` variable picks which one.
-- **On a phone**, **Print…** walks you through Prusa's EasyPrint:
+- **On a phone**, **Print…** uploads the generated STL to Prusa's EasyPrint:
   [Print from a phone with EasyPrint](GETTING_STARTED.md#print-from-a-phone-with-easyprint).
 
 A website cannot open a desktop slicer by itself: slicers that accept links only take them from
