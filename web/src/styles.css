@@ -7,7 +7,7 @@
   /* Design tokens. Every colour, corner radius, type size and shadow in
      this file is one of these: a new rule picks from the list rather than
      writing a value of its own, so two greys a shade apart can't creep
-     back in. The app has one theme, dark. (The landing page and the guides
+     back in. Dark is the default theme; `:root[data-theme="light"]` below overrides the colours. (The landing page and the guides
      have their own set, in site/site.css; the splash in app/index.html
      shows before this file loads and repeats --bg and --text-dim.) */
 
@@ -109,6 +109,78 @@
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
   --shadow-sheet: 0 -6px 24px rgba(0, 0, 0, 0.45);
   --shadow-outline: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* The light theme: the same tokens, set from lib/uiPrefs.js's theme (the
+   palette's "Toggle dark / light mode"). Dark stays the default. The
+   viewer's own colours are StlViewer's BACKGROUND_COLORS and GRID_COLORS:
+   --viewer-bg here must match them. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #eceef2;
+  --bg-inset: #f3f4f7;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #eef0f4;
+  --control: #e4e6ec;
+  --control-hover: #d9dce4;
+  --control-active: #cdd1db;
+  --viewer-bg: #e9ebf0;
+
+  --border-subtle: #e1e3e9;
+  --border: #d3d6de;
+  --border-strong: #c3c7d1;
+  --border-hover: #a9aeba;
+
+  --text-strong: #101219;
+  --text: #1f2229;
+  --text-2: #2f333c;
+  --text-muted: #565b66;
+  --text-dim: #5f6470;
+  --text-disabled: #a3a8b3;
+
+  --accent: #3f5bd1;
+  --accent-text: #263a8f;
+  --accent-soft: #3f5bd1;
+  --accent-link: #3a52c0;
+  --accent-link-hover: #243fa8;
+  --accent-bg-subtle: #eef1fc;
+  --accent-bg: #e0e6fa;
+  --accent-bg-hover: #d2dbf6;
+  --accent-border: #b3c0ee;
+  --primary: #3f63b8;
+  --primary-hover: #3858a6;
+  --primary-strong: #2f4c91;
+
+  --highlight: #c98f00;
+  --highlight-bg: #fff3c9;
+
+  --danger: #b3261e;
+  --danger-text: #8f1d17;
+  --danger-bg: #fdeceb;
+  --danger-bg-strong: #fbd9d6;
+  --danger-border: #f0b4b0;
+  --success: #1f7a45;
+  --success-bg: #e6f5ec;
+  --success-bg-hover: #d8eee2;
+  --success-bg-strong: #c2e6d1;
+  --success-border: #8cc8a6;
+  --warning: #8a6410;
+  --warning-bg: #fbefc9;
+
+  --overlay-control: rgba(228, 230, 236, 0.92);
+  --overlay-inset: rgba(243, 244, 247, 0.92);
+  --overlay-inset-soft: rgba(243, 244, 247, 0.8);
+  --overlay-accent: rgba(224, 230, 250, 0.9);
+  --overlay-white: rgba(255, 255, 255, 0.85);
+  --backdrop: rgba(16, 18, 25, 0.4);
+  --backdrop-soft: rgba(16, 18, 25, 0.2);
+
+  --shadow-popover: 0 6px 20px rgba(16, 18, 25, 0.18);
+  --shadow-modal: 0 24px 64px rgba(16, 18, 25, 0.25);
+  --shadow-sheet: 0 -6px 24px rgba(16, 18, 25, 0.18);
+  --shadow-outline: 0 0 0 1px rgba(16, 18, 25, 0.2);
 }
 
 * {

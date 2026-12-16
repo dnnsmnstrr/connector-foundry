@@ -428,3 +428,75 @@ export function recordCommandRecent(id) {
     // best-effort — see header comment; this session still remembers
   }
 }
+
+// --- Theme ----------------------------------------------------------------
+// "dark" (the app's look until now, and the default) or "light". Applied as
+// data-theme on <html>, where styles.css overrides its colour tokens for
+// "light", and announced with a "themechange" event on window for what
+// paints outside CSS (the 3D view's background and grid). Only a known value
+// is kept: anything else in storage reads as dark.
+export const THEMES = Object.freeze(["dark", "light"]);
+export const THEME_DEFAULT = "dark";
+const THEME_KEY = "connector-foundry.theme";
+// The browser chrome's colour (the address bar on a phone) for each theme:
+// the app's --bg-inset.
+const THEME_COLORS = Object.freeze({ dark: "#17181b", light: "#f3f4f7" });
+
+/** @type {string | null} */
+let theme = null;
+const themeListeners = new Set();
+
+/** @returns {"dark" | "light"} */
+export function getTheme() {
+  if (theme === null) {
+    let stored = null;
+    try {
+      stored = localStorage.getItem(THEME_KEY);
+    } catch {
+      // best-effort — see header comment
+    }
+    theme = THEMES.includes(/** @type {string} */ (stored)) ? stored : THEME_DEFAULT;
+  }
+  return /** @type {"dark" | "light"} */ (theme);
+}
+
+/**
+ * Puts the current theme on the page: the attribute the stylesheet reads, and
+ * the meta tags the browser reads. Called once at startup (main.jsx) and by
+ * setTheme(). Does nothing where there is no document (Node tests).
+ * @param {Document | undefined} [doc]
+ */
+export function applyTheme(doc = globalThis.document) {
+  if (!doc?.documentElement) return;
+  const current = getTheme();
+  doc.documentElement.setAttribute("data-theme", current);
+  doc.querySelector('meta[name="color-scheme"]')?.setAttribute("content", current);
+  doc.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[current]);
+}
+
+/** @param {string} next "dark" or "light"; anything else is ignored */
+export function setTheme(next) {
+  if (!THEMES.includes(next)) return;
+  const previous = getTheme();
+  try {
+    if (next === THEME_DEFAULT) localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // best-effort — see header comment; this session still has the theme
+  }
+  if (next === previous) return;
+  theme = next;
+  applyTheme();
+  globalThis.window?.dispatchEvent?.(new Event("themechange"));
+  for (const listener of themeListeners) listener();
+}
+
+export function toggleTheme() {
+  setTheme(getTheme() === "dark" ? "light" : "dark");
+}
+
+// For useSyncExternalStore: the palette's toggle names the theme it is in.
+export function subscribeTheme(listener) {
+  themeListeners.add(listener);
+  return () => themeListeners.delete(listener);
+}

@@ -27,13 +27,24 @@ import {
   presetViewFitting,
   refitMode,
 } from "../lib/viewerCamera.js";
+import { getTheme } from "../lib/uiPrefs.js";
 
 const MARKER_COLOR = 0x2ecc71;
 const MARKER_HOVER_COLOR = 0xffd23f;
 const MODEL_COLOR = 0x5b8ff9;
-// The same colour as styles.css's --viewer-bg, which the panel shows
-// before the canvas has drawn.
-const BACKGROUND_COLOR = 0x1a1b1e;
+// The same colours as styles.css's --viewer-bg, which the panel shows
+// before the canvas has drawn, for each theme.
+const BACKGROUND_COLORS = { dark: 0x1a1b1e, light: 0xe9ebf0 };
+const GRID_COLORS = { dark: [0x444444, 0x2a2b2e], light: [0xa9acb5, 0xd0d3da] };
+const viewerBackground = () => BACKGROUND_COLORS[getTheme()];
+// The floor grid in the current theme: the centre lines, then the rest.
+function makeGrid() {
+  const [centre, lines] = GRID_COLORS[getTheme()];
+  const grid = new THREE.GridHelper(120, 12, centre, lines);
+  grid.name = "grid";
+  grid.rotation.x = Math.PI / 2;
+  return grid;
+}
 const DEFAULT_MARKER_RADIUS = 2;
 const HIGHLIGHT_COLOR = 0xffd23f;
 const HIGHLIGHT_PAD_MM = 0.3;
@@ -490,7 +501,7 @@ export default function StlViewer({
     if (!mount) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(BACKGROUND_COLOR);
+    scene.background = new THREE.Color(viewerBackground());
     // A handle drag in progress (see `drags` below). Refs only, so a
     // pointer move re-renders nothing in React: the handle as it was at
     // pointerdown — its constraint passes through that point for the whole
@@ -530,9 +541,7 @@ export default function StlViewer({
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
     dirLight.position.set(1, -1, 2);
     scene.add(dirLight);
-    const grid = new THREE.GridHelper(120, 12, 0x444444, 0x2a2b2e);
-    grid.name = "grid";
-    grid.rotation.x = Math.PI / 2;
+    let grid = makeGrid();
     scene.add(grid);
 
     // The resize ghost: one LineSegments whose buffer is rewritten in
@@ -880,6 +889,19 @@ export default function StlViewer({
       if (!document.hidden) requestRender();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // The palette's dark / light toggle: what is painted outside CSS follows.
+    const onThemeChange = () => {
+      scene.background = new THREE.Color(viewerBackground());
+      const old = grid;
+      grid = makeGrid();
+      grid.visible = old.visible;
+      scene.add(grid);
+      old.removeFromParent();
+      old.geometry.dispose();
+      old.material.dispose();
+      requestRender();
+    };
+    window.addEventListener("themechange", onThemeChange);
 
     // The ghost on screen: the running drag's preview, else the mode's
     // pending ghost prop, else nothing.
@@ -1807,6 +1829,7 @@ export default function StlViewer({
       observer.disconnect();
       controls.removeEventListener("change", requestRender);
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
+      window.removeEventListener("themechange", onThemeChange);
       window.removeEventListener("sidebar-drawer", requestRender);
       window.removeEventListener("sidebar-drawer", onDrawerMove);
       document.removeEventListener("visibilitychange", onVisible);

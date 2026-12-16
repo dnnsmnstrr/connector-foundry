@@ -7,6 +7,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Light theme.** Choose **Appearance** in Settings → General to switch between dark and light
+  themes. The choice is saved in this browser; **Toggle dark / light mode** is also in the command
+  palette.
 - **Print with EasyPrint opens directly.** The extra sheet is gone: Library and Holes upload their
   STL, and the Bench uploads all bodies together as one 3MF, after reserving the EasyPrint tab during
   the click. A branded EasyPrint button now sits beneath **Download STL** for prominence. Desktop and

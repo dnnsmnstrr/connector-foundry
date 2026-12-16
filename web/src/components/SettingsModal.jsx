@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGridSnap } from "../hooks/useGridSnap.js";
 import { useHiddenLibrary } from "../hooks/useHiddenLibrary.js";
 import { useSlicerChoice } from "../hooks/useSlicerChoice.js";
@@ -14,6 +14,9 @@ import {
   hasFrontPage,
   setOpenAppDirectly,
   getSystemOrder,
+  getTheme,
+  setTheme,
+  subscribeTheme,
   setBenchFollowsLibrary,
   setGridSnap,
   setHiddenLibrary,
@@ -89,6 +92,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
   // Read live, not copied into state: the viewer's Grid select sets the
   // same value, and the two must never disagree.
   const gridSnap = useGridSnap();
+  const theme = useSyncExternalStore(subscribeTheme, getTheme);
   // string[] | null; null is catalogue order. The list shown (and moved)
   // is always the resolved full permutation, so a system the saved order
   // predates still has a row.
@@ -356,6 +360,16 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
                   </div>
                 </>
               )}
+              <h4 className="settings-section">Appearance</h4>
+              <div className="settings-group">
+                <label className="field settings-row">
+                  <span className="field-label">Theme</span>
+                  <select aria-label="Appearance" value={theme} onChange={(e) => setTheme(e.target.value)}>
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                  </select>
+                </label>
+              </div>
               <h4 className="settings-section">Editing</h4>
               <div className="settings-group">
                 <label className="field settings-row has-info-tip">

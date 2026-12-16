@@ -105,10 +105,13 @@ import {
   getHiddenLibrary,
   getSidebarCollapsed,
   getSidebarWidth,
+  getTheme,
   setBenchFollowsLibrary,
   setGridSnap,
   setSidebarCollapsed,
   subscribeSidebarWidth,
+  subscribeTheme,
+  toggleTheme,
 } from "./lib/uiPrefs.js";
 import { CIRCLE_DETAILS, getGlobalOverrides, resolveParams, setCircleDetail } from "./lib/userOverrides.js";
 import { askConfirm } from "./lib/confirm.js";
@@ -186,6 +189,8 @@ function report(problem) {
 // (not unmounted) between messages.
 function CommandHud() {
   const hud = useSyncExternalStore(subscribeCommandHud, getCommandHud);
+  // Re-read so the palette's toggle names the theme it is in.
+  const theme = useSyncExternalStore(subscribeTheme, getTheme);
   return (
     <div className="command-hud" role="status" aria-live="polite" hidden={!hud}>
       {hud?.text}
@@ -891,6 +896,10 @@ export default function App() {
         actions: [{ title: "Choose a file", file: { accept: OPEN_FILE_ACCEPT, onFile: setLaunchFile } }],
       }),
       builtin("app.settings", { run: () => setSettingsOpen(true) }),
+      builtin("app.theme", {
+        subtitle: theme === "dark" ? "Dark, switch to light" : "Light, switch to dark",
+        run: toggleTheme,
+      }),
       builtin("app.grid", {
         subtitle: gridLabel(getGridSnap()),
         page: () => ({

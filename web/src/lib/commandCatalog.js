@@ -107,6 +107,11 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keys: [["S"]],
     action: "Open",
   },
+  "app.theme": {
+    title: "Toggle dark / light mode",
+    section: "Settings",
+    keywords: ["theme", "dark", "light", "appearance", "night", "colour", "color"],
+  },
   "app.grid": { title: "Grid step…", section: "Settings", keywords: ["snap", "nudge", "mm"] },
   "app.circleDetail": {
     title: "Circle detail…",

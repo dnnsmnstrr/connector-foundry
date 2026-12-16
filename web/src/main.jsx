@@ -4,6 +4,7 @@ import App from "./App.jsx";
 import { warmRenderer } from "./lib/openscad-client.js";
 import { isNativeApp, startNativeApp } from "./lib/nativeApp.js";
 import { startWebApp } from "./lib/webApp.js";
+import { applyTheme } from "./lib/uiPrefs.js";
 import "./styles.css";
 
 // The desktop shells draw behind the native title bar: macOS keeps its
@@ -16,6 +17,9 @@ if (window.location.protocol === "foundry:") {
   if (navigator.platform.startsWith("Mac")) root.classList.add("desktop-mac");
   else if (navigator.platform.startsWith("Win")) root.classList.add("desktop-win");
 }
+
+// The saved theme, before the app's first paint.
+applyTheme();
 
 // From here on an error is the app's, not a sign the browser can't run
 // it: public/gate.js stops reading errors as "update your browser" once
