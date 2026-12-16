@@ -7,6 +7,24 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **AI agents: find it, and get in from a browser too.** Settings has a new section, **AI agents**
+  (in the command palette: **AI agents…**, or type `mcp`), which says which way in is open and
+  copies the setup for each. In a browser it shows whether the browser hands the app's tools to
+  its own agent (WebMCP) and how to switch that on in Chrome, and it copies the setup that lets a
+  coding agent (Claude Code, Codex, Cursor and others) work the web app through Chrome DevTools
+  for agents, with no desktop app. In the desktop app the section replaces **Coding agents**: the
+  setup is now written out for Claude Code, Codex, Gemini CLI and as JSON for the rest, shown
+  before you copy it. Both say what an agent last did. A new guide, **AI agents**, has all of it
+  step by step, and the landing page says the app can be driven at all.
+- **AI agents: current standards.** The web app registers its tools with the WebMCP draft's
+  current API (`window.toolManager`) as well as the one Chrome 150 to 159 has, so they keep
+  working when Chrome moves; every tool now declares what it returns (an output schema), and the
+  browser is asked to wait for the tools before its agent first looks at the page. The desktop
+  app's MCP server speaks the stateless 2026-07-28 revision beside the older ones, returns
+  structured results, marks which tools change or replace something, and describes itself with an
+  MCP Server Card (`/mcp/server-card`, to programs on your computer only). The website has an
+  `llms.txt` and an AI catalog (`/.well-known/ai-catalog.json`) for agents that read the site. The
+  server's part needs the full app update, not only the interface's.
 - **Website: open the hero's pair on the Bench.** A pencil button beside the pause under the landing
   page's 3D view opens the pair on show in the app, already attached and ready to change.
 - **Light theme.** Choose **Appearance** in Settings → General to switch between dark and light

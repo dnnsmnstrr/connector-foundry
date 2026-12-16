@@ -170,8 +170,9 @@ Import button there.
 
 - The [command line](CLI.md) renders any part to an STL without a browser, for a Makefile or a
   batch of sizes.
-- In a browser with WebMCP, the app offers its commands to the browser's AI agent:
-  [Let an AI agent use it](GETTING_STARTED.md#let-an-ai-agent-use-it).
+- An AI agent can work the app through tools it offers: a browser's own agent with WebMCP, and a
+  coding agent such as Claude Code, Codex or Cursor through Chrome DevTools for agents. See
+  [AI agents](AI_AGENTS.md).
 - The desktop app serves the same tools to coding agents over MCP, exports included, saved where
   you choose with no dialog: [Let coding agents use it](DESKTOP.md#let-coding-agents-use-it).
 

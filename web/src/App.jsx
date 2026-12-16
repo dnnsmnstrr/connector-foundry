@@ -75,7 +75,13 @@ import {
 } from "./lib/commandCatalog.js";
 import { getCommandHud, showCommandHud, subscribeCommandHud } from "./lib/commandHud.js";
 import { EASYPRINT_URL } from "./lib/share.js";
-import { claudeCodeCommand, mcpJsonConfig } from "./lib/desktopBridge.js";
+import {
+  MCP_CLIENTS,
+  canSetUp,
+  devtoolsClaudeCommand,
+  devtoolsJsonConfig,
+  mcpSetup,
+} from "./lib/agentSetup.js";
 import { commandRegistry } from "./lib/commands.js";
 import { HOLES_SEARCH_EVENT } from "./lib/shortcuts.js";
 import { isDrawerLayout, setDrawerTab } from "./lib/drawer.js";
@@ -268,7 +274,8 @@ export default function App() {
   // URL) has been read back into the stores. The app shows its boot splash
   // until it has, so no mode renders against half-restored state.
   const [restored, setRestored] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // false, or the section it opens on (true: the first, General).
+  const [settingsOpen, setSettingsOpen] = useState(/** @type {boolean | string} */ (false));
   // The "?" sheet (components/ShortcutsModal.jsx).
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // How to install the app, where the browser has no dialog of its own for
@@ -809,12 +816,33 @@ export default function App() {
     },
   });
 
-  // Settings > Coding agents' switch, copy buttons, New token… and Change…, in the
+  // Settings > AI agents, from the palette: the section itself, and in a
+  // browser the setup that gives a coding agent a Chrome it can work the
+  // app in (components/AgentSettings.jsx has the same buttons). Not in the
+  // store apps, which have no way in for an agent.
+  function agentCommands() {
+    if (isNativeApp()) return [];
+    return [
+      builtin("app.agents", { run: () => setSettingsOpen("agents") }),
+      builtin("app.agentsBrowserSetup", {
+        when: !desktopMcp,
+        actions: [
+          {
+            title: "Copy Claude Code command",
+            run: () => copyText(devtoolsClaudeCommand(), "Claude Code command copied"),
+          },
+          { title: "Copy JSON config", run: () => copyText(devtoolsJsonConfig(), "MCP config copied") },
+        ],
+      }),
+    ];
+  }
+
+  // Settings > AI agents' switch, copy button, New token… and Change…, in the
   // desktop app (components/McpSettings.jsx does the same in Settings).
   function mcpCommands() {
     const status = desktopMcp?.status;
     if (!desktopMcp || !status) return [];
-    const ready = status.enabled && Boolean(status.token);
+    const ready = status.enabled && canSetUp(status);
     return [
       builtin("app.mcp", {
         checked: status.enabled,
@@ -823,13 +851,11 @@ export default function App() {
       }),
       builtin("app.mcpSetup", {
         when: ready,
-        actions: [
-          {
-            title: "Copy Claude Code command",
-            run: () => copyText(claudeCodeCommand(status), "Claude Code command copied"),
-          },
-          { title: "Copy JSON config", run: () => copyText(mcpJsonConfig(status), "MCP config copied") },
-        ],
+        // One action an agent the setup is written out for (lib/agentSetup.js), Claude Code's first.
+        actions: MCP_CLIENTS.map((client) => ({
+          title: `Copy for ${client.label}`,
+          run: () => copyText(mcpSetup(client.id, status) ?? "", client.copied),
+        })),
       }),
       builtin("app.mcpNewToken", {
         when: ready,
@@ -976,6 +1002,7 @@ export default function App() {
         ],
       }),
       // The desktop app's switch for coding agents, as Settings has it.
+      ...agentCommands(),
       ...mcpCommands(),
       builtin("app.shortcuts", { run: () => setShortcutsOpen(true) }),
       // Links: Enter opens them, Mod+Enter copies them.
@@ -1154,6 +1181,7 @@ export default function App() {
         <SettingsModal
           parts={partsForModes}
           globalDefaults={globalDefaults}
+          initialSection={typeof settingsOpen === "string" ? settingsOpen : undefined}
           onClose={() => setSettingsOpen(false)}
           onShowShortcuts={() => {
             setSettingsOpen(false);

@@ -45,6 +45,7 @@ Deeper reading, by topic:
 | Web app internals, module-by-module table, the WASM limits, the website | `web/README.md` |
 | The systems: designers, links, communities, shared units | `docs/SYSTEMS.md` (keep it in step when adding a system) |
 | Joints, Bench, Holes, overrides, accuracy checks | `docs/JOINTS.md`, `docs/BENCH.md`, `docs/HOLES.md`, `docs/OVERRIDES.md`, `docs/ACCURACY.md` |
+| AI agents working the app: WebMCP, Chrome DevTools for agents, the desktop MCP server | `docs/AI_AGENTS.md` (a new tool gets its row there) |
 | Slicers, CAD programs, file formats in and out, opening files with the app | `docs/INTEROP.md` (a new export or import format gets its row there) |
 | Desktop packaging | `docs/MACOS.md`, `docs/WINDOWS.md` |
 | iOS and Android apps (Capacitor) | `docs/MOBILE.md` |
@@ -152,7 +153,8 @@ throws (private mode, quota). `benchConfig.js`'s `checkBenchConfig` is the patte
 command registry (`list_commands`, `run_command`) and a few tools for what has no command. A new
 command reaches agents on its own; a new tool is for something the palette can't do, its input
 checked like any shared file's (an agent acts on pages anyone can write), its failures returned
-as a message rather than thrown, and a test in `web/tests/unit/webmcp.test.js`. What only a
+as a message rather than thrown, an `outputSchema` every result of its fits (the draft requires
+one), and a test in `web/tests/unit/webmcp.test.js`. What only a
 mounted tab knows (its render status, the Bench's slots and attach) reaches the tools through
 `useWebMcpTab()`, called with the tab's own handlers rather than a copy of their logic. The
 desktop app serves the same tools to coding agents over MCP (`web/desktop/mcp.cjs`, through the

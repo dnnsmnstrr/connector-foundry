@@ -149,6 +149,31 @@ export const BUILTIN_COMMANDS = Object.freeze({
     keywords: ["backup", "restore", "load"],
     action: "Choose a file",
   },
+  // Settings > AI agents: the ways in for an AI agent (lib/webmcp.js,
+  // lib/agentSetup.js), in a browser and in the desktop app.
+  "app.agents": {
+    title: "AI agents…",
+    section: "Settings",
+    keywords: [
+      "mcp",
+      "webmcp",
+      "agent",
+      "claude",
+      "codex",
+      "cursor",
+      "gemini",
+      "assistant",
+      "automation",
+      "connect",
+    ],
+    action: "Open",
+  },
+  "app.agentsBrowserSetup": {
+    title: "Copy the coding-agent setup for the browser",
+    section: "Settings",
+    keywords: ["mcp", "webmcp", "chrome devtools", "claude code", "agent", "config", "json", "connect"],
+    action: "Copy command",
+  },
   // The desktop app's MCP server for coding agents (desktop/mcp.cjs).
   "app.mcp": {
     title: "Let coding agents use the app",
@@ -159,7 +184,7 @@ export const BUILTIN_COMMANDS = Object.freeze({
   "app.mcpSetup": {
     title: "Copy the coding-agent setup",
     section: "Settings",
-    keywords: ["mcp", "claude code", "token", "config", "json", "connect"],
+    keywords: ["mcp", "claude code", "codex", "gemini", "cursor", "token", "config", "json", "connect"],
     action: "Copy command",
   },
   "app.mcpNewToken": {
@@ -769,6 +794,11 @@ export const GUIDES = Object.freeze([
     slug: "interop",
     name: "other tools",
     keywords: ["slicer", "cad", "openscad", "fusion", "freecad", "step", "3mf", "stl", "export", "import"],
+  },
+  {
+    slug: "ai-agents",
+    name: "AI agents",
+    keywords: ["mcp", "webmcp", "claude", "codex", "cursor", "gemini", "chrome devtools", "assistant"],
   },
   {
     slug: "systems",

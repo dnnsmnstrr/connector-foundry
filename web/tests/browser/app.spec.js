@@ -201,8 +201,9 @@ test("Settings shows one section at a time, picked from its list", async ({ page
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   const tab = (name) => settings.getByRole("tab", { name, exact: true });
-  // Coding agents and Updates are the desktop app's.
-  await expect(settings.getByRole("tab")).toHaveText(["General", "Printer", "Part list"]);
+  // Updates is the desktop app's; AI agents shows a browser its own way in
+  // (agents.spec.js).
+  await expect(settings.getByRole("tab")).toHaveText(["General", "Printer", "Part list", "AI agents"]);
   await expect(tab("General")).toHaveAttribute("aria-selected", "true");
   await expect(settings.getByRole("combobox", { name: "Grid" })).toBeVisible();
   await expect(settings.getByRole("button", { name: "Export settings…" })).toBeVisible();
@@ -226,9 +227,11 @@ test("Settings shows one section at a time, picked from its list", async ({ page
   await expect(tab("Part list")).toHaveAttribute("aria-selected", "true");
   await expect(settings.getByRole("checkbox", { name: "Show Basics in the part lists" })).toBeVisible();
   await page.keyboard.press("ArrowDown");
+  await expect(tab("AI agents")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
   await expect(tab("General")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowUp");
-  await expect(tab("Part list")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("AI agents")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Home");
   await expect(tab("General")).toBeFocused();
   await expect(tab("Printer")).toHaveAttribute("tabindex", "-1");

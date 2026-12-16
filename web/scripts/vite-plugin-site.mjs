@@ -17,7 +17,8 @@
 //   {{repo}} in links, which Vite does not rewrite the way it rewrites
 //   asset URLs;
 // - adds every page's canonical address and link-preview tags, and writes
-//   robots.txt and sitemap.xml into the build (scripts/site-meta.mjs);
+//   robots.txt, sitemap.xml, llms.txt and the AI catalog into the build
+//   (scripts/site-meta.mjs);
 // - builds the 404 page (404.html), which GitHub Pages serves for any
 //   address that has no page;
 // - serves the files only the website has (site-only/: the intro videos)
@@ -34,8 +35,17 @@ import { ROOT_ID, addChild, createAssembly, setAssemblyName } from "../src/lib/a
 import { encodeTree } from "../src/lib/benchUrlState.js";
 import { REPO_URL } from "../src/lib/commandCatalog.js";
 import { HERO_PAIRS } from "../src/site/heroPairs.js";
-import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug } from "./build-docs.mjs";
-import { NOT_FOUND_PAGE, robots, sitemap, withMeta } from "./site-meta.mjs";
+import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug, guideSummaries } from "./build-docs.mjs";
+import {
+  AI_CATALOG_PATH,
+  NOT_FOUND_PAGE,
+  aiCatalog,
+  llmsTxt,
+  robots,
+  sitemap,
+  withMeta,
+  withOriginTrials,
+} from "./site-meta.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(__dirname, "..");
@@ -224,14 +234,14 @@ export function siteData(catalogue) {
  * A page of the website with its placeholders filled: the shared header
  * and footer, the catalogue's figures on the landing page, and the links'
  * base. The app's own page has none: it only gains the link-preview tags,
- * which every page has.
+ * which every page has, and its origin-trial tokens (site-meta.mjs).
  * @param {string} html
  * @param {string} page the page's path from the site's root ("/index.html", "/docs/cli/index.html")
  * @param {string} base Vite's base
  * @param {() => { parts: any[] }} catalogue read for the landing page only
  */
 export function fillPage(html, page, base, catalogue) {
-  if (page.startsWith("/app/")) return withMeta(html, page, base);
+  if (page.startsWith("/app/")) return withOriginTrials(withMeta(html, page, base));
   let out = withMeta(html, page, base)
     .replace("<!-- site:header -->", readPartial("header"))
     .replace("<!-- site:footer -->", readPartial("footer"));
@@ -347,6 +357,10 @@ export default function sitePlugin() {
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(sitePages(docPages), base) });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(base) });
+      // For AI agents: the site as one page of Markdown, and the desktop
+      // app's MCP server where a client looks a domain's servers up.
+      this.emitFile({ type: "asset", fileName: "llms.txt", source: llmsTxt(guideSummaries(), base) });
+      this.emitFile({ type: "asset", fileName: AI_CATALOG_PATH, source: aiCatalog(version()) });
     },
     transformIndexHtml: {
       order: "pre",

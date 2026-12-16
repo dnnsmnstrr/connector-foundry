@@ -124,15 +124,24 @@ recorded volume, so it needs `make goldens`.
 - `resize.js`'s `formatMm()` repeats `outsideDimensions.js`'s private three-decimal rule; it can
   reuse that once someone is in both files.
 
-## The stateless MCP revision for the desktop server
+## AI agents: what is left
 
-`web/desktop/mcp-server.cjs` speaks MCP's initialize-based revisions (2025-03-26 to 2025-11-25),
-which the reference SDK (1.32) and the clients of October 2026 use; a client of the stateless
-2026-07-28 revision gets the 400 that sends a dual-era client back to `initialize`. Serving that
-revision too means `server/discover`, the per-request `_meta` version and capabilities, the
-`Mcp-Method` / `Mcp-Name` headers checked against the body (`HeaderMismatch`, -32020) and
-`UnsupportedProtocolVersionError` (-32022) — worth doing once a modern-only client turns up, and
-testing against the SDK release that implements it rather than by hand.
+- **WebMCP without a flag.** The app's page can carry an origin-trial token
+  (`web/scripts/site-meta.mjs`'s `ORIGIN_TRIALS`), which switches WebMCP on for every Chrome that
+  opens it. The list is empty until the site is registered for the trial, which only its owner can
+  do. A token ends with its trial, so it wants renewing until WebMCP ships.
+- **One-click installs.** VS Code and Cursor take an MCP server from a link
+  (`vscode:mcp/install?…`, `cursor://…`). Settings copies text instead, because the desktop shell
+  opens only `https:` links and its allow-list would have to grow for each editor.
+- **The MCP Registry.** The desktop server has a server card (`web/desktop/mcp-card.cjs`) and the
+  website lists it, but it is in no registry: those list servers anyone can reach or install with
+  one command, and this one is a switch inside an app.
+- **The current draft in a real browser.** `window.toolManager` and the nested registration are
+  tested against a stand-in (`web/tests/browser/agents.spec.js`); Chromium's own WebMCP, tested in
+  `webmcp-native.spec.js`, is still the older `document.modelContext`. When Chromium moves, that
+  test says so.
+- **Declaring tools in the page's HTML.** Chrome also takes a tool written as an annotated
+  `<form>`. That does not fit an app whose tools act on a 3D scene; nothing to do unless it changes.
 
 ## The command palette's user commands: an editor
 

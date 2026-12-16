@@ -831,7 +831,8 @@ textarea {
 }
 
 .field input[type="text"],
-.field select {
+.field select,
+.field textarea {
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -2737,12 +2738,24 @@ a.bench-modal-header-button {
   background: var(--accent-bg-hover);
 }
 
-/* Settings > Coding agents (components/McpSettings.jsx): the address and
-   token in a typewriter face, so a 0 and an O never get confused when
-   one is copied by hand; three buttons wrap on a narrow window. */
-.settings-mcp input[readonly] {
+/* Settings > AI agents (components/McpSettings.jsx): the address, the
+   token and an agent's setup in a typewriter face, so a 0 and an O never
+   get confused when one is copied by hand; the buttons wrap on a narrow
+   window. */
+.settings-mcp input[readonly],
+.settings-mcp-setup {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--fs-sm);
+}
+
+/* An agent's setup, written out: a command is one long line, so it wraps
+   where it must (Copy takes the text, not the wrapping), and a config
+   file's indentation stays. */
+.settings-mcp-setup {
+  resize: vertical;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .settings-mcp .settings-backup {
@@ -2757,6 +2770,37 @@ a.bench-modal-header-button {
 .settings-mcp-folder input {
   flex: 1;
   min-width: 0;
+}
+
+/* Settings > AI agents in a browser (components/AgentSettings.jsx):
+   whether this browser hands the app's tools to an agent, said first and
+   in the body's size; what to do about it under that; then what agents
+   have done, under the cards. */
+.settings-agents-status {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.settings-agents-status.is-on strong {
+  color: var(--success);
+}
+
+.settings-agents div > .settings-help {
+  margin: 0.3rem 0 0.6rem;
+}
+
+/* The address to copy is a field like the desktop app's, without the
+   space a field keeps under it in the sidebar. */
+.settings-agents .field {
+  margin-bottom: 0;
+}
+
+.settings-agents-buttons {
+  flex-wrap: wrap;
+}
+
+.settings-agents-activity {
+  margin-top: 0.75rem;
 }
 
 /* Settings > Part list: one row per system heading — a "shown" box, the

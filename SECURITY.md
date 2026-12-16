@@ -30,6 +30,10 @@ content somebody else wrote can do something on your device:
   repository's releases.
 - **The desktop app's MCP server** (off by default, bound to `127.0.0.1`): reaching it from a web
   page or another machine, or using its tools to read or write files the user did not point it at.
+  Its server card (`/mcp/server-card`) is answered without the token, to programs on the computer
+  only; a web page reading it, or the token appearing in it, is a vulnerability.
+- **The app's tools for AI agents** (WebMCP, `web/src/lib/webmcp.js`): a tool doing what no click
+  in the app could, or acting on input its checks should have refused.
 - **A user's saved command or hotkey** (`web/src/lib/userCommands.js`) doing something its
   checks should have refused.
 - **The service worker** serving one site's content as another's, or keeping a compromised copy

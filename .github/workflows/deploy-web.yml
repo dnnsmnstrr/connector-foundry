@@ -58,9 +58,13 @@ jobs:
       # each carry them.
       - run: cp -R site-only/. dist/
 
+      # The action leaves dot-folders out unless told to keep them, and
+      # the build writes one: .well-known/ai-catalog.json, where an AI
+      # agent's client looks a site's MCP servers up (scripts/site-meta.mjs).
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+          include-hidden-files: true
 
   deploy:
     needs: build

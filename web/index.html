@@ -509,6 +509,84 @@ wrote out/gridfinity_bin.stl</pre>
         </div>
       </section>
 
+      <!-- ========================================================= agents -->
+      <section class="section" id="agents" aria-labelledby="agents-title">
+        <div class="container">
+          <header class="section-header" data-reveal>
+            <p class="eyebrow">AI agents</p>
+            <h2 id="agents-title">Or ask an agent to make it.</h2>
+            <p class="section-lede">
+              The app tells an AI agent what it can do, as tools the agent calls: search the parts, open one
+              at a size, attach, drill holes, export. It happens in the window in front of you, and undo takes
+              it back.
+            </p>
+          </header>
+          <div class="platforms">
+            <article class="platform" data-reveal>
+              <svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2.5" y="4" width="19" height="16" rx="2.5" />
+                <path d="M2.5 8.5h19M12 11.5l1.1 2.4 2.4 1.1-2.4 1.1L12 18.5l-1.1-2.4L8.5 15l2.4-1.1Z" />
+              </svg>
+              <h3>Your browser's agent</h3>
+              <p>
+                Where a browser has an AI agent that takes a page's tools (WebMCP), the web app offers its
+                own. Nothing to install, and the tools run in the page.
+              </p>
+              <div class="terminal">
+                <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+                <pre
+                  class="terminal-body"
+                ><span class="terminal-prompt">&gt;</span> a 3 by 2 Gridfinity bin with magnets
+<span class="terminal-dim">search_parts</span> { "query": "gridfinity bin" }
+<span class="terminal-dim">open_part</span> { "partId": "gridfinity/bin", "params": { "gx": 3, "gy": 2, "magnets": true } }</pre>
+              </div>
+              <a class="text-link" href="{{base}}docs/ai-agents/#a-browsers-own-agent"
+                >Turn it on in Chrome</a
+              >
+            </article>
+            <article class="platform" data-reveal>
+              <svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2.5" y="4" width="19" height="16" rx="2.5" />
+                <path d="m7 10 3 2.5L7 15M12.5 15H17" />
+              </svg>
+              <h3>A coding agent, in a browser</h3>
+              <p>
+                Claude Code, Codex, Cursor and others reach the same tools through Chrome DevTools for agents,
+                which opens a Chrome of their own.
+              </p>
+              <div class="terminal">
+                <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+                <pre
+                  class="terminal-body"
+                ><span class="terminal-prompt">$</span> <span data-agents-command>claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest --categoryExperimentalWebmcp --chromeArg=--enable-features=WebMCP</span></pre>
+              </div>
+              <a class="text-link" href="{{base}}docs/ai-agents/#a-coding-agent-in-a-browser">Set it up</a>
+            </article>
+            <article class="platform" data-reveal>
+              <svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2.5" y="3.5" width="19" height="13" rx="2" />
+                <path d="M8 20.5h8M12 16.5v4" />
+              </svg>
+              <h3>A coding agent, with the desktop app</h3>
+              <p>
+                The desktop app has an MCP server built in, off until you turn it on. An agent's exports are
+                saved where it says, with no dialog.
+              </p>
+              <div class="terminal">
+                <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+                <pre
+                  class="terminal-body"
+                ><span class="terminal-prompt">&gt;</span> save this bench's STL to my prints folder
+<span class="terminal-dim">run_command</span> { "id": "bench.downloadStl", "saveTo": "~/prints/" }</pre>
+              </div>
+              <a class="text-link" href="{{base}}docs/ai-agents/#a-coding-agent-with-the-desktop-app"
+                >Connect your agent</a
+              >
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- ======================================================= download -->
       <section class="section download" id="download" aria-labelledby="download-title">
         <div class="container">

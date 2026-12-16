@@ -602,6 +602,56 @@ test(
       );
       assert.equal(tools.find((t) => t.name === "get_app_state").annotations.readOnlyHint, true);
       assert.equal(tools.find((t) => t.name === "run_command").inputSchema.properties.saveTo.type, "string");
+      // What a client reads before it trusts a tool: what it returns, and
+      // whether it replaces something.
+      for (const each of tools) assert.equal(each.outputSchema?.type, "object", each.name);
+      assert.equal(tools.find((t) => t.name === "load_bench").annotations.destructiveHint, true);
+      assert.equal(tools.find((t) => t.name === "attach_part").annotations.destructiveHint, false);
+
+      // The stateless revision at the same address: no initialize, the
+      // version in each request, and the window's answer as data too.
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "desktop-test", version: "0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const modern = async (method, params = {}, name) =>
+        (
+          await post(
+            method,
+            { ...params, _meta: meta },
+            {
+              "mcp-protocol-version": "2026-07-28",
+              "mcp-method": method,
+              ...(name ? { "mcp-name": name } : {}),
+            },
+          )
+        ).json();
+      const discovered = (await modern("server/discover")).result;
+      assert.deepEqual(discovered.supportedVersions, [
+        "2026-07-28",
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+      ]);
+      const answeredBy = discovered._meta["io.modelcontextprotocol/serverInfo"];
+      assert.equal(answeredBy.name, "connector-foundry");
+      assert.equal(answeredBy.version, await app.evaluate(({ app }) => app.getVersion()));
+      const state = (await modern("tools/call", { name: "get_app_state", arguments: {} }, "get_app_state"))
+        .result;
+      assert.equal(state.resultType, "complete");
+      assert.equal(state.structuredContent.tab, "library");
+      assert.deepEqual(JSON.parse(state.content[0].text), state.structuredContent);
+
+      // The server's card, without the token; never to a web page.
+      const cardUrl = `http://127.0.0.1:${port}/mcp/server-card`;
+      const card = await fetch(cardUrl);
+      assert.equal(card.headers.get("content-type"), "application/mcp-server-card+json");
+      const described = await card.json();
+      assert.equal(described.name, "org.connectorfoundry/desktop");
+      assert.equal(described.remotes[0].url, `http://127.0.0.1:${port}/mcp`);
+      assert.ok(!JSON.stringify(described).includes(token));
+      assert.equal((await fetch(cardUrl, { headers: { origin: "https://example.com" } })).status, 403);
 
       // An export saves with no Save dialog: to the export folder, numbered
       // rather than replacing a file of the same name, or where the call says.
@@ -649,7 +699,7 @@ test(
       // and the token stays for next time.
       await page.keyboard.press("s");
       const settings = page.getByRole("dialog", { name: "Settings" });
-      await settings.getByRole("tab", { name: "Coding agents" }).click();
+      await settings.getByRole("tab", { name: "AI agents" }).click();
       const toggle = settings.getByRole("checkbox", { name: "Let coding agents use the app (MCP)" });
       await expect(toggle).toBeChecked();
       await expect(settings.getByRole("textbox", { name: "Address" })).toHaveValue(
@@ -658,6 +708,16 @@ test(
       await expect(settings.getByRole("textbox", { name: "Agents' exports go to" })).toHaveValue(
         exportFolder,
       );
+      // The setup for the agent picked, with this server's address and token.
+      const setup = (name) => settings.getByRole("textbox", { name: `Setup for ${name}` });
+      await expect(setup("Claude Code")).toHaveValue(
+        `claude mcp add --scope user --transport http connector-foundry http://127.0.0.1:${port}/mcp --header "Authorization: Bearer ${token}"`,
+      );
+      await settings.getByRole("combobox", { name: "Set up" }).selectOption("Codex");
+      await expect(setup("Codex")).toHaveValue(
+        `[mcp_servers.connector-foundry]\nurl = "http://127.0.0.1:${port}/mcp"\nhttp_headers = { "Authorization" = "Bearer ${token}" }`,
+      );
+      await expect(settings.getByText(/An agent's last call: \w+/)).toBeVisible();
       await toggle.uncheck();
       await expect(settings.getByRole("textbox", { name: "Address" })).toHaveCount(0);
       await assert.rejects(post("ping"));

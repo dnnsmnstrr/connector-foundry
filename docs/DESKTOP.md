@@ -172,10 +172,11 @@ Bench, drill holes in the Holes tab, load a bench, and read what each tab shows,
 included. Everything it does
 happens in the window in front of you, and **Cmd/Ctrl+Z** takes it back.
 
-1. In **Settings → Coding agents**, tick **Let coding agents use the app (MCP)**.
-2. Click **Copy Claude Code command** and run it in a terminal. It adds the app to Claude Code for
-   every project. Other agents take **Copy JSON config**, an `mcpServers` entry for their config
-   file.
+1. In **Settings → AI agents**, tick **Let coding agents use the app (MCP)**.
+2. Under **Set up**, choose your agent and click **Copy**. For Claude Code and Gemini CLI that is a
+   command to run in a terminal, which adds the app for every project; for Codex it is a table for
+   `~/.codex/config.toml`; **Other agents (JSON)** is an `mcpServers` entry for the config file of
+   Cursor, VS Code, Windsurf and most others.
 3. Ask the agent for a part or a bench while the app is open. If the window is closed, the agent's
    first request opens it.
 
@@ -191,6 +192,9 @@ one. The app listens on port 47811. If another program has that port, Settings s
 `"port"` in `mcp.json` in the app's data folder and turn it on again. That folder is
 `~/Library/Application Support/Connector Foundry` on a Mac and `%APPDATA%\Connector Foundry` on
 Windows.
+
+[AI agents](AI_AGENTS.md) lists the tools an agent gets, and the two ways an agent reaches the app
+in a browser, with no desktop app.
 
 ## Build it yourself
 

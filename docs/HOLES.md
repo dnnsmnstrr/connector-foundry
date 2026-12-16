@@ -120,8 +120,8 @@ downloads the STL; `?` lists every shortcut. The
 model and its holes come back after a reload or a relaunch (the app keeps the workspace in this
 browser), but the undo history does not: the first undo after reopening stays within this session.
 
-**AI agents.** An agent the app is open to (a browser's with WebMCP, or a coding agent in the
-[desktop app](DESKTOP.md#let-coding-agents-use-it)) drills by position rather than by a click: a
+**AI agents.** An agent the app is open to (a browser's with WebMCP, or a coding agent: see
+[AI agents](AI_AGENTS.md)) drills by position rather than by a click: a
 side of the model (top, bottom, front, back, left or right) and the two coordinates across it, in
 the model's own millimetres. Each hole starts on the first surface that side shows at the spot,
 so a spot inside an open bin lands on its floor. It gets the type under **New holes**, or one the

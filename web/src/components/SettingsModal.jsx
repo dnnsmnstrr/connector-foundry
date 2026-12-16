@@ -5,6 +5,7 @@ import { useSlicerChoice } from "../hooks/useSlicerChoice.js";
 import { groupBySystem, resolveSystemOrder } from "../lib/catalogueUtils.js";
 import { GUIDES_URL, REPO_URL } from "../lib/commandCatalog.js";
 import { desktopBridge } from "../lib/desktopBridge.js";
+import { isNativeApp } from "../lib/nativeApp.js";
 import { SETTINGS_EXTENSION, downloadSettings, importSettingsFile } from "../lib/settingsBackup.js";
 import {
   GRID_SNAP_DEFAULT,
@@ -35,7 +36,7 @@ import {
 import DecimalInput from "./DecimalInput.jsx";
 import GitHubMark from "./GitHubMark.jsx";
 import InfoTip from "./InfoTip.jsx";
-import McpSettings from "./McpSettings.jsx";
+import AgentSettings from "./AgentSettings.jsx";
 import Modal from "./Modal.jsx";
 import UpdateSettings from "./UpdateSettings.jsx";
 
@@ -64,15 +65,18 @@ import UpdateSettings from "./UpdateSettings.jsx";
 // is the window's title bar, leaves the link out (App.jsx). `onInstall`,
 // given while the app can be installed from this browser (lib/webApp.js),
 // is "Install the app" at the top of General: App closes Settings and
-// shows the browser's dialog or the platform's steps.
+// shows the browser's dialog or the platform's steps. `initialSection` is
+// the section the dialog opens on, for a command that means one of them.
 
-// The sections in the list's order. Coding agents and Updates are the
-// desktop app's (McpSettings.jsx, UpdateSettings.jsx), left out elsewhere.
+// The sections in the list's order. AI agents (AgentSettings.jsx) is in a
+// browser and the desktop app, each with its own way in for an agent, and
+// left out of the store apps, which have none. Updates is the desktop
+// app's (UpdateSettings.jsx).
 const SECTIONS = [
   { id: "general", label: "General" },
   { id: "printer", label: "Printer" },
   { id: "parts", label: "Part list" },
-  { id: "agents", label: "Coding agents" },
+  { id: "agents", label: "AI agents" },
   { id: "updates", label: "Updates" },
 ];
 
@@ -83,9 +87,17 @@ const SECTIONS = [
  *   onClose: () => void,
  *   onShowShortcuts: () => void,
  *   onInstall?: () => void,
+ *   initialSection?: string,
  * }} props
  */
-export default function SettingsModal({ parts, globalDefaults, onClose, onShowShortcuts, onInstall }) {
+export default function SettingsModal({
+  parts,
+  globalDefaults,
+  onClose,
+  onShowShortcuts,
+  onInstall,
+  initialSection,
+}) {
   const [saved, setSaved] = useState(() => getGlobalOverrides());
   const [benchFollows, setBenchFollows] = useState(getBenchFollowsLibrary);
   const [openDirectly, setOpenDirectly] = useState(getOpenAppDirectly);
@@ -226,14 +238,18 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
   const desktop = document.documentElement.classList.contains("desktop");
 
   // --- Sections ---
-  // The two the desktop app adds are listed by what its bridge has, not by
-  // their status, which arrives a moment after the dialog opens: the list
-  // must not grow under the pointer.
+  // Updates is listed by what the desktop app's bridge has, not by its
+  // status, which arrives a moment after the dialog opens: the list must
+  // not grow under the pointer.
   const bridge = desktopBridge();
   const sections = SECTIONS.filter(
-    (s) => (s.id !== "agents" || bridge?.mcp) && (s.id !== "updates" || bridge?.updates),
+    (s) => (s.id !== "agents" || !isNativeApp()) && (s.id !== "updates" || bridge?.updates),
   );
-  const [section, setSection] = useState("general");
+  // The palette's "AI agents…" opens on its section; a name that is no
+  // section here opens on General.
+  const [section, setSection] = useState(() =>
+    sections.some((s) => s.id === initialSection) ? /** @type {string} */ (initialSection) : "general",
+  );
   const navRef = useRef(null);
 
   // The ARIA tabs pattern, as components/DrawerTabs.jsx has it: one tab in
@@ -708,7 +724,7 @@ export default function SettingsModal({ parts, globalDefaults, onClose, onShowSh
             </>
           )}
 
-          {section === "agents" && <McpSettings />}
+          {section === "agents" && <AgentSettings />}
 
           {section === "updates" && <UpdateSettings />}
         </div>

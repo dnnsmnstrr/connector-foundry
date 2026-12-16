@@ -47,6 +47,7 @@ export const DOC_GROUPS = [
       { file: "JOINTS.md", slug: "joints", label: "Joints" },
       { file: "OVERRIDES.md", slug: "overrides", label: "User overrides" },
       { file: "INTEROP.md", slug: "interop", label: "Other tools" },
+      { file: "AI_AGENTS.md", slug: "ai-agents", label: "AI agents" },
     ],
   },
   {
@@ -427,6 +428,23 @@ export function buildDocs() {
   if (fs.existsSync(VIDEO_THUMBS))
     fs.cpSync(VIDEO_THUMBS, path.join(DOCS_OUT, "img", "videos"), { recursive: true });
   return [path.relative(path.resolve(__dirname, ".."), index), ...written];
+}
+
+/**
+ * The guides as a list to read rather than pages to open: each group's
+ * title, and each guide's slug, name and opening line. For llms.txt
+ * (site-meta.mjs), which tells an AI agent what there is to read.
+ * @returns {{ title: string, docs: { slug: string, label: string, lede: string }[] }[]}
+ */
+export function guideSummaries() {
+  return DOC_GROUPS.map((group) => ({
+    title: group.title,
+    docs: group.docs.map((doc) => ({
+      slug: doc.slug,
+      label: doc.label,
+      lede: renderGuide(fs.readFileSync(path.join(DOCS_SOURCE, doc.file), "utf8")).lede,
+    })),
+  }));
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

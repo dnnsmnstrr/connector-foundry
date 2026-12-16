@@ -333,6 +333,14 @@ before.
   landing page a schema.org `SoftwareApplication` description. The 404 page is `noindex`. The
   build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page and every
   published guide. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
+  For AI agents it writes two more: `llms.txt` (the site as a page of Markdown: what it is, how an
+  agent works the app, every guide with its opening line) and `/.well-known/ai-catalog.json`, which
+  lists the desktop app's MCP server by the server card the app itself would serve
+  (`desktop/mcp-card.cjs`, `mcp-server.cjs`'s `serverCard()`). GitHub Pages serves the catalogue as
+  `application/json`, not the `application/ai-catalog+json` its spec prefers, and the deploy has to
+  be told to keep the dot-folder (`deploy-web.yml`'s `include-hidden-files`). `ORIGIN_TRIALS` there
+  is the list of origin-trial tokens the app's page carries (none until someone registers the site
+  for one: WebMCP's would switch the app's tools on for every Chrome that opens it).
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
   change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
@@ -394,9 +402,10 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/hooks/useCommands.js` | `useCommands(source, build)`: a component offers commands while mounted, its latest `build` called only when an open palette collects; `useCommandHome()`, what Mod+K opens on an empty tab (its own picker); `usePaletteShortcut()`, the Mod+K listener |
 | `src/lib/hotkeys.js` | User hotkeys: `parseChord()` (Mod plus Shift or Alt plus a letter or digit), `chordOf()` a keydown (falling back to `e.code` where Option or Shift changes `e.key`), and `hotkeyProblem()` against the app's, the desktop menu's and the browser's chords (`RESERVED_CHORDS`) |
 | `src/lib/userCommands.js`, `hooks/useUserCommands.js` | The user's own commands and their aliases and hotkeys for built-in ones — a validated store (`checkUserCommands()`, entry by entry), the action kinds (`ACTION_KINDS`: open a part with parameters in a tab, a bench preset, a hole type, a link, a tab, a built-in command), and the hook that lists them, puts the bindings on the registry and listens for the hotkeys; App.jsx runs each kind. No editor yet (see the Shell section) |
-| `src/lib/webmcp.js`, `hooks/useWebMcp.js` | The app's WebMCP tools for the browser's AI agent, pure and Node-tested: `getModelContext()` (the draft's `document.modelContext`, else Chrome's early-preview `navigator.modelContext`), `registerTools()` (each API's registration, unregistration and result shape; a failure is a result with a message, not a rejection) and `createAppTools()` — `list_commands` / `run_command` over the command registry, `search_parts`, `open_part`, `attach_part`, `add_holes`, `get_app_state` and `load_bench`, every input checked; `tabBridge`, where the mounted tab hands over its preview status, (the Bench) its open slots and attach, and (Holes) its model's box and drill. `useWebMcp()` registers the tools once from App and reads App's latest state through a ref; `useWebMcpTab()` is how Library, the Bench and Holes fill the bridge (see the Shell section) |
+| `src/lib/webmcp.js`, `hooks/useWebMcp.js` | The app's WebMCP tools for the browser's AI agent, pure and Node-tested: `getModelContexts()` (the draft's `window.toolManager`, else Chrome 150 to 159's `document.modelContext`, else the early preview's `navigator.modelContext`; `hasBrowserWebMcp()` says whether any is there), `registerTools()` (each API's registration, unregistration and result shape; a failure is a result with a message, not a rejection), `toolsHold` (asks the browser to wait for the tools before its agent first looks), `agentActivity` (which tools are on offer and the last call, for Settings) and `createAppTools()` — `list_commands` / `run_command` over the command registry, `search_parts`, `open_part`, `attach_part`, `add_holes`, `get_app_state` and `load_bench`, every input checked; `tabBridge`, where the mounted tab hands over its preview status, (the Bench) its open slots and attach, and (Holes) its model's box and drill. `useWebMcp()` registers the tools once from App and reads App's latest state through a ref; `useAgentActivity()` is the activity store as a hook; `useWebMcpTab()` is how Library, the Bench and Holes fill the bridge (see the Shell section) |
 | `desktop/updates.cjs`, `update-manifest.cjs`, `web-bundle.cjs`, `shell.cjs`, `scripts/release-manifest.mjs`, `web-bundle.mjs`, `shell-hash.mjs`; `src/lib/desktopUpdates.js`, `hooks/useDesktopUpdates.js`, `components/UpdateNotice.jsx`, `components/UpdateSettings.jsx` | The desktop app updating itself from GitHub releases (see the Shell section): the check, download, verification and install in the main process, the Electron-free half (the update-file table, manifest checks, the macOS swap script; Node-tested) and the release job's `latest.json` writer that shares it; on the page, one status store, so progress re-renders only the nav's notice and Settings → Updates, and the palette's update commands |
-| `desktop/mcp.cjs`, `mcp-server.cjs`, `preload.cjs`; `src/lib/desktopBridge.js`, `hooks/useDesktopMcp.js`, `components/McpSettings.jsx` | Coding agents in the desktop app (see the Shell section): the MCP server (plain Node, Node-tested), its Settings switch and the window's tool calls in the main process, the preload's `window.foundryDesktop`; on the page, the bridge's types with the Claude Code command and JSON config it copies, the live status, and Settings → Coding agents |
+| `desktop/mcp.cjs`, `mcp-server.cjs`, `mcp-card.cjs`, `preload.cjs`; `src/lib/desktopBridge.js`, `hooks/useDesktopMcp.js`, `components/McpSettings.jsx` | Coding agents in the desktop app (see the Shell section): the MCP server (plain Node, Node-tested), who it says it is (its names, port and server card, which the website's build reads too), its Settings switch and the window's tool calls in the main process, the preload's `window.foundryDesktop`; on the page, the bridge's types, the live status, and the server's part of Settings → AI agents (the switch, the address and token, the setup for the chosen agent, the export folder) |
+| `src/lib/agentSetup.js`, `components/AgentSettings.jsx` | How an agent is set up, as text to copy, pure and Node-tested: `MCP_CLIENTS` and `mcpSetup()` (the desktop server for Claude Code, Codex, Gemini CLI and as an `mcpServers` entry; `canSetUp()` refuses a status whose address or token is not the server's kind), `devtoolsClaudeCommand()` / `devtoolsJsonConfig()` / `devtoolsPrompt()` (Chrome DevTools for agents with WebMCP on, the coding agent's way into the app in a browser), the guide's address and Chrome's flag. Settings → AI agents shows which way in is open: in a browser, whether it takes the page's tools and the setup for a coding agent; in the desktop app, `McpSettings`; under both, what agents have done since the app opened |
 | `desktop/slicer.cjs`, `hooks/useSlicerOpen.js` | Opening a rendered model straight in a desktop slicer from the desktop app: writes a temporary 3MF file (every body in one file on the Bench) under its own name in a fresh temp folder, hands it to the slicer chosen in Settings → Printer when the page names one by its id and it is still installed, otherwise to the system's `.3mf` handler (`shell.openPath()`), and falls back to launching an installed slicer (OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer, UltiMaker Cura) if no default handler is associated. `listInstalledSlicers()` is what Settings offers, ids and names only (`desktopBridge.js`'s `listDesktopSlicers()`); the page never names a path |
 | `src/hooks/useSlicerChoice.js` | The desktop app's Default slicer, for Settings' row and the palette's page: the installed slicers (asked for again when the window is focused) and the chosen one, live from `uiPrefs.js`. A stored choice that is not installed reads as the system's own and is kept |
 | `desktop/solidcraft.cjs`, `hooks/useSolidCraftSend.js` | Sending a rendered model to a running [SolidCraft](https://github.com/tangency-labs/solidcraft) from the desktop app: reads the port and the launch's token SolidCraft writes to its control folder, writes the same temporary 3MF as the slicer hand-off, and asks SolidCraft's control channel (one JSON line over a loopback socket) to insert it into the active design with `file.insert_mesh`. Every failure (SolidCraft not running, its agent connection off, a refusal) is an answer the page shows, and the socket is Node-tested against a stand-in server |
@@ -469,7 +478,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
 | `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
-| `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`; drawing the preview picture; the 404 page |
+| `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`, `llms.txt`, the AI catalog and the app page's origin-trial tokens; drawing the preview picture; the 404 page |
 
 ## Shell (`src/App.jsx`)
 
@@ -576,8 +585,17 @@ screen.
   `"connector-foundry.userCommands": "{\"version\":1,\"commands\":[{\"id\":\"bin\",\"title\":\"My bin\",\"hotkey\":\"Mod+Shift+L\",\"action\":{\"kind\":\"open-part\",\"partId\":\"gridfinity/bin\",\"params\":{\"gridx\":2},\"target\":\"library\"}}]}"`.
   A new kind is a `check` in `ACTION_KINDS` and a runner in App.jsx's `useUserCommands()` call.
 - **WebMCP** (`lib/webmcp.js`, [the draft](https://webmachinelearning.github.io/webmcp/)): where
-  the browser has an AI agent that takes a page's tools, App registers seven (`hooks/useWebMcp.js`),
-  once, with an `AbortSignal` that unregisters them on unmount. Two of them are the palette:
+  the browser has an AI agent that takes a page's tools, App registers eight (`hooks/useWebMcp.js`),
+  once, with an `AbortSignal` that unregisters them on unmount. Three versions of the API are in
+  use and `registerTools()` writes each its own: the draft's `window.toolManager`, with a tool's
+  title, description and schemas under `naturalLanguageProperties`; Chrome 150 to 159's
+  `document.modelContext`, with them beside the name; and the early preview's
+  `navigator.modelContext`. Every tool has an `outputSchema` (the draft requires one, and an agent
+  may refuse a result that does not fit it; a unit test runs each tool and checks) and
+  `readOnlyHint` where it changes nothing. `main.jsx` asks the browser to hold its agent's first
+  look until the tools are in (`toolsHold`, `waitForToolsUntil()`), since they wait for the
+  catalogue. Settings → AI agents (`components/AgentSettings.jsx`) reads `agentActivity`: the
+  tools each side took and the last call. Two of the tools are the palette:
   `list_commands` walks the registry and its pages as the palette does (`within` is the stack of
   ids, a `query` ranks with `rankCommands()`), and `run_command` runs a command's action by
   title, so every command a source offers reaches agents with no more work — except an action
@@ -614,12 +632,21 @@ screen.
   its only line to the main process, exposes `window.foundryDesktop`: a `modelContext` shaped like
   Chrome's early preview, which `getModelContexts()` finds beside the browser's, so the page
   registers its tools there too; and the Settings switch (`hooks/useDesktopMcp.js`,
-  `components/McpSettings.jsx`, the palette's `app.mcp*` commands). The preload sends the tools'
+  `components/McpSettings.jsx`, the palette's `app.mcp*` commands; `lib/agentSetup.js` writes the
+  setup out for each agent). The preload sends the tools'
   descriptions to the main process and runs a call there by id; the main process accepts those
   messages only from the app's own page in its window. `mcp-server.cjs` is plain Node (`http`, no
-  dependency) speaking Streamable HTTP in MCP's initialize-based revisions (2025-03-26 to
-  2025-11-25), one JSON response per request, no sessions and no GET stream; it is tested on its
-  own and was checked against the reference SDK's client. Off by default; turned on, it listens on
+  dependency) speaking Streamable HTTP in two eras at one address: the stateless 2026-07-28
+  revision (`server/discover`, the version and client in each request's `_meta`, the
+  `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers held to the body, `resultType` and
+  cache hints on results) and, for a request that names no such version, the initialize-based
+  revisions (2025-03-26 to 2025-11-25). One JSON response per request, no sessions and no GET
+  stream. Tools carry `outputSchema` and MCP's hints (`readOnlyHint`, and `destructiveHint` /
+  `idempotentHint` from a tool's `mcpHints`), results `structuredContent`. `GET /mcp/server-card`
+  answers with the server's card (the Server Cards extension) without the token, to a program on
+  this computer only: no CORS header, unlike the extension asks, because a web page that could
+  read it would learn the app is running. It is tested on its own and was checked against the
+  reference SDKs' clients (1.32 for the older revisions, 2.5 for the stateless one). Off by default; turned on, it listens on
   127.0.0.1 at a fixed port (`mcp.json`'s `port`, 47811), refuses a request with an Origin header
   or another Host before it looks at the token (DNS rebinding), and wants `Authorization: Bearer
   <token>`, 32 random bytes kept in the profile's `mcp.json` (mode 0600) until **New token…**. A
