@@ -29,8 +29,7 @@ import { DrawerTabList } from "./DrawerTabs.jsx";
 // it, goes under the sheet then rather than over its content.
 //
 // With `tabs` (a phone's Library and Holes: components/DrawerTabs.jsx),
-// the tab list is part of the handle, a row under the grip in place of
-// the title it would only repeat. It stays in sight while the sheet is
+// the tab list is part of the handle, a row under the grip. It stays in sight while the sheet is
 // closed, and a tap on a tab opens the sheet on that tab, so either of
 // them is one tap away. The closed rest is measured to the row's foot.
 // The grip is short there, so the row drags the sheet too: a press on a
@@ -105,9 +104,10 @@ function placeSheet(aside, height, rests, animate) {
  * }} props
  */
 export default function SidebarToggle({ collapsed, onToggle, title, tabs }) {
-  // `title`: what the sheet holds ("Part list"), shown on the handle in
-  // the narrow layout and read in its label there; `tabs`: the sheet's
-  // tabs, on the handle in place of the title (the narrow layout only).
+  // `title`: what the sheet holds ("Part list"), read in the handle's
+  // label (the handle shows only its grip: the sheet's own heading says
+  // what is in it); `tabs`: the sheet's tabs, a row under the grip (the
+  // narrow layout only).
   const drawer = useDrawerLayout();
   const hasTabs = Boolean(tabs);
   const buttonRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -312,7 +312,6 @@ export default function SidebarToggle({ collapsed, onToggle, title, tabs }) {
       <span className="sidebar-toggle-chevron" aria-hidden="true">
         {collapsed ? "»" : "«"}
       </span>
-      <span className="sidebar-toggle-text">{title}</span>
     </button>
   );
   if (!tabbed) return handle;

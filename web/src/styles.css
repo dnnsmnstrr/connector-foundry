@@ -537,10 +537,9 @@ textarea {
   color: var(--text-2);
 }
 
-/* Chevron on desktop (the sidebar is a column); on a phone the grip and
-   the sheet's name (it's a bottom drawer, so "«" would point the wrong
-   way): the narrow layout below swaps them. */
-.sidebar-toggle-text,
+/* Chevron on desktop (the sidebar is a column); on a phone the grip (it's
+   a bottom drawer, so "«" would point the wrong way): the narrow layout
+   below swaps them. */
 .sidebar-toggle-grip {
   display: none;
 }
@@ -4411,20 +4410,12 @@ a.bench-modal-header-button {
     display: none;
   }
 
-  :root:not(.desktop) .sidebar-toggle-text {
-    display: inline;
-  }
-
   /* With tabs under it (SidebarToggle.jsx), the handle is only its grip:
      the tabs say what the sheet holds, and they sit right under it, closed
      or open, pinned there while the panel scrolls. */
   :root:not(.desktop) .sidebar-toggle.has-tabs {
     height: 1.5rem;
     margin-bottom: 0;
-  }
-
-  :root:not(.desktop) .sidebar-toggle.has-tabs .sidebar-toggle-text {
-    display: none;
   }
 
   /* The row drags the sheet as the grip does (SidebarToggle.jsx): the
