@@ -10,9 +10,12 @@ import { surfaceCaster } from "../../src/lib/holesRender.js";
 import { createHolesDoc } from "../../src/lib/screwHoles.js";
 import { getPreset } from "../../src/lib/screwPresets.js";
 import {
+  createAgentActivity,
   createAppTools,
   createTabBridge,
+  createToolsHold,
   getModelContexts,
+  hasBrowserWebMcp,
   registerTools,
   toolError,
   toolResult,
@@ -140,7 +143,30 @@ function tools(deps) {
 
 // --- Finding the API and registering ----------------------------------------
 
-test("the draft's document.modelContext before the preview's navigator.modelContext, and the desktop's too", () => {
+test("the draft's window.toolManager before Chrome's document.modelContext, which keeps the agent's side", () => {
+  const manager = { registerTool() {} };
+  const chrome = { registerTool() {}, getTools() {} };
+  const preview = { registerTool() {} };
+  assert.deepEqual(
+    getModelContexts({ modelContext: chrome }, { modelContext: preview }, null, { toolManager: manager }),
+    [{ context: manager, mcp: false, nested: true }],
+  );
+  // The draft's document.modelContext has getTools() and executeTool(), and nothing to register with.
+  assert.deepEqual(
+    getModelContexts({ modelContext: { getTools() {} } }, {}, null, { toolManager: manager }),
+    [{ context: manager, mcp: false, nested: true }],
+  );
+  assert.deepEqual(getModelContexts({ modelContext: chrome }, {}, null, { toolManager: {} }), [
+    { context: chrome, mcp: false },
+  ]);
+  assert.equal(hasBrowserWebMcp({}, {}, { toolManager: manager }), true);
+  assert.equal(hasBrowserWebMcp({ modelContext: chrome }, {}, {}), true);
+  assert.equal(hasBrowserWebMcp({}, { modelContext: preview }, {}), true);
+  assert.equal(hasBrowserWebMcp({}, {}, {}), false);
+  assert.equal(hasBrowserWebMcp(undefined, undefined, undefined), false);
+});
+
+test("Chrome's document.modelContext before the preview's navigator.modelContext, and the desktop's too", () => {
   const draft = { registerTool() {} };
   const preview = { registerTool() {} };
   const desktop = { modelContext: { registerTool() {} } };
@@ -214,6 +240,18 @@ test("the draft gets each tool with the signal, and plain results", async () => 
     assert.match(tool.name, /^[A-Za-z0-9_.-]{1,128}$/);
     assert.ok(tool.description.length > 40, tool.name);
     assert.equal(tool.inputSchema.type, "object");
+    // What a result looks like, a failed call's included.
+    assert.equal(tool.outputSchema.type, "object", tool.name);
+    assert.equal(tool.outputSchema.properties.error.type, "string", tool.name);
+    assert.equal(tool.naturalLanguageProperties, undefined);
+    // MCP's hints are for MCP: a browser's dictionary has no such members.
+    assert.deepEqual(
+      Object.keys(tool.annotations).filter(
+        (key) => !/^(readOnly|untrustedContent|consequential)Hint$/.test(key),
+      ),
+      [],
+      tool.name,
+    );
   }
   const list = registered.find((r) => r.tool.name === "search_parts").tool;
   const result = await list.execute({ query: "board" });
@@ -225,6 +263,147 @@ test("the draft gets each tool with the signal, and plain results", async () => 
   const run = registered.find((r) => r.tool.name === "run_command").tool;
   assert.deepEqual(await run.execute({}), { error: '"id" is required.' });
   assert.deepEqual(await run.execute("app.settings"), { error: "The input has to be an object." });
+});
+
+test("the draft's toolManager gets each tool's description, schemas and annotations under naturalLanguageProperties", async () => {
+  const registered = [];
+  const context = {
+    registerTool(tool, options) {
+      registered.push({ tool, options });
+      return Promise.resolve();
+    },
+  };
+  const controller = new AbortController();
+  const { deps } = sampleDeps();
+  const calls = [];
+  const kept = await registerTools(
+    { context, mcp: false, nested: true },
+    createAppTools(() => deps),
+    controller.signal,
+    { onCall: (name, ok) => calls.push([name, ok]) },
+  );
+  assert.equal(kept.length, 8);
+  for (const { tool, options } of registered) {
+    assert.equal(options.signal, controller.signal);
+    // The dictionary's members, and no others: the rest is one level down.
+    assert.deepEqual(Object.keys(tool).sort(), ["execute", "name", "naturalLanguageProperties"]);
+    const described = tool.naturalLanguageProperties;
+    assert.equal(typeof described.title, "string", tool.name);
+    assert.ok(described.description.length > 40, tool.name);
+    assert.equal(described.inputSchema.type, "object", tool.name);
+    // Required by the draft's dictionary: registerTool() rejects a tool without one.
+    assert.equal(described.outputSchema.type, "object", tool.name);
+    assert.equal(typeof described.annotations, "object", tool.name);
+    // What the browser serializes: plain JSON, nothing it would throw on.
+    assert.deepEqual(JSON.parse(JSON.stringify(described)), described, tool.name);
+  }
+  const state = registered.find((r) => r.tool.name === "get_app_state").tool;
+  assert.deepEqual(state.naturalLanguageProperties.annotations, {
+    readOnlyHint: true,
+    untrustedContentHint: true,
+  });
+  // The draft's execute gets the input and { signal }, and answers with a plain value.
+  const search = registered.find((r) => r.tool.name === "search_parts").tool;
+  const result = await search.execute({ query: "board" }, { signal: new AbortController().signal });
+  assert.deepEqual(
+    result.parts.map((p) => p.id),
+    ["opengrid/board"],
+  );
+  const run = registered.find((r) => r.tool.name === "run_command").tool;
+  assert.deepEqual(await run.execute({}, { signal: new AbortController().signal }), {
+    error: '"id" is required.',
+  });
+  assert.deepEqual(calls, [
+    ["search_parts", true],
+    ["run_command", false],
+  ]);
+});
+
+test("every result an agent gets fits its tool's output schema's members", async () => {
+  // Not a validator: the schemas name what a result may have, and a result
+  // with a member its schema leaves out is a schema someone forgot to update.
+  const { deps } = sampleDeps({
+    benchSession: () => ({ assembly: sampleAssembly(), importedParts: samplePartsById() }),
+  });
+  const all = tools(deps);
+  const results = {
+    list_commands: await all.list_commands.execute({}, {}),
+    run_command: await all.run_command.execute({ id: "app.settings" }, {}),
+    search_parts: await all.search_parts.execute({}, {}),
+    open_part: await all.open_part.execute({ partId: "basics/plate" }, {}),
+    get_app_state: await all.get_app_state.execute({}, {}),
+    load_bench: await all.load_bench.execute({ config: (await all.get_app_state.execute({}, {})).bench }, {}),
+  };
+  for (const [name, result] of Object.entries(results)) {
+    const known = Object.keys(all[name].outputSchema.properties);
+    assert.deepEqual(
+      Object.keys(result).filter((key) => !known.includes(key)),
+      [],
+      name,
+    );
+  }
+});
+
+test("the page tells the browser its tools are coming, and lets it go once", async () => {
+  let waited = null;
+  const win = { toolManager: { waitForToolsUntil: (promise) => (waited = promise) } };
+  const hold = createToolsHold();
+  // Nothing to let go of yet, and nothing to tell a browser without it.
+  hold.release();
+  createToolsHold().start({}, {});
+  createToolsHold().start({ toolManager: { waitForToolsUntil: "no" } }, {});
+  hold.start(win, {});
+  let settled = false;
+  waited.then(() => (settled = true));
+  await Promise.resolve();
+  assert.equal(settled, false);
+  hold.release();
+  hold.release();
+  await waited;
+  assert.equal(settled, true);
+  // Chrome 159 keeps it on document.modelContext; the draft's toolManager wins where both are.
+  const asked = [];
+  createToolsHold().start({}, { modelContext: { waitForToolsUntil: () => asked.push("document") } });
+  createToolsHold().start(
+    { toolManager: { waitForToolsUntil: () => asked.push("manager") } },
+    { modelContext: { waitForToolsUntil: () => asked.push("document") } },
+  );
+  assert.deepEqual(asked, ["document", "manager"]);
+  // A frame that may not use tools throws; the page carries on.
+  createToolsHold().start(
+    {
+      toolManager: {
+        waitForToolsUntil() {
+          throw new DOMException("no", "NotAllowedError");
+        },
+      },
+    },
+    {},
+  );
+});
+
+test("what Settings shows of agents: the tools each taker kept and the calls made", () => {
+  const activity = createAgentActivity();
+  let heard = 0;
+  const off = activity.subscribe(() => (heard += 1));
+  assert.deepEqual(activity.get(), { browserTools: [], desktopTools: [], calls: 0, last: null });
+  activity.registered(false, ["get_app_state"]);
+  activity.registered(true, ["get_app_state", "run_command"]);
+  const before = activity.get();
+  activity.called("run_command", false);
+  const after = activity.get();
+  // A new object each change, as useSyncExternalStore needs; the same one between changes.
+  assert.notEqual(after, before);
+  assert.equal(activity.get(), after);
+  assert.deepEqual(after.browserTools, ["get_app_state"]);
+  assert.deepEqual(after.desktopTools, ["get_app_state", "run_command"]);
+  assert.equal(after.calls, 1);
+  assert.equal(after.last.name, "run_command");
+  assert.equal(after.last.ok, false);
+  assert.equal(heard, 3);
+  off();
+  activity.called("get_app_state", true);
+  assert.equal(heard, 3);
 });
 
 test("the preview gets MCP-shaped results and is told to unregister", async () => {
@@ -246,7 +425,10 @@ test("the preview gets MCP-shaped results and is told to unregister", async () =
     controller.signal,
   );
   const ok = await registered.get("run_command").execute({ id: "app.settings" });
-  assert.deepEqual(ok, { content: [{ type: "text", text: '{"ran":"Open Settings","action":"Open"}' }] });
+  assert.deepEqual(ok, {
+    content: [{ type: "text", text: '{"ran":"Open Settings","action":"Open"}' }],
+    structuredContent: { ran: "Open Settings", action: "Open" },
+  });
   const failed = await registered.get("run_command").execute({ id: "nope" });
   assert.equal(failed.isError, true);
   assert.match(failed.content[0].text, /There is no command "nope"/);
@@ -283,6 +465,7 @@ test("the desktop app's agents save a Download command's file, with no dialog, a
   const run = register(true);
   assert.equal(run.inputSchema.properties.saveTo.type, "string");
   assert.deepEqual(run.inputSchema.required, ["id"]);
+  assert.equal(run.outputSchema.properties.saved.type, "string");
   const saved = [];
   const saveFile = async (bytes, filename) => {
     saved.push({ text: new TextDecoder().decode(bytes), filename });
@@ -329,7 +512,26 @@ test("a handle with unregister() is used instead of unregisterTool", () => {
   assert.equal(unregistered, 8);
 });
 
-test("a tool the browser refuses is skipped; the rest are registered", (t) => {
+test("the desktop app's agents get MCP's hints for the tools that change something", () => {
+  const { deps } = sampleDeps();
+  const registered = new Map();
+  const context = { registerTool: (tool) => (registered.set(tool.name, tool), { unregister() {} }) };
+  registerTools(
+    { context, mcp: true, desktop: true },
+    createAppTools(() => deps),
+    new AbortController().signal,
+  );
+  const hints = (name) => registered.get(name).annotations;
+  assert.deepEqual(hints("get_app_state"), { readOnlyHint: true, untrustedContentHint: true });
+  // Adds only; a second call adds a second part.
+  assert.deepEqual(hints("attach_part"), { destructiveHint: false });
+  assert.deepEqual(hints("add_holes"), { destructiveHint: false, idempotentHint: true });
+  assert.deepEqual(hints("load_bench"), { destructiveHint: true, idempotentHint: true });
+  // Whatever the palette can: MCP's defaults (may destroy) stand.
+  assert.deepEqual(hints("run_command"), {});
+});
+
+test("a tool the browser refuses is skipped; the rest are registered", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
   const names = [];
   const context = {
@@ -340,14 +542,17 @@ test("a tool the browser refuses is skipped; the rest are registered", (t) => {
     },
   };
   const { deps } = sampleDeps();
-  registerTools(
+  const kept = await registerTools(
     { context, mcp: false },
     createAppTools(() => deps),
     new AbortController().signal,
   );
   assert.equal(names.length, 7);
   assert.ok(!names.includes("run_command"));
-  assert.equal(warn.mock.callCount(), 1);
+  // Both refusals warned of, and neither among the tools it kept.
+  assert.equal(warn.mock.callCount(), 2);
+  assert.equal(kept.length, 6);
+  assert.ok(!kept.includes("run_command") && !kept.includes("open_part"));
 });
 
 test("an aborted signal registers nothing", () => {
@@ -363,7 +568,12 @@ test("an aborted signal registers nothing", () => {
 
 test("results and failures in each API's shape", () => {
   assert.deepEqual(toolResult({ a: 1 }, false), { a: 1 });
-  assert.deepEqual(toolResult({ a: 1 }, true), { content: [{ type: "text", text: '{"a":1}' }] });
+  assert.deepEqual(toolResult({ a: 1 }, true), {
+    content: [{ type: "text", text: '{"a":1}' }],
+    structuredContent: { a: 1 },
+  });
+  // Structured content is an object's: a bare value goes as text alone.
+  assert.deepEqual(toolResult("done", true), { content: [{ type: "text", text: '"done"' }] });
   assert.deepEqual(toolError("No.", false), { error: "No." });
   assert.deepEqual(toolError("No.", true), { content: [{ type: "text", text: "No." }], isError: true });
 });

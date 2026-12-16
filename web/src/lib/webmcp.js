@@ -29,16 +29,22 @@
 // is more than a person could do with the same tab open, and every change
 // to a bench is an undo step.
 //
-// Two versions of the API are in the wild. The draft has
-// document.modelContext, registerTool(tool, { signal }) and a result of
-// any JSON-ready value. Chrome's early preview (146–149) had
-// navigator.modelContext, unregistered with unregisterTool(name) or the
-// handle registerTool returned, and took MCP's result shape
-// ({ content: [{ type: "text", text }] }). The desktop app has a third
-// taker, shaped like the preview: its preload's modelContext
+// Three versions of the API are in the wild. The draft, as of December
+// 2026, registers on window.toolManager: registerTool(tool, { signal }),
+// the tool's description, schemas and annotations together under
+// naturalLanguageProperties (an output schema is required there), and a
+// result of any JSON-ready value; document.modelContext is the agent's
+// side of it (getTools(), executeTool()). Chrome 150 to 159 has the draft
+// before that: registerTool on document.modelContext itself, the tool's
+// description and schemas beside its name. Chrome's early preview
+// (146–149) had navigator.modelContext, unregistered with
+// unregisterTool(name) or the handle registerTool returned, and took MCP's
+// result shape ({ content: [{ type: "text", text }] }). The desktop app
+// has a fourth taker, shaped like the preview: its preload's modelContext
 // (desktop/preload.cjs), through which the same tools reach coding agents
 // over MCP (desktop/mcp.cjs). getModelContexts() finds each there is, and
-// registerTools() speaks to each in its own terms.
+// registerTools() speaks to each in its own terms. browserApi() names the
+// browser's, for Settings to say whether an agent can reach the page.
 //
 // Only the desktop app's agents can export without a person: a browser's
 // download asks the user, and an agent there has nowhere to save but the
@@ -77,12 +83,15 @@ import { getPreset, specMatchesPreset } from "./screwPresets.js";
  * @typedef {object} ModelContextLike
  * @property {(tool: object, options?: { signal?: AbortSignal }) => any} registerTool
  * @property {(name: string) => void} [unregisterTool] the early preview's
+ * @property {(promise: Promise<unknown>) => void} [waitForToolsUntil] the draft's toolManager's
  */
 /**
  * @typedef {object} FoundModelContext
  * @property {ModelContextLike} context
  * @property {boolean} mcp the preview's terms (navigator.modelContext, the desktop bridge): MCP-shaped
  *   results, no signal — a handle or unregisterTool() to unregister with
+ * @property {boolean} [nested] the draft's window.toolManager: what describes the tool goes under
+ *   naturalLanguageProperties
  * @property {boolean} [desktop] the desktop app's bridge, whose calls can save files (ToolHost)
  */
 /**
@@ -97,7 +106,13 @@ import { getPreset, specMatchesPreset } from "./screwPresets.js";
  * @property {string} title
  * @property {string} description
  * @property {object} inputSchema
+ * @property {object} outputSchema what a result looks like (resultSchema()); the draft requires one, and
+ *   an agent may refuse a result that doesn't fit it
  * @property {{ readOnlyHint?: boolean, untrustedContentHint?: boolean, consequentialHint?: boolean }} annotations
+ *   WebMCP's
+ * @property {{ destructiveHint?: boolean, idempotentHint?: boolean }} [mcpHints] MCP's hints for a tool
+ *   that changes something, which WebMCP has no words for; they go to the desktop app's agents only.
+ *   Left out, MCP reads a tool as one that may destroy something
  * @property {Record<string, object>} [desktopInput] input properties only the desktop app's agents get
  *   (the main process reads them, desktop/mcp.cjs)
  * @property {(input: Record<string, unknown>, host: ToolHost) => any} execute returns the result, throws a
@@ -213,23 +228,30 @@ export function createTabBridge() {
 export const tabBridge = createTabBridge();
 
 /**
- * Where the page can register tools: the browser's WebMCP — the draft's,
- * else the preview's; none in most browsers, as of 2026, where Chrome has
- * it behind a flag or an origin trial — and, in the desktop app, its
- * bridge to coding agents. Empty in a browser without WebMCP.
+ * Where the page can register tools: the browser's WebMCP — the draft's
+ * window.toolManager, else Chrome 150 to 159's document.modelContext, else
+ * the preview's; none in most browsers, as of 2026, where Chrome has it
+ * behind a flag or an origin trial — and, in the desktop app, its bridge
+ * to coding agents. Empty in a browser without WebMCP. The newest the
+ * browser has wins: one that has toolManager keeps document.modelContext
+ * for the agent's side, with no registerTool on it.
  * @param {any} [doc]
  * @param {any} [nav]
  * @param {any} [desktop] the desktop app's window.foundryDesktop
+ * @param {any} [win]
  * @returns {FoundModelContext[]}
  */
 export function getModelContexts(
   doc = globalThis.document,
   nav = globalThis.navigator,
   desktop = desktopBridge(),
+  win = globalThis.window,
 ) {
   /** @type {FoundModelContext[]} */
   const found = [];
-  if (typeof doc?.modelContext?.registerTool === "function")
+  if (typeof win?.toolManager?.registerTool === "function")
+    found.push({ context: win.toolManager, mcp: false, nested: true });
+  else if (typeof doc?.modelContext?.registerTool === "function")
     found.push({ context: doc.modelContext, mcp: false });
   else if (typeof nav?.modelContext?.registerTool === "function")
     found.push({ context: nav.modelContext, mcp: true });
@@ -239,13 +261,35 @@ export function getModelContexts(
 }
 
 /**
+ * Whether this browser takes a page's tools, for Settings to say so: the
+ * desktop app's bridge doesn't count, it has its own switch.
+ * @param {any} [doc]
+ * @param {any} [nav]
+ * @param {any} [win]
+ * @returns {boolean}
+ */
+export function hasBrowserWebMcp(
+  doc = globalThis.document,
+  nav = globalThis.navigator,
+  win = globalThis.window,
+) {
+  return getModelContexts(doc, nav, null, win).length > 0;
+}
+
+/**
  * A tool's result as the API wants it: the draft's any JSON-ready value,
- * or MCP's text content.
+ * or MCP's — the value as text, and as it is beside that
+ * (structuredContent), which a tool with an output schema owes an MCP
+ * client.
  * @param {unknown} value
  * @param {boolean} mcp
  */
 export function toolResult(value, mcp) {
-  return mcp ? { content: [{ type: "text", text: JSON.stringify(value) }] } : value;
+  if (!mcp) return value;
+  return {
+    content: [{ type: "text", text: JSON.stringify(value) }],
+    ...(isObject(value) ? { structuredContent: value } : {}),
+  };
 }
 
 /**
@@ -266,26 +310,46 @@ export function toolError(message, mcp) {
  * @param {FoundModelContext} found
  * @param {AppTool[]} tools
  * @param {AbortSignal} signal
+ * @param {{ onCall?: (name: string, ok: boolean) => void }} [options] `onCall` hears of each call an
+ *   agent made and whether it worked, for Settings to show that one is at work
+ * @returns {Promise<string[]>} the names the taker kept, once each has answered
  */
-export function registerTools({ context, mcp, desktop = false }, tools, signal) {
+export function registerTools(
+  { context, mcp, nested = false, desktop = false },
+  tools,
+  signal,
+  options = {},
+) {
+  /** @type {Promise<string | null>[]} */
+  const kept = [];
   for (const tool of tools) {
-    if (signal.aborted) return;
-    const definition = {
-      name: tool.name,
+    if (signal.aborted) break;
+    const described = {
       title: tool.title,
       description: tool.description,
       inputSchema: desktop ? withDesktopInput(tool) : tool.inputSchema,
-      annotations: tool.annotations,
-      execute: async (/** @type {unknown} */ input, /** @type {unknown} */ client) => {
-        try {
-          return toolResult(await tool.execute(inputObject(input), desktop ? hostOf(client) : {}), mcp);
-        } catch (err) {
-          return toolError(messageOf(err), mcp);
-        }
-      },
+      outputSchema: tool.outputSchema,
+      // MCP's hints only where MCP is spoken: a browser's dictionary has no such members.
+      annotations: desktop ? { ...tool.annotations, ...tool.mcpHints } : tool.annotations,
     };
-    const refused = (/** @type {unknown} */ err) =>
-      console.warn(`WebMCP: the browser refused the tool "${tool.name}"`, err);
+    const execute = async (/** @type {unknown} */ input, /** @type {unknown} */ client) => {
+      try {
+        const value = await tool.execute(inputObject(input), desktop ? hostOf(client) : {});
+        options.onCall?.(tool.name, true);
+        return toolResult(value, mcp);
+      } catch (err) {
+        options.onCall?.(tool.name, false);
+        return toolError(messageOf(err), mcp);
+      }
+    };
+    const definition = nested
+      ? { name: tool.name, naturalLanguageProperties: described, execute }
+      : { name: tool.name, ...described, execute };
+    const refused = (/** @type {unknown} */ err) => {
+      // Aborted while the browser was still answering: the app left, nothing was refused.
+      if (!signal.aborted) console.warn(`WebMCP: the browser refused the tool "${tool.name}"`, err);
+      return null;
+    };
     let handle;
     try {
       // Not the signal where it isn't taken: the desktop bridge can't
@@ -297,7 +361,11 @@ export function registerTools({ context, mcp, desktop = false }, tools, signal) 
     }
     // The draft returns a promise (rejected for a name already taken),
     // and the abort signal unregisters; the others have to be told.
-    if (typeof handle?.then === "function") handle.then(undefined, refused);
+    kept.push(
+      typeof handle?.then === "function"
+        ? Promise.resolve(handle).then(() => tool.name, refused)
+        : Promise.resolve(tool.name),
+    );
     if (!mcp) continue;
     signal.addEventListener(
       "abort",
@@ -312,6 +380,102 @@ export function registerTools({ context, mcp, desktop = false }, tools, signal) 
       { once: true },
     );
   }
+  return Promise.all(kept).then((names) => names.filter((name) => name !== null));
+}
+
+/**
+ * Tells the browser that the page's tools are still on their way: the
+ * draft's toolManager.waitForToolsUntil(), so an agent that looks at the
+ * page as it loads waits for the list rather than finding it empty.
+ * start() as the page's script starts (main.jsx), release() once the tools
+ * are registered and have a catalogue to answer from (hooks/useWebMcp.js);
+ * the browser gives up waiting on its own after a while. Nothing where the
+ * browser has no such thing.
+ */
+export function createToolsHold() {
+  let release = () => {};
+  return {
+    /**
+     * @param {any} [win]
+     * @param {any} [doc] Chrome 159 has it on document.modelContext, behind a switch of its own
+     */
+    start(win = globalThis.window, doc = globalThis.document) {
+      const holder = [win?.toolManager, doc?.modelContext].find(
+        (taker) => typeof taker?.waitForToolsUntil === "function",
+      );
+      if (!holder) return;
+      const ready = new Promise((resolve) => {
+        release = () => resolve(undefined);
+      });
+      try {
+        holder.waitForToolsUntil(ready);
+      } catch {
+        // Not allowed here (a frame without the "tools" permission): no tools, nothing to wait for.
+      }
+    },
+    release() {
+      release();
+    },
+  };
+}
+
+// The one the app uses; tests make their own.
+export const toolsHold = createToolsHold();
+
+/**
+ * What Settings shows of agents at work (components/AgentSettings.jsx):
+ * the tools each taker kept, and the calls made since the page loaded.
+ * One for the page; a store rather than React state, since the tools are
+ * registered once, outside any render.
+ */
+export function createAgentActivity() {
+  /** @type {{ browserTools: string[], desktopTools: string[], calls: number, last: { name: string, ok: boolean, at: number } | null }} */
+  let state = { browserTools: [], desktopTools: [], calls: 0, last: null };
+  /** @type {Set<() => void>} */
+  const listeners = new Set();
+  const set = (/** @type {Partial<typeof state>} */ next) => {
+    state = { ...state, ...next };
+    for (const listener of listeners) listener();
+  };
+  return {
+    get: () => state,
+    /** @param {() => void} listener @returns {() => void} the unsubscribe */
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    /** @param {boolean} desktop @param {string[]} names */
+    registered(desktop, names) {
+      set(desktop ? { desktopTools: names } : { browserTools: names });
+    },
+    /** @param {string} name @param {boolean} ok */
+    called(name, ok) {
+      set({ calls: state.calls + 1, last: { name, ok, at: Date.now() } });
+    },
+  };
+}
+
+// The one the app uses; tests make their own.
+export const agentActivity = createAgentActivity();
+
+/**
+ * A tool's output schema: its result's members, and the one a failed call
+ * has instead (toolError()). Nothing is required and more is allowed — an
+ * agent may refuse a result that doesn't fit, and the checking that counts
+ * is on the way in.
+ * @param {Record<string, object>} properties
+ */
+function resultSchema(properties) {
+  return {
+    type: "object",
+    properties: {
+      error: {
+        type: "string",
+        description: "Why the call did nothing, when it failed. Nothing else is set then.",
+      },
+      ...properties,
+    },
+  };
 }
 
 /**
@@ -753,6 +917,39 @@ export function createAppTools(get) {
           },
         },
       },
+      outputSchema: resultSchema({
+        list: { type: "string", description: "The list's title." },
+        note: { type: "string", description: "What the list says about itself." },
+        error: { type: "string", description: "Why the call failed, or why the list has nothing to offer." },
+        commands: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", description: 'What run_command and "within" take.' },
+              title: { type: "string" },
+              section: { type: "string" },
+              subtitle: { type: "string" },
+              badge: { type: "string" },
+              checked: {
+                type: "boolean",
+                description: "The setting it toggles is on, or it is the choice in use.",
+              },
+              disabled: {
+                type: ["string", "boolean"],
+                description: "It can't run now: why, where the app says.",
+              },
+              opens: { type: "string", description: "It leads to a list of choices rather than running." },
+              actions: {
+                type: "array",
+                items: { type: "string" },
+                description: "Its actions' titles, the first the default.",
+              },
+            },
+          },
+        },
+        more: { type: "integer", description: "How many more there are past the limit." },
+      }),
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute(input) {
         const { registry } = get();
@@ -818,6 +1015,14 @@ export function createAppTools(get) {
             "where it went.",
         },
       },
+      outputSchema: resultSchema({
+        ran: { type: "string", description: "The command's title." },
+        action: { type: "string", description: "Which of its actions ran." },
+        saved: { type: "string", description: "Where the file it made was saved (the desktop app only)." },
+      }),
+      // Whatever the palette can: remove a part, reset a setting, and in
+      // the desktop app replace the file "saveTo" names. MCP's defaults
+      // (may destroy, not idempotent) say that already.
       annotations: {},
       execute(input, host) {
         const { registry } = get();
@@ -888,6 +1093,37 @@ export function createAppTools(get) {
           },
         },
       },
+      outputSchema: resultSchema({
+        parts: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", description: "What open_part and attach_part take." },
+              name: { type: "string" },
+              system: { type: "string" },
+              confidence: {
+                type: "string",
+                description: "How closely it is checked against its system's own parts.",
+              },
+              printNote: { type: "string" },
+              params: { type: "object", description: "Its parameters with their defaults." },
+              options: { type: "object", description: "The values a parameter is limited to, by parameter." },
+              minimums: { type: "object", description: "The least a number may be, by parameter." },
+              maximums: { type: "object", description: "The most a number may be, by parameter." },
+              variants: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { name: { type: "string" }, params: { type: "object" } },
+                },
+                description: "Named sets of parameters.",
+              },
+            },
+          },
+        },
+        more: { type: "integer", description: "How many more matched past the limit." },
+      }),
       annotations: { readOnlyHint: true },
       execute(input) {
         const parts = get().parts;
@@ -924,7 +1160,19 @@ export function createAppTools(get) {
         },
         required: ["partId"],
       },
+      outputSchema: resultSchema({
+        opened: {
+          type: ["string", "boolean"],
+          description: "The part's name, or false when the user kept what they had.",
+        },
+        tab: { type: "string", enum: TABS },
+        reason: { type: "string", description: "Why it wasn't opened." },
+        note: { type: "string", description: "Parameters given that the part doesn't list." },
+      }),
+      // Replaces what a tab shows, a bench or placed holes only once the
+      // user agreed; the same call twice ends in the same place.
       annotations: {},
+      mcpHints: { destructiveHint: false, idempotentHint: true },
       execute(input) {
         const deps = get();
         const part = catalogPart(input);
@@ -973,7 +1221,20 @@ export function createAppTools(get) {
         },
         required: ["partId", "slotName"],
       },
+      outputSchema: resultSchema({
+        attached: { type: "string", description: "The part's name." },
+        nodeId: {
+          type: "string",
+          description: "The new node's id, as the bench config and parentId name it.",
+        },
+        parentId: { type: "string" },
+        slotName: { type: "string" },
+        joint: { type: "string", enum: JOINTS },
+        note: { type: "string", description: "Parameters given that the part doesn't list." },
+      }),
+      // Adds, and a second call adds a second part.
       annotations: {},
+      mcpHints: { destructiveHint: false },
       execute(input) {
         const deps = get();
         const mounted = deps.mounted();
@@ -1070,7 +1331,32 @@ export function createAppTools(get) {
         },
         required: ["side", "at"],
       },
+      outputSchema: resultSchema({
+        drilled: { type: "integer", description: "How many holes were made." },
+        type: { type: "string", description: "What the sidebar calls their type." },
+        side: { type: "string", enum: SIDE_NAMES },
+        holes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              at: { type: "object", description: "Where it starts on the model: x, y and z in mm." },
+            },
+          },
+        },
+        skipped: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { at: { type: "string" }, reason: { type: "string" } },
+          },
+          description: "The spots that took no hole, and why.",
+        },
+      }),
+      // Adds; a spot drilled already is skipped, so a repeat changes nothing.
       annotations: {},
+      mcpHints: { destructiveHint: false, idempotentHint: true },
       execute(input) {
         const deps = get();
         const mounted = deps.mounted();
@@ -1136,7 +1422,52 @@ export function createAppTools(get) {
         "after a change, since a bad parameter or slot only shows there. On the Bench, openSlots lists " +
         "where attach_part can put a part. On Holes, holes.bounds is the model's box, each axis from its " +
         "least to its most, for add_holes to aim by.",
-      inputSchema: { type: "object", properties: {} },
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      outputSchema: resultSchema({
+        tab: { type: "string", enum: TABS },
+        preview: {
+          type: ["object", "null"],
+          properties: {
+            status: { type: "string", enum: ["idle", "rendering", "done", "error"] },
+            error: { type: ["string", "null"] },
+          },
+          description: "The showing tab's render.",
+        },
+        library: {
+          type: ["object", "null"],
+          properties: { partId: { type: "string" }, name: { type: "string" }, params: { type: "object" } },
+        },
+        bench: { type: ["object", "null"], description: "The bench config, which load_bench takes back." },
+        openSlots: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              parentId: { type: "string" },
+              slotName: { type: "string" },
+              on: { type: "string", description: "The name of the part the slot is on." },
+            },
+          },
+          description: "Where attach_part can put a part (while the Bench shows).",
+        },
+        holes: {
+          type: ["object", "null"],
+          properties: {
+            model: { type: "object" },
+            holes: { type: "integer", description: "How many holes there are." },
+            name: { type: "string" },
+            newHoles: { type: "object", description: "The type the next holes get." },
+            placed: {
+              type: "array",
+              items: { type: "object" },
+              description: "Each hole: its type, side and position.",
+            },
+            morePlaced: { type: "integer" },
+            bounds: { type: "object", description: "The model's box: x, y and z, each [least, most] in mm." },
+          },
+        },
+        rendering: { type: "boolean", description: "A render is running somewhere in the app." },
+      }),
       // Bench and part names are the user's, and a shared bench link
       // brings someone else's.
       annotations: { readOnlyHint: true, untrustedContentHint: true },
@@ -1181,7 +1512,13 @@ export function createAppTools(get) {
         },
         required: ["config"],
       },
+      outputSchema: resultSchema({
+        loaded: { type: "boolean" },
+        parts: { type: "integer", description: "How many parts the bench has now, its base included." },
+      }),
+      // Replaces the bench (an undo step); the same config twice is the same bench.
       annotations: {},
+      mcpHints: { destructiveHint: true, idempotentHint: true },
       execute(input) {
         const deps = get();
         catalogue();

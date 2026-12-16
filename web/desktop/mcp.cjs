@@ -22,9 +22,9 @@ const { app, dialog, ipcMain } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { CARD, DEFAULT_PORT, SERVER } = require("./mcp-card.cjs");
 const { ENDPOINT, createMcpServer, isToken, newToken } = require("./mcp-server.cjs");
 
-const DEFAULT_PORT = 47811;
 // A call can wait on the user: open_part asks before it replaces a bench.
 const CALL_TIMEOUT_MS = 120_000;
 // The window loads the catalogue before it registers its tools.
@@ -37,13 +37,17 @@ const PATH_MAX = 4096;
 // Downloads' "plate (1).stl", up to this many, before giving up.
 const NAME_TRIES = 1000;
 
+// What a client tells its model about the server. Some keep only the
+// start of it (Codex: the first 512 characters), so what the tools are
+// and where to begin come first and the detail about saving files last.
 const INSTRUCTIONS =
   "These tools work the Connector Foundry window open on this computer, a designer for 3D-printable " +
-  "connector parts (Gridfinity, openGrid, Multiboard and more): the commands its command palette offers, " +
-  "the parts catalogue, opening a part, attaching parts on the Bench, loading a bench, and each tab's state " +
-  "with how its render went. What they do shows in the window, and the user can undo it there. A Download " +
-  "command run with run_command saves its file without asking: to the path given as saveTo, or else to the " +
-  "export folder in the app's Settings, and the result says where. Start with get_app_state or list_commands.";
+  "connector parts (Gridfinity, openGrid, Multiboard and more). Start with get_app_state or list_commands. " +
+  "They cover the commands its command palette offers, the parts catalogue, opening a part, attaching " +
+  "parts on the Bench, drilling holes, loading a bench, and each tab's state with how its render went. " +
+  "What they do shows in the window, and the user can undo it there. A Download command run with " +
+  "run_command saves its file without asking: to the path given as saveTo, or else to the export folder " +
+  "in the app's Settings, and the result says where.";
 
 /**
  * @param {{
@@ -118,8 +122,9 @@ function setupMcp({ getWindow, openWindow, isAppURL }) {
           token: settings.token,
           listTools,
           callTool,
-          serverInfo: { name: "connector-foundry", title: "Connector Foundry", version: app.getVersion() },
+          serverInfo: { ...SERVER, version: app.getVersion() },
           instructions: INSTRUCTIONS,
+          card: CARD,
         });
         try {
           await next.listen(settings.port);
@@ -440,19 +445,31 @@ function checkTools(list) {
 
 /**
  * A WebMCP tool as MCP lists it. Of WebMCP's annotations only readOnlyHint
- * has an MCP twin; none of the tools reaches past the app.
+ * has an MCP twin; MCP's own two for a tool that changes something
+ * (destructiveHint, idempotentHint) come from the page where it set them
+ * (webmcp.js's mcpHints) — left out, a client reads the tool as one that
+ * may destroy something, which is MCP's default. None of the tools reaches
+ * past the app. An output schema goes along when the page gave one: its
+ * results then carry structuredContent (webmcp.js's toolResult()).
  * @param {any} tool
  */
 function mcpTool(tool) {
   const title = typeof tool.title === "string" ? tool.title : undefined;
+  const hints = tool.annotations ?? {};
+  const outputSchema = tool.outputSchema;
   return {
     name: tool.name,
     ...(title ? { title } : {}),
     description: tool.description,
     inputSchema: tool.inputSchema,
+    ...(outputSchema && typeof outputSchema === "object" && !Array.isArray(outputSchema)
+      ? { outputSchema }
+      : {}),
     annotations: {
       ...(title ? { title } : {}),
-      readOnlyHint: tool.annotations?.readOnlyHint === true,
+      readOnlyHint: hints.readOnlyHint === true,
+      ...(typeof hints.destructiveHint === "boolean" ? { destructiveHint: hints.destructiveHint } : {}),
+      ...(typeof hints.idempotentHint === "boolean" ? { idempotentHint: hints.idempotentHint } : {}),
       openWorldHint: false,
     },
   };

@@ -40,17 +40,18 @@
 
 const { contextBridge, ipcRenderer } = require("electron");
 
-/** @type {Map<string, { name: string, title?: string, description: string, inputSchema: unknown, annotations: unknown, execute: Function }>} */
+/** @type {Map<string, { name: string, title?: string, description: string, inputSchema: unknown, outputSchema?: unknown, annotations: unknown, execute: Function }>} */
 const tools = new Map();
 
 function publish() {
   ipcRenderer.send(
     "mcp:tools",
-    [...tools.values()].map(({ name, title, description, inputSchema, annotations }) => ({
+    [...tools.values()].map(({ name, title, description, inputSchema, outputSchema, annotations }) => ({
       name,
       title,
       description,
       inputSchema,
+      outputSchema,
       annotations,
     })),
   );
@@ -84,6 +85,7 @@ contextBridge.exposeInMainWorld("foundryDesktop", {
         title: typeof tool?.title === "string" ? tool.title : undefined,
         description: String(tool?.description ?? ""),
         inputSchema: tool?.inputSchema ?? { type: "object" },
+        outputSchema: tool?.outputSchema ?? undefined,
         annotations: tool?.annotations ?? {},
         execute: tool?.execute,
       };

@@ -5,6 +5,7 @@ import { warmRenderer } from "./lib/openscad-client.js";
 import { isNativeApp, startNativeApp } from "./lib/nativeApp.js";
 import { startWebApp } from "./lib/webApp.js";
 import { applyTheme } from "./lib/uiPrefs.js";
+import { toolsHold } from "./lib/webmcp.js";
 import "./styles.css";
 
 // The desktop shells draw behind the native title bar: macOS keeps its
@@ -32,6 +33,11 @@ applyTheme();
 const unsupported = Boolean(/** @type {any} */ (window).__unsupported);
 
 if (!unsupported) {
+  // A browser whose AI agent takes the page's tools (lib/webmcp.js) is told
+  // they are coming, so an agent that looks before the catalogue has loaded
+  // waits for them; App lets it go (hooks/useWebMcp.js).
+  toolsHold.start();
+
   // The installed web app (lib/webApp.js): before the first render, since
   // the browser's install offer can come before React has mounted. The
   // service worker (src/sw.js, emitted as sw.js at the base by the build,

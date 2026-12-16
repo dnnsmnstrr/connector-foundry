@@ -4,27 +4,56 @@
 // unit tests can drive it; main.cjs starts it when the user turns it on in
 // Settings and answers its tool calls from the window (preload.cjs).
 //
-// What it speaks: the initialize-based revisions, 2025-03-26 to
-// 2025-11-25, which the reference SDK and today's clients use. A client of
-// the stateless 2026-07-28 revision sends its version in a header; that
-// gets a 400 whose body is not one of that revision's errors, which is the
-// signal a dual-era client falls back to `initialize` on. No sessions (the
-// transport lets a server go without), no GET stream (nothing is ever
+// What it speaks: both eras of the protocol, on the one endpoint. A
+// request that says `MCP-Protocol-Version: 2026-07-28` is served as that
+// revision has it — stateless: no `initialize`, the version and the
+// client's capabilities in each request's `_meta`, the `Mcp-Method` and
+// `Mcp-Name` headers held to the body, `server/discover`, and every result
+// marked `resultType: "complete"`. Any other request is one of the
+// initialize-based revisions, 2025-03-26 to 2025-11-25, which most clients
+// still open with. A version it has never heard of gets that revision's
+// own error, with the ones it speaks. No sessions (neither era needs
+// them here), no GET stream and no `subscriptions/listen` (nothing is ever
 // pushed: the tool list doesn't change while the app runs), one JSON
 // response per request.
+//
+// Beside the endpoint, `GET /mcp/server-card` answers with the server's
+// card (the Server Cards extension, SEP-2127): who this is, where to
+// connect and that a token is needed, for a client to read before it
+// connects. No token for that; it says nothing the app's website doesn't.
 //
 // Who may talk to it: a program on this computer that has the token. It
 // listens on 127.0.0.1 only; a request needs `Authorization: Bearer
 // <token>`; and, against DNS rebinding — a web page whose host name points
 // at 127.0.0.1 — a request with an Origin header (every browser request
 // across origins has one) or a Host other than 127.0.0.1 or localhost on
-// this port is refused before the token is looked at.
+// this port is refused before the token is looked at. The card is held to
+// the same two: the extension wants a card readable from any web page
+// (`Access-Control-Allow-Origin: *`), which is right for a public server
+// and would tell every site a person opens that this app is running here.
 
 const crypto = require("node:crypto");
 const http = require("node:http");
 
-const PROTOCOL_VERSIONS = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26"]);
+// The stateless revision, and the initialize-based ones before it.
+const MODERN_VERSION = "2026-07-28";
+const LEGACY_VERSIONS = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26"]);
+const PROTOCOL_VERSIONS = Object.freeze([MODERN_VERSION, ...LEGACY_VERSIONS]);
 const ENDPOINT = "/mcp";
+const CARD_PATH = `${ENDPOINT}/server-card`;
+const CARD_SCHEMA = "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json";
+const CARD_TYPE = "application/mcp-server-card+json";
+// The 2026-07-28 revision's keys in a request's and a result's `_meta`.
+const META_VERSION = "io.modelcontextprotocol/protocolVersion";
+const META_SERVER = "io.modelcontextprotocol/serverInfo";
+// Its errors, each a 400: a header that is missing or disagrees with the
+// body, and a version this server doesn't speak.
+const HEADER_MISMATCH = -32020;
+const UNSUPPORTED_VERSION = -32022;
+// How long a client may keep what it read, which that revision has every
+// list say: the tools are the same until the app is updated, so minutes;
+// "private", since the answer is behind a token.
+const CACHE = Object.freeze({ ttlMs: 300_000, cacheScope: "private" });
 // A bench config is the largest thing a tool takes, and imported meshes
 // stay behind in the app (load_bench's "(left out)"): a megabyte is plenty.
 const BODY_LIMIT = 1024 * 1024;
@@ -46,23 +75,32 @@ function isToken(token) {
  * @property {string} [title]
  * @property {string} description
  * @property {object} inputSchema
+ * @property {object} [outputSchema]
  * @property {object} [annotations]
+ */
+/**
+ * @typedef {object} McpCard what the server card says beside serverInfo's title and version
+ * @property {string} name reverse-DNS, one slash: "org.example/server"
+ * @property {string} description at most 100 characters
+ * @property {string} [websiteUrl]
+ * @property {{ url: string, source: string }} [repository]
  */
 /**
  * @typedef {object} McpServerOptions
  * @property {string} token the bearer token a request must carry
  * @property {() => Promise<McpTool[]>} listTools
  * @property {(name: string, args: Record<string, unknown>) => Promise<object>} callTool
- *   resolves with an MCP CallToolResult ({ content, isError? }); a rejection is
+ *   resolves with an MCP CallToolResult ({ content, structuredContent?, isError? }); a rejection is
  *   reported as a failed call with its message
- * @property {{ name: string, title?: string, version: string }} serverInfo
+ * @property {{ name: string, title?: string, version: string, websiteUrl?: string }} serverInfo
  * @property {string} [instructions] what the server is for, for the agent
+ * @property {McpCard} [card] no card is served without it
  */
 
 /**
  * @param {McpServerOptions} options
  */
-function createMcpServer({ token, listTools, callTool, serverInfo, instructions }) {
+function createMcpServer({ token, listTools, callTool, serverInfo, instructions, card }) {
   if (!isToken(token)) throw new Error("The MCP token has to be 64 hex digits.");
   let expected = Buffer.from(token);
   /** @type {number | null} */
@@ -83,13 +121,15 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
   /** @param {http.IncomingMessage} req @param {http.ServerResponse} res */
   async function handle(req, res) {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    if (url.pathname !== ENDPOINT)
+    const forCard = Boolean(card) && url.pathname === CARD_PATH;
+    if (url.pathname !== ENDPOINT && !forCard)
       return send(res, 404, rpcError(null, -32000, `Not found: the endpoint is ${ENDPOINT}.`));
     if (req.headers.origin !== undefined) {
       return send(res, 403, rpcError(null, -32000, "Forbidden: web pages may not use this server."));
     }
     if (!hostAllowed(req.headers.host))
       return send(res, 403, rpcError(null, -32000, "Forbidden: unexpected Host."));
+    if (forCard) return sendCard(req, res);
     if (!authorized(req.headers.authorization)) {
       return send(
         res,
@@ -99,6 +139,8 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
           -32000,
           "Unauthorized: send the token from Connector Foundry's Settings as a Bearer token.",
         ),
+        // What a 401 owes its reader (RFC 9110): which scheme gets in.
+        { "WWW-Authenticate": 'Bearer realm="Connector Foundry"' },
       );
     }
     if (req.method !== "POST") {
@@ -111,15 +153,7 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
     }
     const version = req.headers["mcp-protocol-version"];
     if (version !== undefined && !PROTOCOL_VERSIONS.includes(String(version))) {
-      return send(
-        res,
-        400,
-        rpcError(
-          null,
-          -32000,
-          `Bad Request: protocol version ${version} isn't supported; this server speaks ${PROTOCOL_VERSIONS.join(", ")}.`,
-        ),
-      );
+      return send(res, 400, unsupportedVersion(null, String(version)));
     }
 
     let text;
@@ -159,10 +193,43 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
       );
     }
     const params = isObject(message.params) ? message.params : {};
-    send(res, 200, await answer(id, message.method, params));
+    // The version in the body is the 2026-07-28 revision's way of saying
+    // it; an initialize-based request has none there.
+    const claimed = isObject(params._meta) ? params._meta[META_VERSION] : undefined;
+    if (version !== MODERN_VERSION && claimed === undefined) {
+      return send(res, 200, await answer(id, message.method, params));
+    }
+    // That revision from here on: the headers have to say what the body does.
+    if (typeof claimed === "string" && !PROTOCOL_VERSIONS.includes(claimed)) {
+      return send(res, 400, unsupportedVersion(id, claimed));
+    }
+    if (claimed !== version) {
+      const said = claimed === undefined ? "names no version" : `says ${JSON.stringify(claimed)}`;
+      return send(
+        res,
+        400,
+        rpcError(
+          id,
+          HEADER_MISMATCH,
+          version === undefined
+            ? "Header mismatch: the MCP-Protocol-Version header is missing."
+            : `Header mismatch: the MCP-Protocol-Version header says ${version}, the request's _meta ${said}.`,
+        ),
+      );
+    }
+    const mismatch =
+      headerMismatch(req, "mcp-method", "Mcp-Method", message.method) ??
+      (message.method === "tools/call" && typeof params.name === "string"
+        ? headerMismatch(req, "mcp-name", "Mcp-Name", params.name)
+        : null);
+    if (mismatch) return send(res, 400, rpcError(id, HEADER_MISMATCH, mismatch));
+    const reply = await answerModern(id, message.method, params);
+    // An unknown method is a 404 in this revision; its other errors keep the 200.
+    send(res, reply.error?.code === -32601 ? 404 : 200, reply);
   }
 
   /**
+   * The initialize-based revisions' answers.
    * @param {string | number} id
    * @param {string} method
    * @param {Record<string, any>} params
@@ -172,7 +239,9 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
       case "initialize": {
         const requested = params.protocolVersion;
         return rpcResult(id, {
-          protocolVersion: PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0],
+          // A client that asks for the stateless revision here, or for one
+          // this server doesn't know, gets the newest that has a handshake.
+          protocolVersion: LEGACY_VERSIONS.includes(requested) ? requested : LEGACY_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo,
           ...(instructions ? { instructions } : {}),
@@ -186,28 +255,97 @@ function createMcpServer({ token, listTools, callTool, serverInfo, instructions 
         } catch (err) {
           return rpcError(id, -32603, err.message);
         }
-      case "tools/call": {
-        const { name } = params;
-        const args = params.arguments ?? {};
-        if (typeof name !== "string")
-          return rpcError(id, -32602, "Invalid params: the tool's name is missing.");
-        if (!isObject(args)) return rpcError(id, -32602, "Invalid params: arguments have to be an object.");
-        let tools;
+      case "tools/call":
+        return call(id, params);
+      default:
+        return rpcError(id, -32601, `Method not found: ${method}`);
+    }
+  }
+
+  /**
+   * The 2026-07-28 revision's answers: no initialize and no ping, every
+   * result complete and signed with who answered.
+   * @param {string | number} id
+   * @param {string} method
+   * @param {Record<string, any>} params
+   */
+  async function answerModern(id, method, params) {
+    const complete = (/** @type {Record<string, unknown>} */ result) =>
+      rpcResult(id, { resultType: "complete", ...result, _meta: { [META_SERVER]: serverInfo } });
+    switch (method) {
+      case "server/discover":
+        return complete({
+          supportedVersions: PROTOCOL_VERSIONS,
+          capabilities: { tools: {} },
+          ...(instructions ? { instructions } : {}),
+          ...CACHE,
+        });
+      case "tools/list":
         try {
-          tools = await listTools();
+          return complete({ tools: await listTools(), ...CACHE });
         } catch (err) {
           return rpcError(id, -32603, err.message);
         }
-        if (!tools.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
-        try {
-          return rpcResult(id, callResult(await callTool(name, args)));
-        } catch (err) {
-          return rpcResult(id, { content: [{ type: "text", text: err.message }], isError: true });
-        }
+      case "tools/call": {
+        const called = await call(id, params);
+        return called.result ? complete(called.result) : called;
       }
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
+  }
+
+  /**
+   * tools/call, the same in both eras: the answer as a JSON-RPC response.
+   * @param {string | number} id
+   * @param {Record<string, any>} params
+   * @returns {Promise<Record<string, any>>}
+   */
+  async function call(id, params) {
+    const { name } = params;
+    const args = params.arguments ?? {};
+    if (typeof name !== "string") return rpcError(id, -32602, "Invalid params: the tool's name is missing.");
+    if (!isObject(args)) return rpcError(id, -32602, "Invalid params: arguments have to be an object.");
+    let tools;
+    try {
+      tools = await listTools();
+    } catch (err) {
+      return rpcError(id, -32603, err.message);
+    }
+    if (!tools.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
+    try {
+      return rpcResult(id, callResult(await callTool(name, args)));
+    } catch (err) {
+      return rpcResult(id, { content: [{ type: "text", text: err.message }], isError: true });
+    }
+  }
+
+  /**
+   * The server's card, to anyone on this computer who asks: GET, with an
+   * ETag so a client that has it is told so.
+   * @param {http.IncomingMessage} req
+   * @param {http.ServerResponse} res
+   */
+  function sendCard(req, res) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.setHeader("Allow", "GET, HEAD");
+      return send(res, 405, rpcError(null, -32000, "Method not allowed: the card is read with GET."));
+    }
+    const text = JSON.stringify(serverCard({ serverInfo, card, port }));
+    const etag = `"${crypto.createHash("sha256").update(text).digest("hex").slice(0, 32)}"`;
+    // Checked again each time (it costs nothing here): the version and the
+    // port change with an update or an edited mcp.json.
+    const headers = { ETag: etag, "Cache-Control": "no-cache" };
+    if (req.headers["if-none-match"] === etag) {
+      res.writeHead(304, headers).end();
+      return;
+    }
+    res.writeHead(200, {
+      ...headers,
+      "Content-Type": CARD_TYPE,
+      "Content-Length": Buffer.byteLength(text),
+    });
+    res.end(req.method === "HEAD" ? undefined : text);
   }
 
   /** @param {string | string[] | undefined} host */
@@ -263,14 +401,55 @@ function isObject(v) {
 
 /**
  * A tool's answer as MCP's CallToolResult: whatever came back that isn't
- * one is reported as text, so a client never gets a malformed result.
+ * one is reported as text, so a client never gets a malformed result. The
+ * result as data rides along (structuredContent), which a tool listed
+ * with an output schema owes its caller; not with a failure, which is its
+ * message alone.
  * @param {any} result
  */
 function callResult(result) {
   if (isObject(result) && Array.isArray(result.content)) {
-    return { content: result.content, ...(result.isError ? { isError: true } : {}) };
+    if (result.isError) return { content: result.content, isError: true };
+    return {
+      content: result.content,
+      ...(isObject(result.structuredContent) ? { structuredContent: result.structuredContent } : {}),
+    };
   }
   return { content: [{ type: "text", text: JSON.stringify(result ?? null) }] };
+}
+
+/**
+ * What a header of the 2026-07-28 revision has to say, against what the
+ * body says: a message for the client when it is missing or differs, null
+ * when they agree. A value that isn't plain ASCII comes wrapped, as
+ * `=?base64?…?=`.
+ * @param {http.IncomingMessage} req
+ * @param {string} key the header's name as Node has it, lowercase
+ * @param {string} label the name as the client wrote it
+ * @param {string} expected
+ * @returns {string | null}
+ */
+function headerMismatch(req, key, label, expected) {
+  const raw = req.headers[key];
+  if (typeof raw !== "string") return `Header mismatch: the ${label} header is missing.`;
+  const wrapped = /^=\?base64\?([A-Za-z0-9+/=_-]*)\?=$/.exec(raw.trim());
+  const given = wrapped ? Buffer.from(wrapped[1], "base64").toString("utf8") : raw.trim();
+  return given === expected
+    ? null
+    : `Header mismatch: ${label} header value '${given}' does not match body value '${expected}'`;
+}
+
+/**
+ * The 2026-07-28 revision's answer to a version this server doesn't speak,
+ * with the ones it does: what a client picks its next try from.
+ * @param {string | number | null} id
+ * @param {string} requested
+ */
+function unsupportedVersion(id, requested) {
+  return rpcError(id, UNSUPPORTED_VERSION, "Unsupported protocol version", {
+    supported: PROTOCOL_VERSIONS,
+    requested,
+  });
 }
 
 /** @param {string | number} id @param {unknown} result */
@@ -278,18 +457,30 @@ function rpcResult(id, result) {
   return { jsonrpc: "2.0", id, result };
 }
 
-/** @param {string | number | null} id @param {number} code @param {string} message */
-function rpcError(id, code, message) {
-  return { jsonrpc: "2.0", id, error: { code, message } };
+/**
+ * @param {string | number | null} id
+ * @param {number} code
+ * @param {string} message
+ * @param {unknown} [data]
+ * @returns {Record<string, any>}
+ */
+function rpcError(id, code, message, data) {
+  return { jsonrpc: "2.0", id, error: { code, message, ...(data === undefined ? {} : { data }) } };
 }
 
-/** @param {http.ServerResponse} res @param {number} status @param {unknown} body */
-function send(res, status, body) {
+/**
+ * @param {http.ServerResponse} res
+ * @param {number} status
+ * @param {unknown} body
+ * @param {Record<string, string>} [headers]
+ */
+function send(res, status, body, headers = {}) {
   const text = JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Content-Length": Buffer.byteLength(text),
     "Cache-Control": "no-store",
+    ...headers,
   });
   res.end(text);
 }
@@ -314,4 +505,56 @@ function readBody(req) {
   });
 }
 
-module.exports = { ENDPOINT, PROTOCOL_VERSIONS, createMcpServer, isToken, newToken };
+/**
+ * The server's card as the extension's schema has it: identity, where to
+ * connect, what to send. A function of its own, so the website's build
+ * can list the card the app would serve (scripts/site-meta.mjs).
+ * @param {{ serverInfo: McpServerOptions["serverInfo"], card: McpCard, port: number }} options
+ */
+function serverCard({ serverInfo, card, port }) {
+  return {
+    $schema: CARD_SCHEMA,
+    name: card.name,
+    version: serverInfo.version,
+    description: card.description,
+    ...(serverInfo.title ? { title: serverInfo.title } : {}),
+    ...(card.websiteUrl ? { websiteUrl: card.websiteUrl } : {}),
+    ...(card.repository ? { repository: card.repository } : {}),
+    remotes: [
+      {
+        type: "streamable-http",
+        url: `http://127.0.0.1:${port}${ENDPOINT}`,
+        headers: [
+          {
+            name: "Authorization",
+            description: "The token the app's Settings show under AI agents, once coding agents are let in.",
+            isRequired: true,
+            isSecret: true,
+            value: "Bearer {token}",
+            variables: {
+              token: {
+                description: "The token from the app's Settings.",
+                isRequired: true,
+                isSecret: true,
+              },
+            },
+          },
+        ],
+        supportedProtocolVersions: PROTOCOL_VERSIONS,
+      },
+    ],
+  };
+}
+
+module.exports = {
+  CARD_PATH,
+  CARD_TYPE,
+  ENDPOINT,
+  LEGACY_VERSIONS,
+  MODERN_VERSION,
+  PROTOCOL_VERSIONS,
+  createMcpServer,
+  isToken,
+  newToken,
+  serverCard,
+};
