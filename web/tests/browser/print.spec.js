@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import * as fflate from "fflate";
 import { BoxGeometry, Mesh } from "three";
 import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 
-// "Print with EasyPrint…" (components/PrintSheet.jsx): the sheet opens
-// from the Bench's and Holes' buttons and from the palette, hands the file
-// over — a download in Chromium, which refuses model files in its share
-// sheet, or the share sheet where one takes them (stubbed here) — and
-// uploads the STL to EasyPrint's import endpoint (answered locally). The Library has it on a phone or
-// tablet only (mobile.spec.js), in Download STL's place: on a computer the
-// sheet could only hand over what Download STL saves.
+// "Print with EasyPrint" (components/EasyPrintButton.jsx, lib/easyPrint.js):
+// the button under Download STL in each tab, and the palette's command.
+// The click opens EasyPrint in a tab of its own, and the rendered model is
+// posted into that tab once it is ready: the Library's and Holes' STL, the
+// Bench's bodies together as one 3MF. No sheet in between. EasyPrint itself
+// is answered locally, so what the form posts is what is checked.
+// mobile.spec.js has the buttons' place on a phone.
 
 const cube = new STLExporter().parse(new Mesh(new BoxGeometry(10, 10, 4)), { binary: true });
 const cubeBytes = [...new Uint8Array(cube.buffer, cube.byteOffset, cube.byteLength)];
@@ -43,151 +43,158 @@ async function setUp(page) {
       }
       terminate() {}
     };
-    // What the sheet opens, without opening it.
-    window.__opened = [];
-    window.open = (url) => {
-      window.__opened.push(url);
-      return null;
-    };
   }, cubeBytes);
 }
 
-// A share sheet that takes model files, as Safari's does: no
-// userAgentData (the sign of Chromium's allowlist), and canShare/share
-// that record what they were given.
-async function safariShareSheet(page) {
-  await page.addInitScript(() => {
-    delete Navigator.prototype.userAgentData;
-    window.__shared = [];
-    navigator.canShare = () => true;
-    navigator.share = async (data) => {
-      window.__shared.push(data.files.map((file) => ({ name: file.name, type: file.type, size: file.size })));
-    };
+// EasyPrint, answered locally: the page a print's tab opens on, and the
+// import the form then posts into it. Returns what was posted, in order.
+async function easyPrintImports(page) {
+  /** @type {{ type: string | undefined, body: Buffer }[]} */
+  const posted = [];
+  await page
+    .context()
+    .route("https://www.printables.com/slice", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" }),
+    );
+  await page.context().route("https://slicer.printables.com/import", (route) => {
+    posted.push({
+      type: route.request().headers()["content-type"],
+      body: route.request().postDataBuffer() ?? Buffer.alloc(0),
+    });
+    return route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" });
   });
+  return posted;
 }
 
-// What the Holes tab names the plate's file.
-const HOLES_STL = "Flat-plate_holes.stl";
+// The file part of a multipart body: its bytes, between the part's blank
+// line and the next boundary.
+function filePart(/** @type {{ type: string | undefined, body: Buffer }} */ { type, body }) {
+  const boundary = Buffer.from(`\r\n--${/boundary=(.+)$/.exec(type ?? "")?.[1]}`, "latin1");
+  const head = body.indexOf(Buffer.from('name="file"; filename="', "latin1"));
+  const start = body.indexOf(Buffer.from("\r\n\r\n", "latin1"), head) + 4;
+  return body.subarray(start, body.indexOf(boundary, start));
+}
 
-const sheet = (page) => page.getByRole("dialog", { name: "Print with EasyPrint" });
+const printButton = (page) => page.getByRole("button", { name: "Print with EasyPrint", exact: true });
+
+// The palette's command, run by its title.
+async function printFromPalette(page) {
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search commands" }).fill("print with easyprint");
+  await expect(
+    page.locator("dialog.command-palette").getByRole("option", { name: /Print with EasyPrint/ }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Enter");
+}
 
 // The Holes tab on the plate, its one file ready to print.
 async function openHoles(page) {
   await page.goto("/app/#mode=holes");
   await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Print with EasyPrint…", exact: true })).toBeEnabled();
+  await expect(printButton(page)).toBeEnabled();
 }
 
-test("on a computer the Library has no print sheet: Download STL is its way out", async ({ page }) => {
+test("the Library's button uploads the part's STL to EasyPrint with the attribution", async ({ page }) => {
+  const posted = await easyPrintImports(page);
   await setUp(page);
   await page.goto("/app/");
-  await expect(page.getByRole("button", { name: "Download STL", exact: true })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /^Print/ })).toHaveCount(0);
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+K" : "Control+K");
-  await page.getByRole("combobox", { name: "Search commands" }).fill("print with easyprint");
-  await expect(page.getByRole("option", { name: /Print with EasyPrint/ })).toHaveCount(0);
-});
+  // Under Download STL, which stays the tab's first way out.
+  const download = page.getByRole("button", { name: "Download STL", exact: true });
+  await expect(download).toBeEnabled();
+  const [downloadBox, printBox] = [await download.boundingBox(), await printButton(page).boundingBox()];
+  expect(printBox.y).toBeGreaterThan(downloadBox.y);
 
-test("the sheet uploads the STL to EasyPrint with the attribution, and keeps Download STL", async ({
-  page,
-}) => {
-  await setUp(page);
-  // EasyPrint itself, answered locally: what the form posts is what is checked.
-  /** @type {{ body: Buffer | null, type: string | undefined }} */
-  const posted = { body: null, type: undefined };
-  await page.context().route("https://slicer.printables.com/import", (route) => {
-    posted.body = route.request().postDataBuffer();
-    posted.type = route.request().headers()["content-type"];
-    return route.fulfill({ contentType: "text/html", body: "<title>EasyPrint</title>" });
-  });
-  await openHoles(page);
-  await page.getByRole("button", { name: "Print with EasyPrint…", exact: true }).click();
-  await expect(sheet(page)).toBeVisible();
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await expect(sheet(page)).toContainText("uploads the STL");
-  await expect(sheet(page)).not.toContainText("Upload model");
-
-  const popup = page.waitForEvent("popup");
-  await sheet(page).getByRole("button", { name: "Print with EasyPrint", exact: true }).click();
-  await (await popup).waitForLoadState();
-  expect(posted.type).toMatch(/^multipart\/form-data; boundary=/);
-  const text = /** @type {Buffer} */ (posted.body).toString("latin1");
-  expect(text).toContain(`name="file"; filename="${HOLES_STL}"`);
-  expect(text).toMatch(/name="file_name"\r\n\r\nFlat-plate_holes\.stl\r\n/);
+  const tab = page.waitForEvent("popup");
+  await printButton(page).click();
+  await (await tab).waitForLoadState();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0].type).toMatch(/^multipart\/form-data; boundary=/);
+  const text = posted[0].body.toString("latin1");
+  expect(text).toContain('name="file"; filename="basics_plate.stl"');
+  expect(text).toMatch(/name="file_name"\r\n\r\nbasics_plate\.stl\r\n/);
   expect(text).toMatch(/name="file_source_name"\r\n\r\nConnector Foundry\r\n/);
   expect(text).toMatch(/name="file_source_url"\r\n\r\nhttps:\/\/connectorfoundry\.com\/\r\n/);
-  // The STL's own bytes travel in the file part.
-  expect(text).toContain(String.fromCharCode(...cubeBytes.slice(0, 80)));
-  expect(await page.evaluate(() => window.__opened)).toEqual([]);
-
-  const saved = page.waitForEvent("download");
-  await sheet(page).getByRole("button", { name: "Download STL", exact: true }).click();
-  const download = await saved;
-  expect(download.suggestedFilename()).toBe(HOLES_STL);
-  expect((await readFile(await download.path())).length).toBe(cubeBytes.length);
-
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toBeHidden();
+  // The STL's own bytes travel in the file part, all of them.
+  expect([...filePart(posted[0])]).toEqual(cubeBytes);
+  // No sheet, no dialog: the click was the whole of it.
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
-test("where the share sheet takes model files, the sheet shares the STL and a 3MF", async ({ page }) => {
-  await setUp(page);
-  await safariShareSheet(page);
-  await openHoles(page);
-  await page.getByRole("button", { name: "Print with EasyPrint…", exact: true }).click();
-  await sheet(page).getByRole("button", { name: "Share STL…", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
-  expect(await page.evaluate(() => window.__shared[0])).toEqual([
-    { name: HOLES_STL, type: "model/stl", size: cubeBytes.length },
-  ]);
-
-  await sheet(page).getByRole("button", { name: "3MF", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(2);
-  const [threeMf] = await page.evaluate(() => window.__shared[1]);
-  expect(threeMf.name).toBe(HOLES_STL.replace(/\.stl$/, ".3mf"));
-  expect(threeMf.type).toBe("model/3mf");
-  expect(threeMf.size).toBeGreaterThan(0);
-});
-
-test("the palette opens the sheet, and only the sheet", async ({ page }) => {
+test("the Holes button uploads the holed STL under the model's name, and the palette does the same", async ({
+  page,
+}) => {
+  const posted = await easyPrintImports(page);
   await setUp(page);
   await openHoles(page);
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+K" : "Control+K");
-  await page.getByRole("combobox", { name: "Search commands" }).fill("print with easyprint");
-  await page.keyboard.press("Enter");
-  await expect(sheet(page)).toBeVisible();
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  const tab = page.waitForEvent("popup");
+  await printButton(page).click();
+  await tab;
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0].body.toString("latin1")).toContain('name="file"; filename="Flat-plate_holes.stl"');
+  expect(filePart(posted[0]).length).toBe(cubeBytes.length);
+
+  // The palette's command is the button's: another tab, another upload,
+  // and the palette out of the way.
+  const again = page.waitForEvent("popup");
+  await printFromPalette(page);
+  await again;
+  await expect.poll(() => posted.length).toBe(2);
+  expect(posted[1].body.toString("latin1")).toContain('filename="Flat-plate_holes.stl"');
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
-test("the Bench's sheet has a file per body, named after the bench", async ({ page }) => {
+test("the Bench uploads every body together as one 3MF, named after the bench", async ({ page }) => {
+  const posted = await easyPrintImports(page);
   await setUp(page);
   await page.goto("/app/#mode=bench");
-  const chooser = page.waitForEvent("filechooser");
-  await page
-    .getByRole("option", { name: "Import bench file…", exact: true })
-    .or(page.getByRole("button", { name: "Import bench file…", exact: true }))
-    .click();
-  await (
-    await chooser
-  ).setFiles({
-    name: "test.bench.json",
-    mimeType: "application/json",
-    // Named, so the sheet opens at once rather than asking for a name.
-    buffer: Buffer.from(
-      JSON.stringify({
-        format: "connector-foundry/bench",
-        version: 1,
-        name: "desk",
-        root: { partId: "basics/plate", params: { w: 40, d: 40, t: 4, r: 3 } },
-        nodes: [],
-        imports: [],
-      }),
-    ),
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  // Named first: an unnamed bench asks before its first export
+  // (mobile.spec.js prints one that is not).
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("desk");
+  const tab = page.waitForEvent("popup");
+  await page.locator(".bench-export").getByRole("button", { name: "Print with EasyPrint" }).click();
+  await tab;
+  await expect.poll(() => posted.length).toBe(1);
+  const text = posted[0].body.toString("latin1");
+  expect(text).toContain('name="file"; filename="desk.3mf"');
+  expect(text).toMatch(/name="file_name"\r\n\r\ndesk\.3mf\r\n/);
+  // A real 3MF: a zip with the model in it.
+  const files = fflate.unzipSync(new Uint8Array(filePart(posted[0])));
+  expect(Object.keys(files)).toContain("3D/3dmodel.model");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("with popups blocked, Holes and the Bench say so and upload nothing", async ({ page }) => {
+  const posted = await easyPrintImports(page);
+  await setUp(page);
+  // A browser that refuses the tab: window.open() gives nothing back.
+  await page.addInitScript(() => {
+    window.open = () => null;
   });
-  await page.getByRole("button", { name: "Print with EasyPrint…", exact: true }).click();
-  await expect(sheet(page)).toBeVisible();
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await openHoles(page);
+  await printButton(page).click();
+  await expect(page.locator(".command-hud")).toHaveText("Allow popups to open EasyPrint");
+
+  await page.goto("/app/#mode=bench");
+  await page.getByRole("option", { name: "Flat plate exact", exact: true }).click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("desk");
+  await page.locator(".bench-export").getByRole("button", { name: "Print with EasyPrint" }).click();
+  await expect(page.locator(".command-hud")).toHaveText("Allow popups to open EasyPrint");
+  // Not even the name is asked for: there is nowhere to send the bench.
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  expect(posted).toEqual([]);
+});
+
+test("with popups blocked, the Library saves the STL instead", async ({ page }) => {
+  const posted = await easyPrintImports(page);
+  await setUp(page);
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
+  await page.goto("/app/");
+  await expect(printButton(page)).toBeEnabled();
   const saved = page.waitForEvent("download");
-  await sheet(page).getByRole("button", { name: "Download STL", exact: true }).click();
-  expect((await saved).suggestedFilename()).toBe("desk_root.stl");
+  await printButton(page).click();
+  expect((await saved).suggestedFilename()).toBe("basics_plate.stl");
+  expect(posted).toEqual([]);
 });

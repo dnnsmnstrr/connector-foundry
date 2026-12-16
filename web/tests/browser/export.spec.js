@@ -99,10 +99,12 @@ test("the Bench's Export section: one filled button, then formats and apps; D do
     "Download .scad",
     "Download OpenSCAD project",
   ]);
-  await expect(group(page, "Send to").getByRole("button")).toHaveText([
-    "Copy for Layerling",
-    "Print with EasyPrint…",
-  ]);
+  // EasyPrint has a button of its own, straight under Download STL
+  // (print.spec.js), so Send to is the other apps.
+  await expect(group(page, "Send to").getByRole("button")).toHaveText(["Copy for Layerling"]);
+  await expect(panel.locator(".download-button + .easyprint-button")).toHaveAccessibleName(
+    "Print with EasyPrint",
+  );
 
   const project = page.waitForEvent("download");
   await group(page, "Other formats").getByRole("button", { name: "Download OpenSCAD project" }).click();

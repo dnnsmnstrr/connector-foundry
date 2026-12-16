@@ -74,7 +74,7 @@ import { defaultBenchName, exportFilename } from "./lib/benchName.js";
 import { SITE_URL, builtin, copyLink, partCommand } from "./lib/commandCatalog.js";
 import { showCommandHud } from "./lib/commandHud.js";
 import { isNativeApp } from "./lib/nativeApp.js";
-import { shareOrCopyLink, shareableAppLink } from "./lib/share.js";
+import { modelFile, shareOrCopyLink, shareableAppLink } from "./lib/share.js";
 import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
 import { chordText } from "./lib/shortcuts.js";
 import { PIN_MARKER_ID, boxClearances, pinTarget, pinnedShift, snappedOnFace } from "./lib/benchMeasure.js";
@@ -1608,6 +1608,8 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     });
   }
 
+  // `signal` stops the renders still to come (a print the bench has moved on from).
+  /** @param {{ signal?: AbortSignal }} [options] */
   function renderAllBodies({ signal } = {}) {
     const nodesById = new Map(assembly.nodes.map((n) => [n.id, n]));
     const labelOf = (tag) => {
@@ -1731,9 +1733,7 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
           const bytes = stlBodiesTo3mf(
             bodies.map(({ name: body, stlBuffer }) => ({ name: body, stl: stlBuffer })),
           );
-          uploadToEasyPrint(new File([bytes], exportFilename(name, null, ".3mf"), { type: "model/3mf" }), {
-            target,
-          });
+          uploadToEasyPrint(modelFile(bytes, exportFilename(name, null, ".3mf")), { target });
         })
         .catch((err) => {
           if (!controller.signal.aborted) setRenderError(friendlyRenderError(err.message));

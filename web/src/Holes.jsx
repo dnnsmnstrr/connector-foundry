@@ -35,6 +35,7 @@ import { builtin, partCommand } from "./lib/commandCatalog.js";
 import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
 import { showCommandHud } from "./lib/commandHud.js";
 import { isNativeApp } from "./lib/nativeApp.js";
+import { modelFile } from "./lib/share.js";
 import { altKeyName, chordText } from "./lib/shortcuts.js";
 import { downloadBlob } from "./lib/download.js";
 import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy.js";
@@ -1264,10 +1265,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
     holedBuffer(controller.signal).then(
       (bytes) => {
         if (controller.signal.aborted) return;
-        const file = new File([bytes], exportFilename(exportName, "holes", ".stl"), {
-          type: "model/stl",
-        });
-        uploadToEasyPrint(file, { target });
+        uploadToEasyPrint(modelFile(bytes, exportFilename(exportName, "holes", ".stl")), { target });
       },
       (err) => !controller.signal.aborted && setRenderError(err.message),
     );
