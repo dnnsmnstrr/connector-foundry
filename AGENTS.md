@@ -228,8 +228,9 @@ and `lib/ogthread.scad` for how and why). Mind each upstream's licence: README "
 down, a `"mount"` anchor on TOP; see an existing part of the same system). Add its entry to
 `catalogue.yaml` (fields: the file's header). Then `make check`, `pytest tests -k <system>`,
 `make goldens` for its recorded dimensions (review the diff: only the new part should move),
-its gallery image with `foundry.render_preview()` from a Python one-liner (`foundry preview --all`
-re-renders every image, and a different OpenSCAD build changes all their bytes), and
+its gallery image with `node scripts/gallery-renders.mjs <part id>` in `web/` (after
+`npm run sync-scad`; no native OpenSCAD needed, and look at the picture: the script chooses the
+view, and its `VIEWS` table is where to set a better one), and
 `foundry readme` for the README table. The website gives the part a page of its own from the
 catalogue entry (`/parts/<slug>/`), with that gallery image as its picture and its link-preview
 card: nothing to write, and `npm test` holds the page's links. If it is `exact`, add its check to `references.yaml` and

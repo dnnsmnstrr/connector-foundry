@@ -28,7 +28,7 @@ export const INTRO_VIDEOS = [
     width: 1920,
     height: 1080,
     seconds: 22,
-    bytes: 5714889,
+    bytes: 5722406,
   },
   {
     length: "short",
@@ -38,7 +38,7 @@ export const INTRO_VIDEOS = [
     width: 1080,
     height: 1920,
     seconds: 22,
-    bytes: 5573188,
+    bytes: 5615540,
   },
 ];
 

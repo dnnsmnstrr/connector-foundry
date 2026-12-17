@@ -7,7 +7,7 @@
 // dev/build (see package.json), and re-run live by
 // vite-plugin-scad-watch.mjs while `npm run dev` is up.
 //
-// Each part's gallery render (docs/img/, made by `foundry preview`) is
+// Each part's gallery render (docs/img/, drawn by gallery-renders.mjs) is
 // copied into public/thumbnails/ for the command palette's part rows,
 // and the part's entry in catalogue.json gets a `thumbnail` path — a
 // field the build derives, not one catalogue.yaml has, so the CLI and the

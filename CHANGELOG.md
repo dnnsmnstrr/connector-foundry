@@ -7,6 +7,17 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Part pictures that look like the printed part.** Every part's picture (the README's table, the
+  app's part rows, the website's part cards) was OpenSCAD's own screenshot: flat blue with orange,
+  teal or red wherever a part's source cut or coloured something, and mostly a view of the plain
+  face a part mounts by. They are now photographs from one studio: one plastic in the app's own
+  blue, a soft key light, the shadows a room gives (dark in holes and corners, soft on the table),
+  and each part turned to show the side that does the work: a bin base its feet, a snap its
+  clips, a ball stud its ball. `node scripts/gallery-renders.mjs` in `web/` draws them, from the
+  browser build of OpenSCAD and three.js in a headless browser, so no native OpenSCAD is needed;
+  `make preview` runs it for every part. The Multiboard peg has a picture now too. `foundry
+  preview`, which made the old ones, is gone, and with it the CLI's need for Pillow.
+  The intro video's two cuts are filmed again, so the part picker in them shows the new pictures.
 - **Every part and every preset has a page on the website.** `connectorfoundry.org/parts/gridfinity-base/`
   is the bin base, `…/parts/opengrid-lite-snap/` the Lite snap: the same names as the short links
   into the app. A page shows the part's picture, its print note, the settings you can change, where

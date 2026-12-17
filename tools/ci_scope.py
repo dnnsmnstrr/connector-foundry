@@ -31,8 +31,8 @@ BLIND = {
     # rendering lib/, parts/, assemblies/ and vendor/ from catalogue.yaml
     # and references.yaml. No test opens a file under web/ or docs/ (the
     # mirrored formulas are checked against rendered geometry, not against
-    # the JavaScript; the gallery images are written by the CLI and read
-    # by the web build).
+    # the JavaScript; the gallery images are drawn and read by the web
+    # side).
     "test": ("web/", "docs/"),
     # `web` and `web-windows`: the web build bundles lib/, parts/,
     # assemblies/, vendor/ and catalogue.yaml and renders docs/ into the

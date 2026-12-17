@@ -9,8 +9,10 @@ venv:
 all:
 	$(VENV)/python cli/foundry.py build --all -o out
 
+# The gallery's pictures, docs/img/: drawn by the web side's studio, from
+# the browser build of OpenSCAD (web/scripts/gallery-renders.mjs).
 preview:
-	$(VENV)/python cli/foundry.py preview --all -o docs/img
+	cd web && npm run sync-scad && node scripts/gallery-renders.mjs --all
 
 # Recorded bounding box / volume per catalogue entry. A change detector,
 # not a correctness claim — see `verify` for that.

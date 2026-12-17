@@ -40,7 +40,7 @@ export const PARTS_ROUTE = "parts";
 export const PARTS_OUT = path.join(WEB, PARTS_ROUTE);
 // The index's group of presets, after the systems'.
 const SETUPS_ID = "setups";
-// The gallery renders' size (cli/foundry.py's render_preview()).
+// The gallery renders' size (gallery-renders.mjs's SIZE).
 const RENDER = { width: 640, height: 480 };
 // What a part with no `license` is under: the repository's own.
 const DEFAULT_LICENCE = "MIT";

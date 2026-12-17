@@ -253,11 +253,17 @@ test("each page has its own address, title and picture in its link-preview tags"
   );
   assert.match(moved, /href="\/sub\/app\/#gridfinity-base"/);
 
-  // A part with no render, and the index, show the site's own card.
-  const bare = entries.find((entry) => entry.kind === "part" && !entry.parts[0].thumbnail);
-  assert.ok(bare, "the catalogue has a part without a gallery render to test this with");
-  assert.equal(bare.card, null);
-  for (const page of [pageOf(bare.slug), built.get(`${PARTS_ROUTE}/index.html`)]) {
+  // A part with no render (a new one, before its picture is drawn), and
+  // the index, show the site's own card.
+  const unpictured = catalogue.parts.map((part) =>
+    part.id === "gridfinity/base" ? { ...part, thumbnail: undefined } : part,
+  );
+  const bare = partPages({ ...catalogue, parts: unpictured }).find(
+    (page) => page.entry?.slug === "gridfinity-base",
+  );
+  assert.equal(bare.entry.card, null);
+  const barePage = fillPage(bare.html, `/${bare.file}`, "/", () => assert.fail("no catalogue"));
+  for (const page of [barePage, built.get(`${PARTS_ROUTE}/index.html`)]) {
     assert.match(page, new RegExp(`og:image" content="https://connectorfoundry\\.org/${SOCIAL_CARD.path}"`));
   }
 });
