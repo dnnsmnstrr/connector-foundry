@@ -18,38 +18,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createOpenSCAD } from "openscad-wasm";
 import { HERO_PAIRS, meshNames } from "../src/site/heroPairs.js";
 import { encodeMeshes, indexStl } from "../src/site/heroMeshes.js";
 import { callArgs, scadLiteral } from "../src/lib/scadLiteral.js";
+import { readPublic, renderStl } from "./wasm-render.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(__dirname, "..");
 const OUT = path.join(WEB, "src", "site", "assets", "hero-parts.bin");
-// Mounted where the worker mounts the bundle, with the stub in
-// assemblies/ so the parts' relative includes resolve the same way.
-const REPO_MOUNT = "/repo";
-const MAIN = `${REPO_MOUNT}/assemblies/_hero.scad`;
 const TAG = "hero_attached";
 
-function readPublic(name) {
-  const file = path.join(WEB, "public", name);
-  if (!fs.existsSync(file)) throw new Error(`${file} is missing: run \`npm run sync-scad\` first`);
-  return JSON.parse(fs.readFileSync(file, "utf8"));
-}
-
-const bundle = readPublic("scad-bundle.json");
-// Every asset is mounted for every render here: a build script, not a phone.
-const { assets } = readPublic("scad-assets.json");
 const catalogue = readPublic("catalogue.json");
-const encoder = new TextEncoder();
-const bundleEntries = [
-  ...Object.entries(bundle.files).map(([rel, text]) => [`${REPO_MOUNT}/${rel}`, encoder.encode(text)]),
-  ...Object.entries(assets ?? {}).map(([rel, base64]) => [
-    `${REPO_MOUNT}/${rel}`,
-    new Uint8Array(Buffer.from(base64, "base64")),
-  ]),
-];
 
 function catalogueEntry(id) {
   const part = catalogue.parts.find((p) => p.id === id);
@@ -57,40 +36,7 @@ function catalogueEntry(id) {
   return part;
 }
 
-// One fresh instance per render: this openscad-wasm build can run
-// callMain only once per instance (see src/worker/openscad-worker.js).
-async function render(source) {
-  const errors = [];
-  const instance = await createOpenSCAD({
-    print: () => {},
-    printErr: (text) => {
-      if (/ERROR|WARNING/.test(text)) errors.push(text);
-    },
-  });
-  const fsobj = instance.getInstance().FS;
-  const made = new Set();
-  for (const [file, bytes] of [...bundleEntries, [MAIN, encoder.encode(source)]]) {
-    let dir = "";
-    for (const segment of file.split("/").slice(1, -1)) {
-      dir += `/${segment}`;
-      if (made.has(dir)) continue;
-      try {
-        fsobj.mkdir(dir);
-      } catch {
-        // already there
-      }
-      made.add(dir);
-    }
-    fsobj.writeFile(file, bytes);
-  }
-  const rc = instance
-    .getInstance()
-    .callMain([MAIN, "-o", "/out.stl", "--export-format=binstl", "--backend=Manifold"]);
-  // A warning is as bad as an error here: a missing import renders an
-  // empty cut and still exits 0.
-  if (rc !== 0 || errors.length) throw new Error(`render failed:\n${errors.join("\n")}\n${source}`);
-  return indexStl(fsobj.readFile("/out.stl", { encoding: "binary" }));
-}
+const render = async (source) => indexStl(await renderStl(source));
 
 const meshes = [];
 const renderedBases = new Set();
