@@ -145,7 +145,9 @@ import { rotateAbout } from "./lib/rotateDial.js";
 import { askConfirm } from "./lib/confirm.js";
 import { slotLabel } from "./lib/labels.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { exportLicences } from "./lib/licences.js";
 import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportHeading from "./components/ExportHeading.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 
 // Debounce between the last assembly edit and the re-render it triggers,
@@ -2442,7 +2444,9 @@ export default function Bench({ parts, cataloguePresets, sidebarCollapsed, onTog
               ))}
             </ul>
 
-            <h3>Export</h3>
+            <ExportHeading
+              licences={exportLicences([rootPart, ...assembly.nodes.map((n) => partsById.get(n.partId))])}
+            />
             <ExportPanel
               primary={bodyTags(assembly).map((tag, _, tags) => ({
                 key: tag,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DrawerTabPanel } from "./components/DrawerTabs.jsx";
 import ParamsEditor from "./components/ParamsEditor.jsx";
+import ExportHeading from "./components/ExportHeading.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import PartBrowser from "./components/PartBrowser.jsx";
 import PartNote from "./components/PartNote.jsx";
@@ -35,6 +36,7 @@ import { meshBounds, meshExtents } from "./lib/meshExtents.js";
 import { outsideDimensions } from "./lib/outsideDimensions.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
 import { callArgs } from "./lib/scadLiteral.js";
+import { exportLicences } from "./lib/licences.js";
 import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
 import {
   axisLetter,
@@ -653,7 +655,7 @@ export default function Library({
       </p>
       {/* Other formats and destinations, laid out as in the Bench's and
           Holes tab's sidebars. */}
-      <h3 className="export-heading">Export</h3>
+      <ExportHeading licences={exportLicences([selected])} />
       <ExportPanel
         formats={[
           {

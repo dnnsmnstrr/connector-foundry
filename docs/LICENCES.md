@@ -11,7 +11,8 @@ licence does not.
 This page is a summary to help you find your way, not legal advice, and it does not replace the
 licence texts it links to. The part-by-part reasons are in the README's
 ["Licensing"](../README.md#licensing); every part's entry in the catalogue names its licence and
-its source.
+its source. In the app, the licence of what you are about to download is under the **Export**
+heading in each tab's sidebar, and it links back here.
 
 ## The short version
 

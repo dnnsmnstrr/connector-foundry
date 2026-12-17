@@ -50,7 +50,11 @@
 # license: omitted means the repository's MIT licence. A part that calls
 #   into a vendored upstream carries that upstream's terms instead — see
 #   the README "Licensing" section. This field is not decoration: it is
-#   what a downstream user has to read before shipping a part.
+#   what a downstream user has to read before shipping a part. The web
+#   app shows it under each tab's Export heading
+#   (web/src/lib/licences.js), linked to docs/LICENCES.md: an SPDX id new
+#   to this file needs a row there and a section in the guide, and a
+#   unit test says so.
 #
 # slots: for a part with enough surface area to place something off-
 #   centre, its "mount_<i>_<j>" anchor grid — see lib/slots.scad's

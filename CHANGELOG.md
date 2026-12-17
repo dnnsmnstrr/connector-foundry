@@ -46,6 +46,11 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   MCP Server Card (`/mcp/server-card`, to programs on your computer only). The website has an
   `llms.txt` and an AI catalog (`/.well-known/ai-catalog.json`) for agents that read the site. The
   server's part needs the full app update, not only the interface's.
+- **The licence, where the download is.** Under each tab's **Export** heading is now the licence
+  of what you are about to download, as a link to its section of the
+  [licences guide](docs/LICENCES.md): one part's in the Library, every fused part's on the Bench,
+  and in the Holes tab the part's plus that of a DeckMate, KLIPPT or openConnect cutout. Until now
+  only the website's part cards and the OpenSCAD project's README said it.
 - **On a phone, the Library's buttons stay put.** **Download STL** and **Print with EasyPrint** no
   longer slide up the view when the drawer opens: they stay over the closed drawer, and the open
   one covers them.

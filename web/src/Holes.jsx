@@ -43,7 +43,9 @@ import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
 import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { exportLicences } from "./lib/licences.js";
 import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportHeading from "./components/ExportHeading.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import {
   NUDGE_OFF_MM,
@@ -1935,7 +1937,7 @@ export default function Holes({
         ))}
       </ul>
 
-      <h3>Export</h3>
+      <ExportHeading licences={exportLicences([guidePart], doc.holes)} />
       <ExportPanel
         primary={[
           { key: "stl", label: "Download STL", onClick: () => downloadStl(), disabled: status === "error" },
