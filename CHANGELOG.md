@@ -7,6 +7,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-17
+
 - **Pictures to post.** https://connectorfoundry.org/marketing/ has the project's pictures for
   posts and stories: a card for each audience (Gridfinity, wall systems, cameras, bikes, desks,
   the workshop, OpenSCAD, AI agents) in square, wide and story sizes, a five-picture carousel,
