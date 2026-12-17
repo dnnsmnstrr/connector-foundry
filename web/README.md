@@ -183,6 +183,9 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
   than its half rest) on `.shell-body`, which the Bench's and Holes' Print button, error and
   snapping bar add to their `bottom`, and StlViewer's overlay reads to keep the selection pill
   above the sheet (it redraws on a `sidebar-drawer` event, since the sheet moving draws no frame).
+  Beside it, `--drawer-foot` is the closed sheet's height, which a drag never changes: the
+  Library's Download STL and EasyPrint buttons sit on that, so they stay put and the sheet opens
+  over them.
   Open or closed is the sidebar's one preference (`uiPrefs.js`), which on a phone defaults to
   closed until it is set. Closed, the content isn't rendered (as in the column): a drag from
   closed expands it on its first move, and a release at closed collapses it once the sheet is

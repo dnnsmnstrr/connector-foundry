@@ -46,6 +46,9 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   MCP Server Card (`/mcp/server-card`, to programs on your computer only). The website has an
   `llms.txt` and an AI catalog (`/.well-known/ai-catalog.json`) for agents that read the site. The
   server's part needs the full app update, not only the interface's.
+- **On a phone, the Library's buttons stay put.** **Download STL** and **Print with EasyPrint** no
+  longer slide up the view when the drawer opens: they stay over the closed drawer, and the open
+  one covers them.
 - **Website: open the hero's pair on the Bench.** A pencil button beside the pause under the landing
   page's 3D view opens the pair on show in the app, already attached and ready to change.
 - **The website has a Content-Security-Policy.** Every page now says where its scripts, frames
