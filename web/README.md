@@ -12,7 +12,7 @@ running in a Web Worker.
    whatever those `include`/`use`, followed transitively into the vendored upstreams — into
    `public/scad-bundle.json`,
    and parses `catalogue.yaml` into `public/catalogue.json`. It also copies each part's gallery render
-   (`docs/img/`, made by `foundry preview`) into `public/thumbnails/` for the command palette's
+   (`docs/img/`, drawn by `scripts/gallery-renders.mjs`) into `public/thumbnails/` for the command palette's
    part rows, and gives that part a `thumbnail` path in `catalogue.json` — a field the build
    derives, not a `catalogue.yaml` field, so the CLI and the schema test never see it. This is the only "build step" that touches the
    OpenSCAD sources — the app never transpiles or reimplements them.
@@ -491,6 +491,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `intro/index.html`, `src/site/intro.js`, `intro.css`, `introVideos.js` | The intro video's page: the versions' table and which one a choice of length and layout gets, the player that follows the screen until a layout is picked, the direct link and the download |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
+| `scripts/gallery-renders.mjs`, `scripts/gallery-renders/studio.js`, `scripts/png-palette.mjs`, `scripts/wasm-render.mjs` | The parts' pictures in `docs/img/` (committed; `node scripts/gallery-renders.mjs <part id>` after `npm run sync-scad`, `--all` for every part): each part's mesh from openscad-wasm in Node (`wasm-render.mjs`, which `hero-parts.mjs` uses too), photographed by `studio.js` in a headless browser (three.js; a picture is the average of 192 frames, each lit by one small light, which is what makes the shadows soft) from the view `chooseView()` picks or `VIEWS` sets, and written as a 256-colour PNG (`png-palette.mjs`, about 27 KB a picture) |
 | `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
 | `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`, `llms.txt`, the AI catalog and the app page's origin-trial tokens; drawing the preview picture; the 404 page |
 

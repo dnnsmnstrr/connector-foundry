@@ -209,7 +209,8 @@ to one another.
 
 ## For contributors
 
-`foundry preview --all` renders the gallery images in `docs/img/`, cut out on a transparent
-background; `foundry goldens` prints (and with `--update` records) every part's bounding box and
-volume for the tests, and `foundry readme` regenerates the README's catalogue table. [AGENTS.md](../AGENTS.md) says which command proves which
+`foundry goldens` prints (and with `--update` records) every part's bounding box and
+volume for the tests, and `foundry readme` regenerates the README's catalogue table. The gallery
+images in `docs/img/` are not the CLI's: `node scripts/gallery-renders.mjs` in `web/` draws them
+(`make preview` for all of them). [AGENTS.md](../AGENTS.md) says which command proves which
 kind of change.

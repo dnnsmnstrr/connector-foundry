@@ -223,8 +223,9 @@ and `lib/ogthread.scad` for how and why). Mind each upstream's licence: README "
 down, a `"mount"` anchor on TOP; see an existing part of the same system). Add its entry to
 `catalogue.yaml` (fields: the file's header). Then `make check`, `pytest tests -k <system>`,
 `make goldens` for its recorded dimensions (review the diff: only the new part should move),
-its gallery image with `foundry.render_preview()` from a Python one-liner (`foundry preview --all`
-re-renders every image, and a different OpenSCAD build changes all their bytes), and
+its gallery image with `node scripts/gallery-renders.mjs <part id>` in `web/` (after
+`npm run sync-scad`; no native OpenSCAD needed, and look at the picture: the script chooses the
+view, and its `VIEWS` table is where to set a better one), and
 `foundry readme` for the README table. If it is `exact`, add its check to `references.yaml` and
 run `make verify`. If a parameter sets its outside size, give it a `resize` entry (the header
 says how; cap `max` at sizes that render in a few seconds in the browser) and run
