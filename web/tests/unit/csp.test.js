@@ -80,7 +80,13 @@ test("what the policy would silently break fails the build instead", () => {
 });
 
 test("the site's own pages take a policy, and the landing page's redirect is hashed", () => {
-  for (const file of ["index.html", "app/index.html", "intro/index.html", "404.html"]) {
+  for (const file of [
+    "index.html",
+    "app/index.html",
+    "intro/index.html",
+    "marketing/index.html",
+    "404.html",
+  ]) {
     assert.doesNotThrow(() => withCsp(read(file), file), file);
   }
   const landing = read("index.html");

@@ -8,7 +8,8 @@ import sitePlugin from "./scripts/vite-plugin-site.mjs";
 import serviceWorkerPlugin from "./scripts/vite-plugin-sw.mjs";
 
 // Five kinds of page: the landing page (index.html), the app
-// (app/index.html), the intro video (intro/index.html), the guides
+// (app/index.html), the intro video (intro/index.html), the marketing
+// kit (marketing/index.html), the guides
 // (docs/, generated) and a page for every part and preset (parts/,
 // generated) — the site plugin lists them as the build's inputs and
 // fills in their shared parts.

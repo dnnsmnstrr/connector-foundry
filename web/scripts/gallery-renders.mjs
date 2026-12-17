@@ -83,7 +83,9 @@ export function chooseView(views, scores) {
   return views[best];
 }
 
-async function launch() {
+// launch() and openStudio() are also how the marketing kit
+// (marketing/renders.mjs) photographs its larger pictures.
+export async function launch() {
   // The studio is WebGL: on a Mac, ANGLE's Metal backend draws it on the GPU.
   const args = [
     ...(process.platform === "darwin" ? ["--use-angle=metal"] : []),
@@ -111,7 +113,7 @@ const PAGE = `<!doctype html><meta charset="utf-8" />
 
 // A page with the studio loaded. Every request is answered here, from
 // this repository's files: the page reaches no network.
-async function openStudio(browser) {
+export async function openStudio(browser) {
   const page = await browser.newPage();
   page.on("pageerror", (error) => console.error(`studio: ${error.message}`));
   await page.route("**/*", (route) => {

@@ -290,7 +290,7 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
 
 ## The website: landing page, app and guides
 
-The build has five kinds of page, all from this one Vite project (a multi-page build,
+The build has six kinds of page, all from this one Vite project (a multi-page build,
 `appType: "mpa"`, so a mistyped path is a 404 rather than the landing page):
 
 | Path | Page | Source |
@@ -298,6 +298,7 @@ The build has five kinds of page, all from this one Vite project (a multi-page b
 | `/` | The landing page | `index.html`, `src/site/landing.js` |
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
 | `/intro/` | The intro video | `intro/index.html`, `src/site/intro.js` |
+| `/marketing/` | The marketing kit: pictures to post, each with a download | `marketing/index.html`, `src/site/marketing.js`, its list written by `scripts/marketing/page.mjs` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
 | `/parts/`, `/parts/<slug>/` | A page for every part and preset, and their index | `catalogue.yaml`, written by `scripts/build-parts.mjs` |
 | any other address | The 404 page | `404.html`, `src/site/not-found.js` (GitHub Pages serves it for an address with no page) |
@@ -398,6 +399,14 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   would carry them: `deploy-web.yml` copies the folder into `dist/` after the build. A local
   build does not have them; `npm run dev` and `npm run preview` serve the folder as the site
   does (with byte ranges, which Safari needs to play a video at all).
+- The marketing kit's page (`/marketing/`) offers the pictures in `site-only/marketing/`: one card
+  per audience in three sizes, a carousel, and the set for Printables' gallery. Its list is
+  written into the page at build time from `scripts/marketing/kit.mjs`, which is also the list
+  `node scripts/marketing/build.mjs --publish` copies into that folder, so each tile's Download
+  is a plain link. The script sets the pictures' addresses (Vite would bundle an `<img src>`)
+  and adds a Share button where the browser can hand a file to another app, which is how a
+  picture gets from the page into a post on a phone. No page links to it, the sitemap leaves it
+  out and it asks not to be indexed: it is for whoever posts about the project.
 - The intro page (`/intro/`) plays those videos. Its versions are one table,
   `src/site/introVideos.js`: a video added to `site-only/video/` gets a row there (and its first
   frame beside it as the poster), and the page's Length and Layout fields offer whatever the
@@ -529,6 +538,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
 | `scripts/gallery-renders.mjs`, `scripts/gallery-renders/studio.js`, `scripts/png-palette.mjs`, `scripts/wasm-render.mjs` | The parts' pictures in `docs/img/` (committed; `node scripts/gallery-renders.mjs <part id>` after `npm run sync-scad`, `--all` for every part): each part's mesh from openscad-wasm in Node (`wasm-render.mjs`, which `hero-parts.mjs` uses too), photographed by `studio.js` in a headless browser (three.js; a picture is the average of 192 frames, each lit by one small light, which is what makes the shadows soft) from the view `chooseView()` picks or `VIEWS` sets, and written as a 256-colour PNG (`png-palette.mjs`, about 27 KB a picture) |
 | `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
+| `scripts/marketing/`, `marketing/index.html`, `src/site/marketing.js`, `marketing.css` | The pictures to post and share, written to `../out/marketing/` (which git ignores): `cards.mjs` holds every card's words, picture and crops and the page a browser photographs, `renders.mjs` photographs parts and fused presets in the gallery's studio at twice its size, `build.mjs` shoots each card at each platform's size (square, wide, story, a five-picture carousel, Printables' 4:3) and makes the GIF of the three tabs from the intro video's footage, `kit.mjs` lists the ones to post, which `--publish` copies to `site-only/marketing/` (committed) and `page.mjs` writes into the `/marketing/` page. Its `README.md` has what it needs |
 | `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`, `llms.txt`, the AI catalog and the app page's origin-trial tokens; drawing the preview picture; the 404 page |
 
 ## Shell (`src/App.jsx`)
