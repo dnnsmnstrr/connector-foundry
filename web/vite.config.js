@@ -7,10 +7,11 @@ import scadWatchPlugin from "./scripts/vite-plugin-scad-watch.mjs";
 import sitePlugin from "./scripts/vite-plugin-site.mjs";
 import serviceWorkerPlugin from "./scripts/vite-plugin-sw.mjs";
 
-// Four kinds of page: the landing page (index.html), the app
-// (app/index.html), the intro video (intro/index.html) and the guides
-// (docs/, generated) — the site plugin lists them as the build's inputs
-// and fills in their shared parts.
+// Five kinds of page: the landing page (index.html), the app
+// (app/index.html), the intro video (intro/index.html), the guides
+// (docs/, generated) and a page for every part and preset (parts/,
+// generated) — the site plugin lists them as the build's inputs and
+// fills in their shared parts.
 export default defineConfig({
   // The site is served from the root of its own domain (connectorfoundry.org).
   // Until 2026-11 it was a GitHub Pages project site under /connector-foundry/;

@@ -5,6 +5,9 @@ dist/
 desktop/generated/
 # The website's guides, rendered from ../docs/*.md (scripts/build-docs.mjs).
 docs/
+# The website's pages for the parts, written from the catalogue
+# (scripts/build-parts.mjs).
+parts/
 package-lock.json
 public/
 # Prose: Prettier would rewrap tables and lists the author laid out by hand.

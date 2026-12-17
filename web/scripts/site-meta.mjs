@@ -9,9 +9,11 @@
 // files; this module only builds the text, so a unit test can read it.
 //
 // The tags are built from each page's own <title> and description, so a
-// page keeps one source for them. Addresses are absolute (link previews
-// and sitemaps do not resolve relative ones): the site's address from
-// commandCatalog.js's SITE_URL, with Vite's base in place of its path.
+// page keeps one source for them; a part's page also names its own
+// picture (scripts/build-parts.mjs's "site:card"). Addresses are absolute
+// (link previews and sitemaps do not resolve relative ones): the site's
+// address from commandCatalog.js's SITE_URL, with Vite's base in place of
+// its path.
 import { createRequire } from "node:module";
 import { REPO_URL, SITE_URL } from "../src/lib/commandCatalog.js";
 import { escapeHtml } from "./build-docs.mjs";
@@ -28,6 +30,15 @@ const SITE_NAME = "Connector Foundry";
 // it again after changing this). 1200 x 630 is the size every preview
 // crops least.
 export const SOCIAL_CARD = { path: "social-card.png", width: 1200, height: 630 };
+const SOCIAL_CARD_ALT = "Connector Foundry: printable mounts that fit every system";
+// A page's own picture in place of that one: where it is from the site's
+// root, and what it shows. A part's page carries the pair in its head
+// (scripts/build-parts.mjs), and scripts/part-cards.mjs draws the picture
+// at SOCIAL_CARD's size. Lower-case words, "-" and "/" only: it goes into
+// an address.
+const OWN_CARD = /<meta\s+name="site:card"\s+content="([^"]*)"\s*\/>/;
+const OWN_CARD_ALT = /<meta\s+name="site:card-alt"\s+content="([^"]*)"\s*\/>/;
+const CARD_PATH = /^[a-z0-9]+(?:[/-][a-z0-9]+)*\.png$/;
 // The page GitHub Pages serves for an address that has no page.
 export const NOT_FOUND_PAGE = "/404.html";
 
@@ -86,7 +97,11 @@ function landingJsonLd(url, description) {
 export function metaTags(html, page, base) {
   const title = read(html, /<title>([\s\S]*?)<\/title>/);
   const description = read(html, /<meta\s+name="description"\s+content="([^"]*)"/);
-  const image = `${ORIGIN}${base}${SOCIAL_CARD.path}`;
+  const own = read(html, OWN_CARD);
+  if (own && !CARD_PATH.test(own))
+    throw new Error(`site-meta: ${page} names a picture that is no path: ${own}`);
+  const image = `${ORIGIN}${base}${own || SOCIAL_CARD.path}`;
+  const alt = (own && read(html, OWN_CARD_ALT)) || SOCIAL_CARD_ALT;
   const shared = [
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
@@ -94,7 +109,7 @@ export function metaTags(html, page, base) {
     `<meta property="og:image" content="${image}" />`,
     `<meta property="og:image:width" content="${SOCIAL_CARD.width}" />`,
     `<meta property="og:image:height" content="${SOCIAL_CARD.height}" />`,
-    `<meta property="og:image:alt" content="Connector Foundry: printable mounts that fit every system" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(alt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ];
   // A missing page is not a page to index or to point anywhere as canonical.
@@ -113,7 +128,8 @@ export function metaTags(html, page, base) {
 /**
  * The page with its tags added at the end of its <head>. Tags the page
  * already writes for itself (og:*, twitter:*, canonical) are replaced, so
- * every page has one set, built the same way.
+ * every page has one set, built the same way; its note of its own
+ * picture (site:*) has been read by then and goes too.
  * @param {string} html
  * @param {string} page
  * @param {string} base
@@ -121,7 +137,7 @@ export function metaTags(html, page, base) {
 export function withMeta(html, page, base) {
   if (!html.includes("</head>")) return html;
   const own =
-    /\s*<meta\s+(?:property="og:[^"]*"|name="twitter:[^"]*")\s+content="[^"]*"\s*\/>|\s*<link\s+rel="canonical"[^>]*>/g;
+    /\s*<meta\s+(?:property="og:[^"]*"|name="(?:twitter|site):[^"]*")\s+content="[^"]*"\s*\/>|\s*<link\s+rel="canonical"[^>]*>/g;
   return html.replace(own, "").replace("</head>", `  ${metaTags(html, page, base)}\n  </head>`);
 }
 
@@ -228,6 +244,15 @@ export function llmsTxt(groups, base) {
         ),
       ].join("\n"),
       ...guides,
+      [
+        "## Parts",
+        "",
+        line(
+          "Parts",
+          `${site}parts/`,
+          "Every part and ready-made setup by system, each with a page of its own: its settings, print note, source and licence, and the link that opens it in the app.",
+        ),
+      ].join("\n"),
       [
         "## Source",
         "",

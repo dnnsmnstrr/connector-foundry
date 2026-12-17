@@ -1,6 +1,7 @@
-/* The parts gallery's cards, apart from the landing page's own styles so
-   another page can list parts the same way. The gallery's filter chips
-   and pager stay in landing.css. */
+/* The parts gallery's cards: the landing page's gallery, and the parts'
+   own pages (parts/**, scripts/build-parts.mjs), which list parts the
+   same way. The landing page's filter chips and pager stay in
+   landing.css. */
 
 .gallery {
   display: grid;
@@ -66,6 +67,19 @@
   object-fit: cover;
   filter: drop-shadow(0 14px 16px rgb(0 0 0 / 0.55));
   transition: transform 0.6s var(--ease-out);
+}
+
+/* A setup of several parts: each part's render, side by side and whole. */
+.part-card-image[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.part-card-image[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.part-card-image[data-count] img {
+  object-fit: contain;
 }
 
 .part-card > a:hover img {

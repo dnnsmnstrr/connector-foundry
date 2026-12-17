@@ -29,7 +29,9 @@ test("the landing page lists exactly the parts the app lists", () => {
   assert.equal(exactCount, listed.filter((part) => part.confidence === "exact").length);
 });
 
-test("a part's card opens that part on the Bench", () => {
+// The landing page's palette demo opens a part by this link; its gallery's
+// cards lead to the part's own page (build-parts.test.js).
+test("a part's Bench link opens that part on the Bench", () => {
   const byId = new Map(catalogue.parts.map((part) => [part.id, part]));
   for (const part of landingData(catalogue).parts) {
     const link = benchLink(part.id);

@@ -31,10 +31,12 @@ web/ ────────── the website: landing page (/), React app (/a
 - Where the web app needs to know a geometric fact without rendering (slot positions, mount
   offsets, where a resize handle's next render will land), it mirrors the `.scad` logic in
   `web/src/lib/` and a Python test holds the two together. Change both sides or neither.
-- The website is one Vite build with four kinds of page: the landing page at the root, the app
+- The website is one Vite build with five kinds of page: the landing page at the root, the app
   at `/app/` (old `/#mode=…` links are forwarded there; the desktop shell serves the app at its
-  own root), the intro video's page at `/intro/`, and the guides at `/docs/`, generated from
-  `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which). The landing page's catalogue figures are filled in at
+  own root), the intro video's page at `/intro/`, the guides at `/docs/`, generated from
+  `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which), and a page for every
+  listed part and every preset at `/parts/<slug>/`, generated from `catalogue.yaml`
+  (`web/scripts/build-parts.mjs`; the slug is the short link's, `/app/#<slug>`). The landing page's catalogue figures are filled in at
   build time, and its demos import the app's `lib/` code; its 3D hero shows committed meshes
   (`web/scripts/hero-parts.mjs` re-renders them). `web/README.md`, "The website", has the rest.
 
@@ -108,7 +110,8 @@ Which ones to add on top of `make check`:
 - Changed a guide the website publishes, or the landing page: `npm test` checks every link and
   `#fragment` in the published guides and that the hero's meshes match its pair list
   (`web/tests/unit/build-docs.test.js`, `hero-meshes.test.js`); `npm run test:browser` runs
-  `site.spec.js`. Changed a hero part or the pair list: `node scripts/hero-parts.mjs` in `web/`.
+  `site.spec.js`. The parts' pages link into the guides too (a licence's section, "When you
+  combine parts"): `build-parts.test.js` fails for a heading renamed under them. Changed a hero part or the pair list: `node scripts/hero-parts.mjs` in `web/`.
   Added a video to a guide (a paragraph that is only a YouTube link): `node
   scripts/video-thumbnails.mjs` in `web/`, and commit the thumbnail it writes. Changed what a
   shared link's picture shows (`public/social-card.png`): `node scripts/social-card.mjs` in `web/`.
@@ -227,7 +230,9 @@ down, a `"mount"` anchor on TOP; see an existing part of the same system). Add i
 `make goldens` for its recorded dimensions (review the diff: only the new part should move),
 its gallery image with `foundry.render_preview()` from a Python one-liner (`foundry preview --all`
 re-renders every image, and a different OpenSCAD build changes all their bytes), and
-`foundry readme` for the README table. If it is `exact`, add its check to `references.yaml` and
+`foundry readme` for the README table. The website gives the part a page of its own from the
+catalogue entry (`/parts/<slug>/`), with that gallery image as its picture and its link-preview
+card: nothing to write, and `npm test` holds the page's links. If it is `exact`, add its check to `references.yaml` and
 run `make verify`. If a parameter sets its outside size, give it a `resize` entry (the header
 says how; cap `max` at sizes that render in a few seconds in the browser) and run
 `pytest tests/test_resize.py -k <part id>`. The web app picks it up from the catalogue; try it

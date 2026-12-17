@@ -7,6 +7,14 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Every part and every preset has a page on the website.** `connectorfoundry.org/parts/gridfinity-base/`
+  is the bin base, `…/parts/opengrid-lite-snap/` the Lite snap: the same names as the short links
+  into the app. A page shows the part's picture, its print note, the settings you can change, where
+  its geometry comes from and its licence, and **Open it in the app** opens exactly that part or
+  setup. A link to one, shared in a chat or a post, now shows that part's name and picture rather
+  than the same card for every link, and a search for a part by name has a page to land on.
+  `…/parts/` lists them all by system, and the front page's gallery cards lead to these pages (they
+  opened the app directly); the site map names every one.
 - **Presets: find a setup by the name you know it by.** Some things people ask for are a part with
   one setting changed, which no search found: openGrid Lite is the board and the snaps with
   **Variant** on lite. The catalogue now names such setups. Type `lite` in the command palette
@@ -21,8 +29,8 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   `…/app/#opengrid-lite-snap` the Lite snap, `…/app/#magsafe-gopro` the assembly. The address bar
   shows the short link for as long as the bench is exactly that and changes to the full link at
   your first edit, as before. `#bench=gridfinity-base` and `#mode=bench&bench=gridfinity-base` say
-  the same, a preset's palette row has **Copy link**, and the website's part cards and its front
-  page's "open on the Bench" button use the short links. A link with a bench in it now opens on
+  the same, a preset's palette row has **Copy link**, and the website's front page's "open on the
+  Bench" button uses the short links. A link with a bench in it now opens on
   the Bench when it names no tab (it opened the Library, with the bench waiting on the next tab).
 - **The website's parts gallery comes a page at a time.** Every part at once was a wall of about
   sixty cards, on a phone a scroll of sixty. A page is now three full rows of the grid (fifteen
