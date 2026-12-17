@@ -21,7 +21,8 @@ test("the landing page explains the parts and leads into the app", async ({ page
   const total = Number(await page.locator('[data-filter="all"] .filter-chip-count').textContent());
   expect(total).toBeGreaterThan(30);
   await expect(page.locator(".part-card")).toHaveCount(total);
-  await expect(page.locator(".part-card a").first()).toHaveAttribute("href", /^\/app\/#mode=bench&bench=/);
+  // Each card is the part's short link (lib/cataloguePresets.js).
+  await expect(page.locator(".part-card a").first()).toHaveAttribute("href", "/app/#gridfinity-base");
 });
 
 // Settings > "Open the app directly" (src/lib/uiPrefs.js, read by the front
@@ -168,9 +169,12 @@ test.describe("with reduced motion", () => {
     await expect(edit).not.toHaveAttribute("href", first ?? "");
     await expect(edit).toHaveAttribute("aria-label", /^Open openGrid with GoPro on the Bench$/);
     await edit.click();
-    await expect(page).toHaveURL(/\/app\/#mode=bench&bench=/);
-    // Named after the pair, so it opened the pair rather than an empty Bench.
-    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("openGrid with GoPro");
+    // The pair's catalogue preset, by its short link.
+    await expect(page).toHaveURL(/\/app\/#opengrid-gopro$/);
+    // Named after the preset, so it opened the pair rather than an empty Bench.
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+      "openGrid snap with a GoPro buckle",
+    );
   });
 
   test("the system filter narrows the parts gallery", async ({ page }) => {

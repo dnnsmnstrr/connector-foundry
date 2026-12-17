@@ -50,7 +50,11 @@
 # license: omitted means the repository's MIT licence. A part that calls
 #   into a vendored upstream carries that upstream's terms instead — see
 #   the README "Licensing" section. This field is not decoration: it is
-#   what a downstream user has to read before shipping a part.
+#   what a downstream user has to read before shipping a part. The web
+#   app shows it under each tab's Export heading
+#   (web/src/lib/licences.js), linked to docs/LICENCES.md: an SPDX id new
+#   to this file needs a row there and a section in the guide, and a
+#   unit test says so.
 #
 # slots: for a part with enough surface area to place something off-
 #   centre, its "mount_<i>_<j>" anchor grid — see lib/slots.scad's
@@ -217,6 +221,33 @@
 #   option, and holds the mesh to that box. Write numbers plainly
 #   (20.4382, never 2.04382e1) so PyYAML and the web build's js-yaml read
 #   them alike.
+#
+# presets (the list after `parts`, at the end of this file): setups
+#   people look for by name — "openGrid Lite snap" is the snap with
+#   variant lite, which nobody finds in a parameter list. The web app
+#   offers each one wherever parts are searched (the command palette, the
+#   Library's search box) and under its `id` as a short link,
+#   /app/#opengrid-lite-snap. Every listed part has such a link too, its
+#   own id with "/" and "_" as "-" (/app/#gridfinity-base), so a preset's
+#   id must not be one of those. A preset is a map of:
+#     id       — lower-case words joined by "-". It is the link, so
+#                renaming one breaks every link shared with it.
+#     name     — what the lists show. Say the system: it is read out of
+#                context ("openGrid Lite snap", not "Lite snap").
+#     keywords — more words it is found by, as a part's.
+#     part     — the part's id. Not a `hidden` one.
+#     params   — its parameters over the defaults, as a variant's.
+#     attach   — for an assembly: the parts fused onto it on the Bench,
+#                each a map of `part`, `params` (over that part's
+#                defaults and its `attached_defaults`) and `slot` (which
+#                of the first part's slots; "mount" when left out). A
+#                preset with `attach` opens on the Bench, under its name;
+#                one without is the part itself and opens where it was
+#                picked.
+#   Read only by the web app (web/src/lib/cataloguePresets.js): the CLI
+#   renders parts, and a preset's part is `foundry render <part>` with
+#   its params. tests/test_manifold.py renders each preset's parts as it
+#   sets them, so a preset cannot name a combination that does not build.
 parts:
   - id: gridfinity/base
     system: Gridfinity
@@ -3442,3 +3473,96 @@ parts:
         params: { height: 18 }
       - name: long-3x2
         params: { x_units: 3, y_units: 2 }
+
+# What people ask for by name: see `presets` in the header. An id is a
+# link someone may have shared, so add to this list freely and rename
+# with care.
+presets:
+  # openGrid Lite is the 4mm board and the half-height snaps that go in
+  # it: a `variant` on each part, which a search for "lite" never found.
+  - id: opengrid-lite-board
+    name: openGrid Lite board
+    keywords: [lite, light, thin, 4mm]
+    part: opengrid/board
+    params: { variant: lite }
+  - id: opengrid-lite-snap
+    name: openGrid Lite snap
+    keywords: [lite, light, thin, half height]
+    part: opengrid/snap
+    params: { variant: lite }
+  - id: opengrid-lite-openconnect
+    name: openGrid Lite openConnect snap
+    keywords: [lite, light, thin, half height]
+    part: opengrid/openconnect
+    params: { variant: lite }
+  - id: opengrid-lite-multiconnect
+    name: openGrid Lite MultiConnect snap
+    keywords: [lite, light, thin, half height, multiboard]
+    part: opengrid/multiconnect
+    params: { variant: lite }
+  - id: opengrid-heavy-board
+    name: openGrid Heavy board
+    keywords: [heavy, thick, double sided, 13.8mm]
+    part: opengrid/board
+    params: { variant: heavy }
+  # The bin with nothing cut out of it: what the Holes tab drills a round
+  # pocket, or any other, into.
+  - id: gridfinity-solid-bin
+    name: Solid Gridfinity bin
+    keywords:
+      [filled, blank, block, custom, cutout, cut-out, pocket, cavity, hole, round hole, circular hole]
+    part: gridfinity/bin
+    params: { filled: true }
+  - id: gridfinity-magnet-base
+    name: Gridfinity bin base with magnets
+    keywords: [magnet, magnetic, 6x2]
+    part: gridfinity/base
+    params: { magnets: true }
+  - id: magsafe-ring
+    name: MagSafe mount for a magnet ring
+    keywords: [magnet, ring, pocket, recess, phone, iphone]
+    part: magsafe/mount
+    params: { recess: ring }
+  # A phone holder for anything a GoPro goes on: the two prongs are what
+  # a camera has.
+  - id: magsafe-gopro
+    name: MagSafe mount with a GoPro buckle
+    keywords: [phone, iphone, magnet, ring, action camera, tripod]
+    part: magsafe/mount
+    params: { recess: ring }
+    attach:
+      - part: gopro/double
+  # The landing page's hero pairs (web/src/site/heroPairs.js), whose
+  # "open on the Bench" links are these ids: a unit test holds the two
+  # lists together.
+  - id: gridfinity-gopro
+    name: Gridfinity base with a GoPro buckle
+    keywords: [action camera, three-prong]
+    part: gridfinity/base
+    attach:
+      - part: gopro/triple
+  - id: opengrid-gopro
+    name: openGrid snap with a GoPro buckle
+    keywords: [action camera, two-prong]
+    part: opengrid/snap
+    attach:
+      - part: gopro/double
+  - id: hsw-opengrid
+    name: Honeycomb wall insert with an openConnect head
+    keywords: [hsw, honeycomb storage wall, opengrid, adapter]
+    part: hsw/insert
+    attach:
+      - part: opengrid/openconnect
+  - id: gridfinity-deckmate
+    name: Gridfinity base with a DeckMate innie
+    keywords: [steam deck, mechanism]
+    part: gridfinity/base
+    attach:
+      - part: deckmate/innie
+  - id: opengrid-klippt
+    name: openGrid Lite snap with a KLIPPT base
+    keywords: [lite, clip]
+    part: opengrid/snap
+    params: { variant: lite }
+    attach:
+      - part: klippt/base

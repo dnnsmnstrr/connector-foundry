@@ -13,7 +13,7 @@ import math
 import foundry
 import pytest
 import typer
-from conftest import resize_applies, resize_bounds
+from conftest import preset_settings, resize_applies, resize_bounds
 
 # The face anchors web/src/lib/slots.js knows how to place — the only
 # names catalogue.yaml's `anchors` field may use (see FACE_ANCHOR_LOCAL).
@@ -50,6 +50,27 @@ def test_declared_parameters_exist_on_the_module():
                         f"{part['id']} [{where}]: {key!r} is not a parameter of "
                         f"{part['module']}() — it accepts {sorted(known)}"
                     )
+    assert not problems, "\n".join(problems)
+
+
+def test_presets_set_parameters_their_parts_have():
+    """A preset's `params` go to the part's module like a variant's, and
+    fail the same quiet way: a misspelt name renders the plain part under
+    the preset's name, and a value outside `options` or the limits is one
+    the web app's own field refuses."""
+    problems = []
+    for _preset, part, params, where in preset_settings(foundry.load_catalogue()):
+        known = set(foundry.module_parameters(part))
+        options = part.get("options", {})
+        for key, value in params.items():
+            if key not in known:
+                problems.append(f"{where}: {key!r} is not a parameter of {part['module']}()")
+            if key in options and value not in options[key]:
+                problems.append(f"{where}: {key}={value!r} is not in {options[key]}")
+            low = part.get("minimums", {}).get(key)
+            high = part.get("maximums", {}).get(key)
+            if _is_mm(value) and ((_is_mm(low) and value < low) or (_is_mm(high) and value > high)):
+                problems.append(f"{where}: {key}={value!r} is outside the part's limits")
     assert not problems, "\n".join(problems)
 
 

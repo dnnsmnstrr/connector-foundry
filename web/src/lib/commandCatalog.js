@@ -6,6 +6,7 @@
 // hint here to a row of the shortcuts sheet (shortcuts.js), so the
 // palette can't advertise a key that does something else.
 
+import { presetKeywords, presetParts, presetSubtitle } from "./cataloguePresets.js";
 import { showCommandHud } from "./commandHud.js";
 
 /** @typedef {import("./commands.js").Command} Command */
@@ -37,6 +38,7 @@ export const SECTION_ORDER = Object.freeze([
   "Settings",
   "Help",
   "Parts",
+  "Presets",
   "Hole types",
   "Saved presets",
   "Views",
@@ -726,6 +728,30 @@ export function partCommand(part, { id, actions, section = "Parts", searchOnly =
     actions,
     searchOnly,
     checked,
+  };
+}
+
+/**
+ * A catalogue preset (cataloguePresets.js) as a row, found by typing: its
+ * name, what it is a setup of, its first part's thumbnail — and that
+ * part's confidence as the badge when it is the only one.
+ * @param {import("./cataloguePresets.js").Preset} preset
+ * @param {Map<string, any>} partsById
+ * @param {{ actions: CommandAction[] }} options
+ * @returns {Command}
+ */
+export function presetCommand(preset, partsById, { actions }) {
+  const parts = presetParts(preset, partsById) ?? [];
+  return {
+    id: `preset:${preset.id}`,
+    title: preset.name,
+    badge: parts.length === 1 ? parts[0].confidence : undefined,
+    subtitle: presetSubtitle(preset, partsById),
+    section: "Presets",
+    keywords: presetKeywords(preset, partsById),
+    thumbnail: parts[0]?.thumbnail,
+    actions,
+    searchOnly: true,
   };
 }
 

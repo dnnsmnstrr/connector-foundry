@@ -56,6 +56,21 @@ CONFIDENCE = {"exact", "parametric", "unverified"}
 ID_RE = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*/[a-z0-9]+(?:[-_][a-z0-9]+)*$")
 # Variant names become render filenames (tests/conftest.py, `foundry goldens`).
 VARIANT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# A preset's id is a link (/app/#opengrid-lite-snap): lower-case words
+# joined by single "-", which is also what a part's own short link is
+# (web/src/lib/cataloguePresets.js's SHORT_LINK_RE and partSlug()).
+PRESET_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+PRESET_KEYS = {"id", "name", "keywords", "part", "params", "attach"}
+PRESET_ATTACH_KEYS = {"part", "params", "slot"}
+# A slot's name as the web app writes it into generated OpenSCAD
+# (web/src/lib/benchConfig.js's isSlotName()).
+SLOT_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def part_slug(part_id: str) -> str:
+    """A part's short link: its id with "/" and "_" as "-", as
+    web/src/lib/cataloguePresets.js's partSlug() makes it."""
+    return re.sub(r"[/_]", "-", part_id)
 
 
 def _parts() -> list[dict]:
@@ -70,11 +85,12 @@ def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def test_top_level_is_exactly_parts():
-    assert isinstance(CATALOGUE, dict) and set(CATALOGUE) == {"parts"}, (
-        f"catalogue.yaml's top level must be just `parts:`, got {sorted(CATALOGUE or {})}"
+def test_top_level_is_parts_and_presets():
+    assert isinstance(CATALOGUE, dict) and set(CATALOGUE) == {"parts", "presets"}, (
+        f"catalogue.yaml's top level must be `parts:` and `presets:`, got {sorted(CATALOGUE or {})}"
     )
     assert isinstance(CATALOGUE["parts"], list) and CATALOGUE["parts"]
+    assert isinstance(CATALOGUE["presets"], list)
 
 
 def test_every_key_is_known_and_required_keys_are_present():
@@ -179,6 +195,78 @@ def test_variants_are_well_formed():
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if duplicates:
             problems.append(f"{part['id']}: duplicate variant names {duplicates}")
+    assert not problems, "\n".join(problems)
+
+
+def test_part_short_links_are_unique():
+    """Two ids that differ only in "/", "_" and "-" would share a link."""
+    slugs: dict[str, list[str]] = {}
+    for part in _parts():
+        slugs.setdefault(part_slug(part["id"]), []).append(part["id"])
+    shared = {slug: ids for slug, ids in slugs.items() if len(ids) > 1}
+    assert not shared, f"parts that would share a short link: {shared}"
+
+
+def test_presets_are_well_formed():
+    parts = {part["id"]: part for part in _parts()}
+    part_links = {part_slug(part_id) for part_id in parts}
+    problems = []
+    ids = []
+    names = []
+    for index, preset in enumerate(CATALOGUE["presets"]):
+        if not isinstance(preset, dict):
+            problems.append(f"presets[{index}] must be a map, got {preset!r}")
+            continue
+        label = f"preset {preset.get('id', f'#{index}')!r}"
+        unknown = sorted(set(preset) - PRESET_KEYS)
+        if unknown:
+            problems.append(f"{label}: unknown key(s) {unknown}")
+        for key in ("id", "name", "part"):
+            if not isinstance(preset.get(key), str) or not preset[key].strip():
+                problems.append(f"{label}: {key} must be a non-empty string")
+        preset_id = preset.get("id")
+        if isinstance(preset_id, str):
+            ids.append(preset_id)
+            if not PRESET_ID_RE.match(preset_id):
+                problems.append(f"{label}: an id is lower-case words joined by '-'")
+            if preset_id in part_links:
+                problems.append(f"{label}: the id is already a part's own short link")
+        if isinstance(preset.get("name"), str):
+            names.append(preset["name"].strip().lower())
+        if "keywords" in preset and (
+            not isinstance(preset["keywords"], list)
+            or any(not isinstance(k, str) or not k.strip() for k in preset["keywords"])
+        ):
+            problems.append(f"{label}: keywords must be a list of non-empty strings")
+        if "params" in preset:
+            problems += _param_map_problems(f"{label}: params", preset["params"])
+        attach = preset.get("attach", [])
+        if not isinstance(attach, list) or ("attach" in preset and not attach):
+            problems.append(f"{label}: attach must be a non-empty list (leave it out for a part on its own)")
+            attach = []
+        entries = [("part", preset)]
+        for at, entry in enumerate(attach):
+            if not isinstance(entry, dict) or not set(entry) <= PRESET_ATTACH_KEYS or "part" not in entry:
+                problems.append(f"{label}: attach[{at}] has `part`, and optionally `params` and `slot`")
+                continue
+            entries.append((f"attach[{at}]", entry))
+            if "params" in entry:
+                problems += _param_map_problems(f"{label}: attach[{at}].params", entry["params"])
+            if "slot" in entry and not (isinstance(entry["slot"], str) and SLOT_NAME_RE.match(entry["slot"])):
+                problems.append(f"{label}: attach[{at}].slot {entry['slot']!r} is not a slot name")
+        slots = [entry.get("slot", "mount") for _, entry in entries[1:]]
+        if len(set(slots)) != len(slots):
+            problems.append(f"{label}: two attached parts share a slot")
+        for where, entry in entries:
+            part = parts.get(entry.get("part"))
+            if part is None:
+                problems.append(f"{label}: {where} names {entry.get('part')!r}, which is not a part")
+            elif part.get("hidden"):
+                problems.append(f"{label}: {where} names {part['id']}, which is hidden from every list")
+    for kind, values in (("ids", ids), ("names", names)):
+        duplicates = sorted({v for v in values if values.count(v) > 1})
+        if duplicates:
+            problems.append(f"duplicate preset {kind}: {duplicates}")
     assert not problems, "\n".join(problems)
 
 

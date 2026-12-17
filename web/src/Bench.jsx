@@ -71,7 +71,8 @@ import {
   slotInDirection,
 } from "./lib/benchLayout.js";
 import { defaultBenchName, exportFilename } from "./lib/benchName.js";
-import { SITE_URL, builtin, copyLink, partCommand } from "./lib/commandCatalog.js";
+import { listedPresets, presetAssembly } from "./lib/cataloguePresets.js";
+import { SITE_URL, builtin, copyLink, partCommand, presetCommand } from "./lib/commandCatalog.js";
 import { showCommandHud } from "./lib/commandHud.js";
 import { isNativeApp } from "./lib/nativeApp.js";
 import { modelFile, shareOrCopyLink, shareableAppLink } from "./lib/share.js";
@@ -144,7 +145,9 @@ import { rotateAbout } from "./lib/rotateDial.js";
 import { askConfirm } from "./lib/confirm.js";
 import { slotLabel } from "./lib/labels.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { exportLicences } from "./lib/licences.js";
 import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportHeading from "./components/ExportHeading.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 
 // Debounce between the last assembly edit and the re-render it triggers,
@@ -254,10 +257,19 @@ function cachedPreview({ assembly, partsById, globalOverrides }) {
 // (benchResize.js's guard). Imported meshes have none. Every change to
 // the bench, Start over and a loaded config included, is a step in its
 // undo history (lib/benchSession.js, which outlives this component).
+//
+// `cataloguePresets` are the catalogue's named setups
+// (lib/cataloguePresets.js), which the start picker finds by name beside
+// the parts: one starts the bench as its short link does.
 /**
- * @param {{ parts: any[], sidebarCollapsed: boolean, onToggleSidebar: () => void }} props
+ * @param {{
+ *   parts: any[],
+ *   cataloguePresets: import("./lib/cataloguePresets.js").Preset[],
+ *   sidebarCollapsed: boolean,
+ *   onToggleSidebar: () => void,
+ * }} props
  */
-export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
+export default function Bench({ parts, cataloguePresets, sidebarCollapsed, onToggleSidebar }) {
   const globalOverrides = useGlobalOverrides();
   const catalogueById = useMemo(() => new Map(parts.map((p) => [p.id, p])), [parts]);
   // The tree and the imported meshes live in lib/benchSession.js, not
@@ -1227,6 +1239,13 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
     setAssembly(createAssembly(part.id, resolveParams(part, {})), { label: "choose base part" });
   }
 
+  // A catalogue preset from the start picker: its part with its
+  // parameters, and whatever it attaches, as its short link opens it.
+  function pickPreset(preset) {
+    const built = presetAssembly(preset, catalogueById);
+    if (built) setAssembly(built, { label: "choose base part" });
+  }
+
   // Attach `partId` to `slot` with `joint`: a catalogue part attaches via
   // its own "mount", or a side anchor when it goes side to side
   // (attachedStart()); an imported one via the anchor the user picked in
@@ -2117,6 +2136,13 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
         ...historyCommands("History"),
         ...presetCommands(),
         ...partRows(parts, "bench.base", "Use as base part", pickRoot),
+        // Found by typing, ranked with the parts: "lite" is the openGrid
+        // Lite board before it is any part with those letters in it.
+        ...listedPresets(cataloguePresets, catalogueById, hidden).map((preset) =>
+          presetCommand(preset, catalogueById, {
+            actions: [{ title: "Start with it", run: () => pickPreset(preset) }],
+          }),
+        ),
         {
           id: "bench.importMesh",
           title: "Import STL / STEP / 3MF…",
@@ -2418,7 +2444,9 @@ export default function Bench({ parts, sidebarCollapsed, onToggleSidebar }) {
               ))}
             </ul>
 
-            <h3>Export</h3>
+            <ExportHeading
+              licences={exportLicences([rootPart, ...assembly.nodes.map((n) => partsById.get(n.partId))])}
+            />
             <ExportPanel
               primary={bodyTags(assembly).map((tag, _, tags) => ({
                 key: tag,

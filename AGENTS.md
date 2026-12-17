@@ -22,7 +22,9 @@ web/ ────────── the website: landing page (/), React app (/a
                  iOS and Android store apps (web/ios/, web/android/: Capacitor)
 ```
 
-- `catalogue.yaml` is the single source of truth for what parts exist. Its header documents every
+- `catalogue.yaml` is the single source of truth for what parts exist, and for the `presets` that
+  name setups of them (`web/src/lib/cataloguePresets.js`: found by name in the palette and the
+  Library's search, each with a short link, as every part has one). Its header documents every
   field; `tests/test_catalogue_schema.py` rejects unknown keys and wrong types.
 - The web app never reimplements geometry. It generates small `.scad` stubs (or whole assemblies,
   `web/src/lib/assembly.js`) and compiles them with the same sources the CLI uses.
@@ -235,6 +237,13 @@ there for the WASM limits.
 `web/tests/unit/<name>.test.js` (Node's test runner; three.js resolves because the test lives
 under `web/`), JSDoc on its exports, and a row in `web/README.md`'s module table. It is type
 checked automatically (`web/jsconfig.json` includes `src/lib`, the components and the hooks).
+
+**Add a preset.** A setup people look for by name (a part with a parameter set, or parts fused on
+the Bench) is an entry in `catalogue.yaml`'s `presets` list, at the end of the file; the header
+says what each field is. Its `id` is its short link (`/app/#<id>`), so choose it to last. Then
+`make check` (the schema, and `web/tests/unit/catalogue-presets.test.js` builds each one) and
+`pytest tests/test_manifold.py -k preset`, which renders its parts as it sets them. Open
+`/app/#<id>` in the browser too: an assembly is a Bench render, with the WASM limits above.
 
 **Add a catalogue field, a Holes preset, a joint, a setting.** Find the closest existing one with
 `grep`, follow every place it appears (YAML header, CLI, `sync-scad`, web lib, tests, docs), and

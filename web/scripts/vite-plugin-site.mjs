@@ -31,8 +31,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT_ID, addChild, createAssembly, setAssemblyName } from "../src/lib/assembly.js";
-import { encodeTree } from "../src/lib/benchUrlState.js";
+import { partSlug } from "../src/lib/cataloguePresets.js";
 import { REPO_URL } from "../src/lib/commandCatalog.js";
 import { HERO_PAIRS } from "../src/site/heroPairs.js";
 import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug, guideSummaries } from "./build-docs.mjs";
@@ -71,38 +70,30 @@ function readCatalogue() {
 }
 
 /**
- * The link that opens a part on the Bench, as the app's own URL state
- * writes it (lib/benchUrlState.js), relative to the site's base.
+ * The link that opens a part on the Bench: the part's short link
+ * (lib/cataloguePresets.js's partSlug(), read by lib/benchUrlState.js),
+ * relative to the site's base — app/#gridfinity-base.
  * @param {string} partId
  */
 export function benchLink(partId) {
-  return `app/#mode=bench&bench=${encodeTree(createAssembly(partId, {}))}`;
+  return `app/#${partSlug(partId)}`;
 }
 
 /**
  * The link that opens a hero pair on the Bench as the hero shows it: the
- * base with the pair's parameters, the other part on its "mount" slot by a
- * fused joint, as scripts/hero-parts.mjs renders it. The attached part
- * carries the catalogue's `attached_defaults` itself, as the Bench's own
- * picker gives them (resolveAttachedParams()): a node's parameters are all
- * it has, and without them an openGrid connector would come in with the
- * snap body the hero leaves off. Named, so the first export does not stop
- * to ask for one.
+ * catalogue preset of the pair's key (catalogue.yaml's `presets`), which
+ * the app sets up as scripts/hero-parts.mjs renders the pair — the base
+ * with the pair's parameters, the other part on its "mount" slot by a
+ * fused joint with the catalogue's `attached_defaults`, under the
+ * preset's name. A pair with no preset of its own fails the build rather
+ * than link to nothing; a unit test holds the two to the same parts.
  * @param {import("../src/site/heroPairs.js").HeroPair} pair
- * @param {{ parts: any[] }} catalogue
+ * @param {{ parts: any[], presets?: any[] }} catalogue
  */
 export function heroBenchLink(pair, catalogue) {
-  const attached = catalogue.parts.find((part) => part.id === pair.attached.part);
-  if (!attached) throw new Error(`hero pair ${pair.key}: ${pair.attached.part} is not in the catalogue`);
-  const root = createAssembly(pair.base.part, { ...pair.base.params });
-  const withChild = addChild(root, {
-    parentId: ROOT_ID,
-    partId: attached.id,
-    params: { ...attached.attached_defaults, ...pair.attached.params },
-    slotName: "mount",
-  });
-  const named = setAssemblyName(withChild, `${pair.base.words} with ${pair.attached.words}`);
-  return `app/#mode=bench&bench=${encodeTree(named)}`;
+  const preset = (catalogue.presets ?? []).find((p) => p.id === pair.key);
+  if (!preset) throw new Error(`hero pair ${pair.key}: catalogue.yaml has no preset of that id to link to`);
+  return `app/#${preset.id}`;
 }
 
 /**

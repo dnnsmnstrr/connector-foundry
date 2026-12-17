@@ -11,6 +11,17 @@
 // every browser's limit. Written with history.replaceState, debounced by
 // the caller, so typing a parameter never piles up history entries.
 //
+// A bench can also be named instead of spelled out: `bench=<short link>`,
+// a preset's id or a part's own short name (lib/cataloguePresets.js), and
+// shorter still the short link as the whole hash — /app/#opengrid-lite-snap,
+// /app/#gridfinity-base. That one is a request ("open this part"), set up
+// with this browser's saved defaults like a pick in the app, where the
+// encoded tree is a snapshot. A hash with a bench and no `mode` is the
+// Bench: someone following a link to a bench wants to see it. The mirror
+// writes the short form back for as long as the bench is exactly what it
+// stands for (`alias`, cataloguePresets.js's benchShortLink()), so the
+// address stays short until something is changed.
+//
 // Imported STL meshes are NOT in the URL — one mesh can be megabytes, and
 // the link would be useless anyway. They go to localStorage instead (the
 // same embedded shape a config file uses), under the workspace prefix, so
@@ -23,6 +34,7 @@
 // URL is then rewritten with the new ids on the next mirror, harmlessly.
 import { FOLD_MODES, hasShift, normalizeShift } from "./assembly.js";
 import { CONFIG_FORMAT, CONFIG_VERSION, hydrateBenchConfig, serializeBenchConfig } from "./benchConfig.js";
+import { SHORT_LINK_RE, shortLinkAssembly } from "./cataloguePresets.js";
 
 const MODE_PARAM = "mode";
 const BENCH_PARAM = "bench";
@@ -32,22 +44,41 @@ const BENCH_PARAM = "bench";
 // in a config file.
 export const STORED_IMPORTS_KEY = "connector-foundry:workspace:imports";
 
+const MODES = ["library", "bench", "holes"];
+
+/**
+ * The tab and the bench the hash asks for. `mode` is null when it names
+ * neither; `bench` is an encoded tree or a short link, as written.
+ * @returns {{ mode: string | null, bench: string | null }} `mode` is "library", "bench" or "holes"
+ */
 export function readUrlState() {
-  const params = hashParams();
-  const mode = params.get(MODE_PARAM);
-  return {
-    mode: mode === "bench" || mode === "library" || mode === "holes" ? mode : null,
-    bench: params.get(BENCH_PARAM),
-  };
+  const hash = window.location.hash.replace(/^#/, "");
+  // Nothing but a word: a tab by its name, or else a short link.
+  if (SHORT_LINK_RE.test(hash)) {
+    if (MODES.includes(hash)) return { mode: hash, bench: null };
+    return { mode: "bench", bench: hash };
+  }
+  const params = new URLSearchParams(hash);
+  const named = params.get(MODE_PARAM);
+  const bench = params.get(BENCH_PARAM) || null;
+  return { mode: named && MODES.includes(named) ? named : bench ? "bench" : null, bench };
 }
 
 // Mirror `mode` and `assembly` into the hash. Library with no bench is
-// the default and gets no hash at all, so the plain URL stays plain.
-export function writeUrlState({ mode, assembly }) {
+// the default and gets no hash at all, so the plain URL stays plain; with
+// a bench in the hash the default is the Bench, so the Library is named.
+// `alias` is the short link the bench is exactly (or null): on the Bench
+// it is the whole hash, on another tab it stands in for the encoded tree.
+/** @param {{ mode: string, assembly: any, alias?: string | null }} state */
+export function writeUrlState({ mode, assembly, alias = null }) {
   const params = new URLSearchParams();
-  if (mode && mode !== "library") params.set(MODE_PARAM, mode);
-  if (assembly) params.set(BENCH_PARAM, encodeTree(assembly));
-  const hash = params.toString();
+  const short = assembly && alias ? alias : null;
+  // The encoded tree keeps its `mode=bench`: a release from before the
+  // Bench was the default for it opens such a link on the Library.
+  if (mode && mode !== "library" && !(short && mode === "bench")) params.set(MODE_PARAM, mode);
+  if (mode === "library" && assembly) params.set(MODE_PARAM, mode);
+  if (assembly) params.set(BENCH_PARAM, short ?? encodeTree(assembly));
+  const hash = short && mode === "bench" ? short : params.toString();
   const { pathname, search } = window.location;
   const next = `${pathname}${search}${hash ? `#${hash}` : ""}`;
   if (next === `${pathname}${search}${window.location.hash}`) return;
@@ -118,10 +149,21 @@ function storageOrNull() {
 
 // { assembly, importedParts } for the bench in the current URL, null when
 // the URL has none. Throws with a user-facing message when it has one
-// that can't be brought back.
-export function restoreBenchFromUrl(catalogueById) {
+// that can't be brought back. `presets` are the catalogue's
+// (cataloguePresets.js's usablePresets()), for a short link to one.
+/**
+ * @param {Map<string, any>} catalogueById
+ * @param {import("./cataloguePresets.js").Preset[]} [presets]
+ */
+export function restoreBenchFromUrl(catalogueById, presets = []) {
   const { bench } = readUrlState();
   if (!bench) return null;
+  if (SHORT_LINK_RE.test(bench)) {
+    const assembly = shortLinkAssembly(bench, catalogueById, presets);
+    if (!assembly)
+      throw new Error(`There is no part or preset called "${bench}" in this version of the app.`);
+    return { assembly, importedParts: new Map() };
+  }
   const problem = "The bench in this link couldn't be read — the address may have been cut short.";
   let tree;
   try {
@@ -210,10 +252,6 @@ export function benchTree(assembly) {
 
 export function encodeTree(assembly) {
   return encodeBase64Url(JSON.stringify(benchTree(assembly)));
-}
-
-function hashParams() {
-  return new URLSearchParams(window.location.hash.replace(/^#/, ""));
 }
 
 function encodeBase64Url(text) {

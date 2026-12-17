@@ -27,6 +27,10 @@ import { DrawerTabList } from "./DrawerTabs.jsx";
 // rest, so .shell-body also gets drawer-past-half while the sheet is
 // higher: the Holes snapping bar, a tab on the sheet's top edge drawn over
 // it, goes under the sheet then rather than over its content.
+// --drawer-foot, beside it, is the closed sheet's height, which no drag
+// changes: the Library's Download STL and EasyPrint buttons sit on that
+// and stay there, the sheet opening over them (a pair of buttons riding
+// up the view with every pull of the sheet moved more than it helped).
 //
 // With `tabs` (a phone's Library and Holes: components/DrawerTabs.jsx),
 // the tab list is part of the handle, a row under the grip. It stays in sight while the sheet is
@@ -83,6 +87,7 @@ function placeSheet(aside, height, rests, animate) {
   aside.style.setProperty("--drawer-height", `${Math.round(height)}px`);
   const shell = /** @type {HTMLElement | null} */ (aside.closest(".shell-body"));
   shell?.style.setProperty("--drawer-inset", `${drawerInset(height, rests)}px`);
+  shell?.style.setProperty("--drawer-foot", `${rests.closed}px`);
   shell?.classList.toggle("drawer-past-half", height > rests.half + 0.5);
   if (!animate) {
     // The browser has to work out the new height while the class is on,
@@ -139,6 +144,7 @@ export default function SidebarToggle({ collapsed, onToggle, title, tabs }) {
       if (!isDrawerLayout()) {
         aside.style.removeProperty("--drawer-height");
         shell?.style.removeProperty("--drawer-inset");
+        shell?.style.removeProperty("--drawer-foot");
         shell?.classList.remove("drawer-past-half");
         return;
       }
@@ -163,6 +169,7 @@ export default function SidebarToggle({ collapsed, onToggle, title, tabs }) {
       // Gone with its tab (the Bench's start screen has no sidebar): the
       // next tab's handle sets its own.
       shell?.style.removeProperty("--drawer-inset");
+      shell?.style.removeProperty("--drawer-foot");
       shell?.classList.remove("drawer-past-half");
     };
   }, [collapsed, drawer, hasTabs]);
