@@ -1,6 +1,6 @@
 // The website around the app: the landing page (index.html), the app
 // itself (app/index.html), the intro video's page (intro/index.html),
-// the guides (docs/**, rendered from the repository's docs/*.md by
+// the marketing kit's (marketing/index.html), the guides (docs/**, rendered from the repository's docs/*.md by
 // build-docs.mjs) and a page for every part and preset (parts/**, written
 // from the catalogue by build-parts.mjs). This plugin
 //
@@ -22,9 +22,12 @@
 //   (scripts/site-meta.mjs);
 // - builds the 404 page (404.html), which GitHub Pages serves for any
 //   address that has no page;
-// - serves the files only the website has (site-only/: the intro videos)
-//   under `npm run dev` and `npm run preview`, where the deploy's copy of
-//   them into the build has not happened;
+// - writes the marketing kit's page its list of pictures
+//   (scripts/marketing/page.mjs);
+// - serves the files only the website has (site-only/: the intro videos
+//   and the marketing kit's pictures) under `npm run dev` and
+//   `npm run preview`, where the deploy's copy of them into the build has
+//   not happened;
 // - serves `virtual:site-data` (types in src/site/site-data.d.ts): the
 //   catalogue facts the landing page's scripts need — every listed part
 //   with its picture and Bench link, and the Gridfinity bin the resize
@@ -37,6 +40,7 @@ import { REPO_URL } from "../src/lib/commandCatalog.js";
 import { HERO_PAIRS } from "../src/site/heroPairs.js";
 import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug, guideSummaries } from "./build-docs.mjs";
 import { buildParts, partPageCard } from "./build-parts.mjs";
+import { fillKit } from "./marketing/page.mjs";
 import {
   AI_CATALOG_PATH,
   NOT_FOUND_PAGE,
@@ -55,7 +59,16 @@ const CATALOGUE = path.join(WEB, "public", "catalogue.json");
 // Files only the website serves, laid out as they are served: the deploy
 // (deploy-web.yml) copies the folder into the build.
 const SITE_ONLY = path.join(WEB, "site-only");
-const SITE_ONLY_TYPES = { ".mp4": "video/mp4", ".jpg": "image/jpeg" };
+const SITE_ONLY_TYPES = {
+  ".mp4": "video/mp4",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+};
+// The marketing kit's page: built like the others, and left out of the
+// sitemap (sitePages() below), since it is for whoever posts about the
+// project and not for a visitor.
+const KIT_PAGE = "/marketing/index.html";
 const SITE_DATA = "virtual:site-data";
 const SITE_DATA_ID = `\0${SITE_DATA}`;
 // The part the Library demo resizes.
@@ -181,6 +194,16 @@ function fillLanding(html, catalogue) {
 }
 
 /**
+ * The catalogue's figures as the marketing kit's cards state them
+ * (scripts/marketing/cards.mjs): the page's captions are the cards' titles.
+ * @param {{ parts: any[] }} catalogue
+ */
+function kitFigures(catalogue) {
+  const data = landingData(catalogue);
+  return { parts: data.parts.length, systems: data.systems.size, exact: data.exactCount, pictures: [] };
+}
+
+/**
  * What `virtual:site-data` exports.
  * @param {{ parts: any[] }} catalogue
  */
@@ -225,6 +248,7 @@ export function fillPage(html, page, base, catalogue) {
     .replace("<!-- site:header -->", readPartial("header"))
     .replace("<!-- site:footer -->", readPartial("footer"));
   if (page === "/index.html" || page === "/") out = fillLanding(out, catalogue());
+  if (page === KIT_PAGE) out = fillKit(out, kitFigures(catalogue()));
   // The guides mark their own section of the header as the current one.
   if (page.startsWith("/docs/")) out = out.replace('data-nav="docs"', 'data-nav="docs" aria-current="page"');
   return out.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO_URL);
@@ -295,6 +319,7 @@ function pageInputs(generated) {
     main: path.join(WEB, "index.html"),
     app: path.join(WEB, "app", "index.html"),
     intro: path.join(WEB, "intro", "index.html"),
+    marketing: path.join(WEB, "marketing", "index.html"),
     404: path.join(WEB, "404.html"),
   };
   for (const page of generated) inputs[page.replace(/\/index\.html$|\.html$/, "")] = path.join(WEB, page);
@@ -304,7 +329,8 @@ function pageInputs(generated) {
 /**
  * The site's pages as the sitemap lists them, the landing page first:
  * "/index.html", "/app/index.html", "/intro/index.html",
- * "/docs/index.html", …, "/parts/index.html", … (not the 404).
+ * "/docs/index.html", …, "/parts/index.html", … (not the 404, and not
+ * the marketing kit's page, which no page links to either).
  * @param {string[]} docPages the guides' pages, relative to web/
  * @param {string[]} [partPages] the parts' and presets' pages, relative to web/
  */

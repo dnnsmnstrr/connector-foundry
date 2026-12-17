@@ -18,7 +18,9 @@
 //
 // A card's id after the options builds only the cards whose id contains
 // it; --no-gif leaves the GIF out; --force renders the parts' pictures
-// again (renders.mjs keeps them otherwise).
+// again (renders.mjs keeps them otherwise). --publish then copies the
+// pictures to post into web/site-only/marketing/, which is committed and
+// is what the website's /marketing/ page offers (kit.mjs has the list).
 //
 // The screenshots and the GIF are the intro video's footage of the app
 // (out/intro-video/footage/, from `node scripts/intro-video/build.mjs`):
@@ -32,6 +34,7 @@ import { thumbnailName } from "../sync-scad.mjs";
 import { landingData } from "../vite-plugin-site.mjs";
 import { readPublic } from "../wasm-render.mjs";
 import { FORMATS, GIF_SCENES, GIF_SIZE, cardPage, cards, carousel, gifPage, printables } from "./cards.mjs";
+import { KIT_DIR, kitSections, publishKit } from "./kit.mjs";
 import { renderShots } from "./renders.mjs";
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -42,6 +45,7 @@ const outAt = args.indexOf("--out");
 const OUT = outAt < 0 ? path.join(REPO, "out", "marketing") : path.resolve(args.splice(outAt, 2)[1]);
 const force = args.includes("--force");
 const gif = !args.includes("--no-gif");
+const publish = args.includes("--publish");
 const only = args.filter((arg) => !arg.startsWith("--"));
 const wanted = (id) => !only.length || only.some((word) => id.includes(word));
 
@@ -178,3 +182,8 @@ if (gif && wanted("printables-gif")) {
 
 await browser.close();
 fs.rmSync(PAGES, { recursive: true, force: true });
+
+if (publish) {
+  const count = publishKit(OUT, kitSections(c));
+  console.log(`published ${count} files to ${path.relative(REPO, KIT_DIR)}`);
+}

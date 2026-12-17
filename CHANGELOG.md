@@ -7,6 +7,12 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Pictures to post.** https://connectorfoundry.org/marketing/ has the project's pictures for
+  posts and stories: a card for each audience (Gridfinity, wall systems, cameras, bikes, desks,
+  the workshop, OpenSCAD, AI agents) in square, wide and story sizes, a five-picture carousel,
+  and a 4:3 set with annotated screenshots and a GIF for Printables. Each has a Download, and on
+  a phone a Share button that hands the picture to another app. The page is not linked from the
+  site or listed for search engines.
 - **Part pictures that look like the printed part.** Every part's picture (the README's table, the
   app's part rows, the website's part cards) was OpenSCAD's own screenshot: flat blue with orange,
   teal or red wherever a part's source cut or coloured something, and mostly a view of the plain

@@ -411,6 +411,71 @@ test("on an upright phone the intro page shows the vertical video, whole, and fo
   await expect(video).toHaveAttribute("src", /\/video\/intro-short\.mp4$/);
 });
 
+// The marketing kit's page (marketing/index.html): its pictures are files
+// only the website serves (site-only/marketing/), like the intro videos.
+test("the marketing page shows the kit's pictures and downloads one under a name that says what it is", async ({
+  page,
+}) => {
+  await page.goto("/marketing/");
+  await expect(page).toHaveTitle("Marketing kit · Connector Foundry");
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
+  await expect(page.locator(".kit-section")).toHaveCount(6);
+
+  const first = page.locator("#square .kit-item").first();
+  const picture = first.locator("img");
+  await expect(picture).toHaveAttribute("src", "/marketing/social/square/any-to-any.png");
+  // The file itself, whole: what a long press on a phone saves.
+  await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBe(1080);
+  const file = await page.request.get("/marketing/social/square/any-to-any.png");
+  expect(file.headers()["content-type"]).toBe("image/png");
+
+  const download = page.waitForEvent("download");
+  await first.getByRole("link", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toBe("connector-foundry-square-any-to-any.png");
+
+  // A size's chip jumps to its section, clear of the header and the chips.
+  await page.getByRole("link", { name: /^Stories/ }).click();
+  await expect(page.locator("#stories h2")).toBeInViewport();
+});
+
+test("on a phone the marketing page fits the screen, two stories to a row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/marketing/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const square = await page.locator("#square .kit-item").first().boundingBox();
+  expect(square.width).toBeGreaterThan(320);
+  const stories = page.locator("#stories .kit-item");
+  const [a, b] = [await stories.nth(0).boundingBox(), await stories.nth(1).boundingBox()];
+  expect(b.y).toBe(a.y);
+  expect(b.x).toBeGreaterThan(a.x + a.width);
+  // Chromium on a desktop shares no files: the button is there only where
+  // the browser can hand a picture to another app.
+  await expect(page.locator(".kit-share").first()).toBeHidden();
+});
+
+test("where the browser shares files, the marketing page's Share hands over the picture itself", async ({
+  page,
+}) => {
+  // A phone's share sheet, stood in for: Chromium here has none.
+  await page.addInitScript(() => {
+    navigator.canShare = (data) => Boolean(data?.files?.length);
+    navigator.share = async (data) => {
+      const [file] = data.files;
+      window.sharedFile = { name: file.name, type: file.type, size: file.size };
+    };
+  });
+  await page.goto("/marketing/");
+  const first = page.locator("#stories .kit-item").first();
+  await first.getByRole("button", { name: "Share" }).click();
+  const size = Number(
+    (await page.request.head("/marketing/stories/any-to-any.png")).headers()["content-length"],
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.sharedFile))
+    .toEqual({ name: "connector-foundry-stories-any-to-any.png", type: "image/png", size });
+  await expect(first.getByRole("button", { name: "Share" })).toBeEnabled();
+});
+
 // A phone shows the parts gallery a page at a time (demos/gallery.js);
 // a wider screen shows every card, as it always did.
 test.describe("on a phone", () => {

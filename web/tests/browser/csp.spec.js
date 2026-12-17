@@ -30,6 +30,7 @@ const policyOf = async (response) =>
 for (const [name, path] of [
   ["the landing page", "/"],
   ["the intro page", "/intro/"],
+  ["the marketing kit's page", "/marketing/"],
   ["the guides' index", "/docs/"],
   ["a guide", "/docs/bench/"],
   ["the parts' index", "/parts/"],

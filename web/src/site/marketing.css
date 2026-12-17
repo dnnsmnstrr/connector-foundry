@@ -1,0 +1,187 @@
+/* The marketing kit's page (web/marketing/index.html). The rest comes
+   from site.css. Laid out for a phone first: that is where a picture is
+   posted from. A section's pictures share a shape (data-shape), which
+   sets how wide its columns are: two tall pictures fit a phone's width,
+   one square or wide one does. */
+
+.container.kit-main {
+  padding-block: 28px 88px;
+}
+
+.kit-kicker {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  color: var(--orange);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kit-head h1 {
+  margin-top: 10px;
+  font-size: clamp(1.9rem, 4.4vw, 3rem);
+  font-weight: 820;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.kit-lede {
+  margin-top: 16px;
+  max-width: 36rem;
+  font-size: 1.06rem;
+  color: var(--text-2);
+}
+
+/* The sizes, under the header while the page scrolls: one row that
+   scrolls sideways on a phone, out to the screen's edges. */
+.kit-nav {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  margin: 24px calc(-1 * var(--gutter)) 0;
+  padding: 10px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.kit-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 36px;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.kit-chip:hover {
+  border-color: var(--steel);
+  color: #fff;
+}
+
+.kit-chip span {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.kit-section {
+  margin-top: 44px;
+  /* The sticky row of sizes sits under the header: a section jumped to
+     starts below both. */
+  scroll-margin-top: calc(var(--header-height) + 72px);
+}
+
+.kit-section-head h2 {
+  font-size: 1.45rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.kit-section-head p {
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: 0.95rem;
+}
+
+.kit-grid {
+  --kit-column: 300px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--kit-column)), 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-section[data-shape="wide"] .kit-grid {
+  --kit-column: 380px;
+}
+
+.kit-section[data-shape="tall"] .kit-grid {
+  --kit-column: 150px;
+  gap: 14px;
+}
+
+.kit-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The picture itself, whole: what a long press saves is this file. Its
+   width and height attributes keep its place before it has loaded. */
+.kit-shot {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  /* The alt text, while there is no picture yet. */
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.kit-item h3 {
+  margin-top: 12px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.kit-item-plain h3 {
+  margin-top: 2px;
+}
+
+.kit-note {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.kit-facts {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--text-3);
+}
+
+/* At the foot of the card, whatever the caption's length, so a row's
+   buttons line up. */
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.kit-actions .button {
+  flex: 1 1 auto;
+}
+
+.kit-share[hidden] {
+  display: none;
+}

@@ -31,9 +31,9 @@ web/ ────────── the website: landing page (/), React app (/a
 - Where the web app needs to know a geometric fact without rendering (slot positions, mount
   offsets, where a resize handle's next render will land), it mirrors the `.scad` logic in
   `web/src/lib/` and a Python test holds the two together. Change both sides or neither.
-- The website is one Vite build with five kinds of page: the landing page at the root, the app
+- The website is one Vite build with six kinds of page: the landing page at the root, the app
   at `/app/` (old `/#mode=…` links are forwarded there; the desktop shell serves the app at its
-  own root), the intro video's page at `/intro/`, the guides at `/docs/`, generated from
+  own root), the intro video's page at `/intro/`, the marketing kit's at `/marketing/`, the guides at `/docs/`, generated from
   `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which), and a page for every
   listed part and every preset at `/parts/<slug>/`, generated from `catalogue.yaml`
   (`web/scripts/build-parts.mjs`; the slug is the short link's, `/app/#<slug>`). The landing page's catalogue figures are filled in at
@@ -118,8 +118,9 @@ Which ones to add on top of `make check`:
   Remaking the intro videos (`web/site-only/video/`): `node scripts/intro-video/build.mjs` in
   `web/`; that folder's `README.md` has the rest.
   Remaking the pictures to post and share (the marketing kit, written to `out/marketing/`):
-  `node scripts/marketing/build.mjs` in `web/`, after the intro video's footage exists; that
-  folder's `README.md` has the rest.
+  `node scripts/marketing/build.mjs` in `web/`, after the intro video's footage exists, and
+  `--publish` to copy them into `web/site-only/marketing/`, which the site's `/marketing/` page
+  offers (commit what it changed); that folder's `README.md` has the rest.
 
 ## Rules that are easy to break
 

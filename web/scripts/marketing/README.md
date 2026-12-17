@@ -2,11 +2,14 @@
 
 These scripts draw the pictures to post and share: one card per audience at each platform's
 size, a five-picture carousel, and a set for Printables' gallery with annotated screenshots and
-a GIF. Only the scripts are in the repository. Everything they write goes to `out/marketing/` at
-the repository's root, which git ignores, and can be deleted and made again.
+a GIF. Everything they write goes to `out/marketing/` at the repository's root, which git
+ignores, and can be deleted and made again.
 
-The link preview (`../social-card.mjs`) and the intro video (`../intro-video/`) are separate:
-those are committed or deployed, and this kit is neither.
+The pictures to post are also committed, in `web/site-only/marketing/`, and the website offers
+them at `/marketing/`: a page of downloads to post from, on a phone too. "The page" below says
+how they get there.
+
+The link preview (`../social-card.mjs`) and the intro video (`../intro-video/`) are separate.
 
 ## Building
 
@@ -19,6 +22,7 @@ node scripts/marketing/build.mjs carousel- --no-gif     # the carousel alone
 node scripts/marketing/build.mjs printables-            # the Printables set
 node scripts/marketing/build.mjs --force                # render the parts' pictures again too
 node scripts/marketing/build.mjs --out ~/Desktop/kit    # somewhere else than out/marketing/
+node scripts/marketing/build.mjs --publish              # everything, then copy it to site-only/marketing/
 ```
 
 | Folder in `out/marketing/` | Size | For |
@@ -52,6 +56,28 @@ and the same loop as an `.mp4`.
   its defaults, and a preset's parts fused. They are photographed in the gallery's studio at
   twice its size and kept; `--force` renders them again after a part or the studio changed.
 - `build.mjs`: shoots each card at each of its sizes and makes the GIF.
+- `kit.mjs`: which of those files are the kit to post, in the page's sections and order.
+- `page.mjs`: the `/marketing/` page's list, written into `web/marketing/index.html` when the
+  site is built.
+
+## The page
+
+`/marketing/` on the website lists the files in `web/site-only/marketing/`, each with its
+picture, its size and a Download; `src/site/marketing.js` adds a Share button where the browser
+can hand a file to another app. The folder is committed and is the website's alone: the deploy
+copies `site-only/` into the build, so no installer carries it.
+
+`--publish` replaces that folder with what `kit.mjs` lists: every card, the carousel and the
+Printables set, about 21 MB. The renders and the build's working files stay in `out/`. Commit
+what it changed. A picture's bytes depend on the browser that drew it, so publish when a card
+changed or the catalogue's figures did, not as a habit: every publish adds its changed files to
+the repository's history.
+
+The page is public at its address, but nothing links to it, the sitemap leaves it out and it
+asks search engines not to index it.
+
+`tests/unit/marketing-kit.test.js` holds the folder to the list: every listed file is there at
+the size the page says, and nothing else is.
 
 ## Changing a card
 

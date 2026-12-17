@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- The marketing kit's page, at /marketing/: the pictures to post and
+     share, each with a download. The site plugin writes the list
+     (scripts/marketing/page.mjs, from the files in site-only/marketing/)
+     and adds the header and the footer. The pictures are files only the
+     website serves, so src/site/marketing.js sets each one's address:
+     Vite would try to bundle an <img src> it finds in a page. Without
+     scripts the downloads still work.
+
+     Not a page to find by searching: no page links here and the sitemap
+     leaves it out. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0f12" />
+    <meta name="robots" content="noindex" />
+    <title>Marketing kit · Connector Foundry</title>
+    <meta
+      name="description"
+      content="Pictures of Connector Foundry to post and share: one card per audience at each platform's size, a carousel, and the set for Printables."
+    />
+    <link rel="icon" href="/desktop/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/site/marketing.js"></script>
+  </head>
+  <body class="kit-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- site:header -->
+    <main id="main" class="container kit-main">
+      <div class="kit-head">
+        <p class="kit-kicker">Marketing kit</p>
+        <h1>Pictures to post and share.</h1>
+        <p class="kit-lede">
+          One card for each audience, at the size each place shows whole. Download a picture, or on a phone
+          share it straight into an app, or hold it to save it to your photos.
+        </p>
+        <noscript>
+          <p class="kit-lede">The pictures need scripts to show. The downloads work without.</p>
+        </noscript>
+      </div>
+      <nav class="kit-nav" aria-label="Sizes">
+        <!-- site:kit-nav -->
+      </nav>
+      <!-- site:kit -->
+      <p class="visually-hidden" id="kit-status" role="status"></p>
+    </main>
+    <!-- site:footer -->
+  </body>
+</html>
