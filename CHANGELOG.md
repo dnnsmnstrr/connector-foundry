@@ -7,6 +7,23 @@ runs the latest `main` at https://connectorfoundry.org/app/.
 
 ## Unreleased
 
+- **Presets: find a setup by the name you know it by.** Some things people ask for are a part with
+  one setting changed, which no search found: openGrid Lite is the board and the snaps with
+  **Variant** on lite. The catalogue now names such setups. Type `lite` in the command palette
+  (Cmd/Ctrl+K) or in the Library's **Search parts…** and **openGrid Lite snap**, **openGrid Lite
+  board** and the Lite openConnect and MultiConnect snaps are there, each opening the part with
+  that setting made; the Bench's and Holes' own part pickers find them too. The first fourteen also include the openGrid Heavy board, a solid Gridfinity
+  bin to cut your own pockets into, a bin base with magnets, a MagSafe mount for a magnet ring,
+  and assemblies that open on the Bench: a MagSafe mount with a GoPro buckle and the five pairs
+  from the website's front page.
+- **Short links to parts and presets.** Every part and every preset has a link you can read and
+  type: `connectorfoundry.org/app/#gridfinity-base` opens the bin base on the Bench,
+  `…/app/#opengrid-lite-snap` the Lite snap, `…/app/#magsafe-gopro` the assembly. The address bar
+  shows the short link for as long as the bench is exactly that and changes to the full link at
+  your first edit, as before. `#bench=gridfinity-base` and `#mode=bench&bench=gridfinity-base` say
+  the same, a preset's palette row has **Copy link**, and the website's part cards and its front
+  page's "open on the Bench" button use the short links. A link with a bench in it now opens on
+  the Bench when it names no tab (it opened the Library, with the bench waiting on the next tab).
 - **The website's parts gallery comes a page at a time.** Every part at once was a wall of about
   sixty cards, on a phone a scroll of sixty. A page is now three full rows of the grid (fifteen
   cards on a wide screen), six cards on a phone, with Previous and Next under them; a system filter

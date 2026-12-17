@@ -16,6 +16,7 @@ import { ignoresShortcut } from "./lib/isEditableTarget.js";
 import { getCachedRender, renderPart } from "./lib/openscad-client.js";
 import { resolveParams } from "./lib/userOverrides.js";
 import { isFinishedEdit, listedParts, slugify } from "./lib/catalogueUtils.js";
+import { isAssemblyPreset } from "./lib/cataloguePresets.js";
 import { useGlobalOverrides } from "./hooks/useGlobalOverrides.js";
 import { useRender } from "./hooks/useRender.js";
 import { useHiddenLibrary } from "./hooks/useHiddenLibrary.js";
@@ -137,11 +138,19 @@ function ghostFor(handle, axes, box) {
 // one types an exact size. Every parameter change, handle or sidebar,
 // and every switch to another part is a step in the Library's undo
 // history (lib/librarySession.js, which outlives this component).
+//
+// `presets` are the catalogue's named setups (lib/cataloguePresets.js),
+// which the part list's search finds by name: one that is a part with
+// parameters is picked here like a part, those parameters over its
+// defaults; an assembly goes to `onOpenPreset(preset)`, which opens it on
+// the Bench.
 /**
  * @param {{
  *   parts: any[],
+ *   presets: import("./lib/cataloguePresets.js").Preset[],
  *   onOpenInBench: (...args: any[]) => void,
  *   onAddHoles: (...args: any[]) => void,
+ *   onOpenPreset: (preset: import("./lib/cataloguePresets.js").Preset) => void,
  *   onSelectionChange: (...args: any[]) => void,
  *   initialSelection: any,
  *   sidebarCollapsed: boolean,
@@ -151,8 +160,10 @@ function ghostFor(handle, axes, box) {
  */
 export default function Library({
   parts,
+  presets,
   onOpenInBench,
   onAddHoles,
+  onOpenPreset,
   onSelectionChange,
   initialSelection,
   sidebarCollapsed,
@@ -197,15 +208,30 @@ export default function Library({
   useUndoShortcuts({ onUndo: undo, onRedo: redo });
   const history = useLibraryHistory();
 
-  // catalogue default -> saved user override -> (no instance value yet).
-  function select(part) {
-    const next = resolveParams(part, {});
+  // catalogue default -> saved user override -> (no instance value yet,
+  // or a preset's: `instanceParams`).
+  function select(part, instanceParams = {}, sameLabel = "reset parameters") {
+    const next = resolveParams(part, instanceParams);
     if (selectedId !== null && (part.id !== selectedId || JSON.stringify(next) !== JSON.stringify(params))) {
-      recordLibrary(current(), { label: part.id === selectedId ? "reset parameters" : "switch part" });
+      recordLibrary(current(), { label: part.id === selectedId ? sameLabel : "switch part" });
     }
     setSelectedId(part.id);
     setParams(next);
     setPending(null);
+  }
+
+  // A preset found in the part list's search: a part with its parameters
+  // is a pick like any other (true when it was one); an assembly is the
+  // Bench's.
+  function pickPreset(preset) {
+    if (isAssemblyPreset(preset)) {
+      onOpenPreset(preset);
+      return false;
+    }
+    const part = parts.find((p) => p.id === preset.part);
+    if (!part) return false;
+    select(part, preset.params ?? {}, "pick preset");
+    return true;
   }
 
   // A sidebar edit: one undo step per field being typed into (a run of
@@ -704,11 +730,25 @@ export default function Library({
               {drawerTab === "params" ? (
                 paramsPanel
               ) : (
-                <PartBrowser parts={parts} activeId={selectedId} onPick={pickInDrawer} />
+                <PartBrowser
+                  parts={parts}
+                  activeId={selectedId}
+                  onPick={pickInDrawer}
+                  presets={presets}
+                  onPickPreset={(preset) => {
+                    if (pickPreset(preset)) setDrawerTab("params");
+                  }}
+                />
               )}
             </DrawerTabPanel>
           ) : (
-            <PartBrowser parts={parts} activeId={selectedId} onPick={select} />
+            <PartBrowser
+              parts={parts}
+              activeId={selectedId}
+              onPick={(part) => select(part)}
+              presets={presets}
+              onPickPreset={pickPreset}
+            />
           ))}
       </aside>
       {!sidebarCollapsed && <SidebarResizer />}

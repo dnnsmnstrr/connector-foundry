@@ -80,6 +80,9 @@ class OpenSCADError(RuntimeError):
 
 
 def load_catalogue() -> dict:
+    """catalogue.yaml as it is. Every command here reads `parts`; the
+    file's `presets` (named setups of parts, with their short links) are
+    the web app's alone, and only the tests look at them from Python."""
     return yaml.safe_load(CATALOGUE_PATH.read_text())
 
 

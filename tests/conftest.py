@@ -64,6 +64,26 @@ def render_variant(part: dict, params: dict, render_dir: Path, tag: str) -> Path
     return renamed
 
 
+def preset_settings(catalogue: dict):
+    """Every part a preset sets up, as `(preset, part, params, where)`:
+    its own, then each one it attaches. `params` is what the web app
+    gives the part over its defaults (web/src/lib/cataloguePresets.js's
+    presetAssembly()): the preset's own for the first, and for an
+    attached one the catalogue's `attached_defaults` with the entry's
+    over them. A preset naming a part that does not exist is left to
+    test_catalogue_schema.py, which says so."""
+    by_id = {part["id"]: part for part in catalogue["parts"]}
+    for preset in catalogue.get("presets", []):
+        part = by_id.get(preset.get("part"))
+        if part is not None:
+            yield preset, part, dict(preset.get("params") or {}), f"preset {preset['id']}"
+        for index, entry in enumerate(preset.get("attach") or []):
+            attached = by_id.get(entry.get("part"))
+            if attached is not None:
+                params = {**attached.get("attached_defaults", {}), **(entry.get("params") or {})}
+                yield preset, attached, params, f"preset {preset['id']}, attach[{index}]"
+
+
 def resize_applies(part: dict, entry: dict, params: dict) -> bool:
     """Whether a `resize` entry has a handle on the part with `params`
     (over its defaults): every `when` value matches, compared the way

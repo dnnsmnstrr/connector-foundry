@@ -338,8 +338,9 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   (Vite rewrites asset URLs for the Pages base, but not `<a href>`).
 - It fills the landing page's catalogue placeholders — the parts gallery, the system list, the
   counts, the version — from `public/catalogue.json` at build time, so the page lists exactly the
-  parts the app does, with links that open each on the Bench (`benchUrlState.js`'s own
-  `encodeTree()`). The same facts reach the page's scripts as `virtual:site-data` (typed in
+  parts the app does, with links that open each on the Bench (its short link,
+  `cataloguePresets.js`'s `partSlug()`: `app/#gridfinity-base`; the hero's pairs link to the
+  catalogue presets of their keys). The same facts reach the page's scripts as `virtual:site-data` (typed in
   `src/site/site-data.d.ts`).
 - It makes the site findable and its links previewable (`scripts/site-meta.mjs`): every page gets
   a canonical address, Open Graph and Twitter card tags built from its own `<title>` and
@@ -433,7 +434,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/Library.jsx`, `src/Bench.jsx`, `src/Holes.jsx` | The three modes — see the sections below |
 | `src/hooks/useRender.js` | The preview render all three modes share: give it a key (a memoised object of the inputs, or null for nothing) and a `run(key, signal)`; it debounces, cancels the render for a replaced key through its `AbortSignal`, drops results that land after their key was replaced, and returns `{ result, key, status, error, setError, retry }` — `key` being the request the shown result came from, so a caller can tell a stale mesh from the current one (Library's download button, Holes' surface clicks) |
 | `src/lib/renderError.js` | `isNativeStackOverflow()`: whether a worker render failed for want of native stack (the main-thread retry); `friendlyRenderError()`: the WASM stack-limit symptoms (`WASM_STACK_SYMPTOMS`, see "Known limit — nesting depth") turned into a message saying what to change, and a render that ran out of the browser's memory (`WASM_MEMORY_SYMPTOMS`, checked after them) into one saying so |
-| `src/components/PartBrowser.jsx` | Search box + grouped part list, the Library's sidebar (the Bench's and Holes' pickers are command palette pages built from the same `catalogueUtils.js`'s `partSections()`); headings follow the order set in Settings. Lists `catalogueUtils.js`'s `listedParts()`: the catalogue minus entries marked `hidden` (bitbeam/pin, bitbeam/axle) and minus what the user hid in Settings — all of which stay in the parts map for lookups by id |
+| `src/components/PartBrowser.jsx` | Search box + grouped part list, the Library's sidebar (the Bench's and Holes' pickers are command palette pages built from the same `catalogueUtils.js`'s `partSections()`); headings follow the order set in Settings; a search also lists the catalogue presets it finds, above the parts (`cataloguePresets.js`). Lists `catalogueUtils.js`'s `listedParts()`: the catalogue minus entries marked `hidden` (bitbeam/pin, bitbeam/axle) and minus what the user hid in Settings — all of which stay in the parts map for lookups by id |
 | `src/components/ParamsEditor.jsx` | One part's parameter fields plus reset / save-as-default / clear, used by Library and every Bench node |
 | `src/lib/labels.js` | What the screen calls things the code names: a parameter (`paramLabel()`: the catalogue's `labels`, or the name in words), an option, and a Bench slot (`slotLabel()`: "mount_1_-2" is "1 right, 2 front of centre"). The names themselves stay what files, links and agents use |
 | `src/components/StlViewer.jsx` | The three.js viewer every mode uses: the model, markers, guides, labels, the floating overlay, the resize handles and their ghost, the toolbar and the camera — see "3D viewer" below |
@@ -456,6 +457,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/screwHoles.js`, `screwPresets.js`, `snapCandidates.js`, `holesSession.js`, `hooks/useHolesSession.js` | The Holes tab: its document and `difference()` codegen (screw holes; openConnect / MultiConnect slots cut by `lib/openconnect.scad` and `lib/multiconnect.scad`; round and rectangular / pill cutouts; 2020 extrusion sockets cut by `lib/exsocket.scad`; BitBeam pin holes cut by `lib/pinhole.scad`; KLIPPT channels cut by `lib/klippt.scad`; DeckMate sockets cut by `lib/deckmate.scad`; MagSafe charger and ring pockets); the fastener, slot, shape and socket presets; the Repeat form's row / grid / circle patterns (`repeatHole()`, which places only the copies the caller's mesh probe accepts); the face-feature snap points; the live document as module state, with its undo history |
 | `src/lib/benchConfig.js`, `benchPresets.js`, `hooks/useBenchPresets.js` | A bench setup as a file (serialise / check / hydrate), and the localStorage-backed named list of those documents |
 | `src/lib/benchSession.js`, `benchUrlState.js`, `hooks/useBenchSession.js` | The live bench as module state (outlives the Bench component) with its undo history, and its mirror in the URL hash (plus the imported meshes in localStorage) so a reload restores it |
+| `src/lib/cataloguePresets.js` | The catalogue's `presets` (named setups: a part with parameters, or parts fused on the Bench) and the short links: which presets this catalogue can offer and list, a preset as a bench (set up as a pick by hand would be, saved defaults included), what a short link names (`#opengrid-lite-snap`, `#gridfinity-base`), and the short link a bench is exactly, for the URL mirror |
 | `src/lib/workspace.js` | The workspace in localStorage — the tab, Library selection, Bench and Holes document — so a relaunch (the desktop app opens a hash-less URL) or any reload comes back to it; debounced writes, flushed when the page hides, and checked like any stored state on the way back in |
 | `src/lib/benchLayout.js` | Which slots a node still offers, and where each 3D marker goes |
 | `src/lib/benchFold.js` | Fold for printing: a part's `fold` cut and direction (`foldSpec()`), the body a node is in (`bodyTagOf()`), and `foldPlan()`, which measures that body's unfolded render to pose it for `lib/fold.scad`'s `fold_print()` — the cut on y = 0, the hinge on the far end, where the cut face has to reach for a fold |
@@ -767,7 +769,9 @@ screen.
   setup with it. On remount its render is a cache hit in `openscad-client.js`. App also mirrors
   the tree into the URL hash (`src/lib/benchUrlState.js`): `#mode=bench&bench=<payload>`, the
   payload being the tree as compact JSON (benchConfig.js's `root`/`nodes` shape, defaults left out)
-  in URL-safe base64 — a few hundred bytes for a typical bench — written with
+  in URL-safe base64 — a few hundred bytes for a typical bench — or, while the bench is exactly one
+  part at the catalogue's defaults or one catalogue preset, that part's or preset's short link as
+  the whole hash (`#gridfinity-base`; `cataloguePresets.js`'s `benchShortLink()`) — written with
   `history.replaceState`: at once for a mode switch, 300 ms after the last edit for the tree, so
   the address bar follows the bench without piling up history entries or rewriting per keystroke;
   the plain URL means Library with no bench. Imported STL meshes are
