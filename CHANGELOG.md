@@ -17,6 +17,7 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   browser build of OpenSCAD and three.js in a headless browser, so no native OpenSCAD is needed;
   `make preview` runs it for every part. The Multiboard peg has a picture now too. `foundry
   preview`, which made the old ones, is gone, and with it the CLI's need for Pillow.
+  The intro video's two cuts are filmed again, so the part picker in them shows the new pictures.
 - **Every part and every preset has a page on the website.** `connectorfoundry.org/parts/gridfinity-base/`
   is the bin base, `…/parts/opengrid-lite-snap/` the Lite snap: the same names as the short links
   into the app. A page shows the part's picture, its print note, the settings you can change, where
