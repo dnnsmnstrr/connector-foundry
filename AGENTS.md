@@ -117,6 +117,9 @@ Which ones to add on top of `make check`:
   shared link's picture shows (`public/social-card.png`): `node scripts/social-card.mjs` in `web/`.
   Remaking the intro videos (`web/site-only/video/`): `node scripts/intro-video/build.mjs` in
   `web/`; that folder's `README.md` has the rest.
+  Remaking the pictures to post and share (the marketing kit, written to `out/marketing/`):
+  `node scripts/marketing/build.mjs` in `web/`, after the intro video's footage exists; that
+  folder's `README.md` has the rest.
 
 ## Rules that are easy to break
 
