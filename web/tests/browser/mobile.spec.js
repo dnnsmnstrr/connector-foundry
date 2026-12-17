@@ -179,6 +179,8 @@ test.describe("on a phone", () => {
     await rendered(page);
     const handle = page.locator(".sidebar-toggle");
     const room = 844 - (await box(page.locator(".shell-body"))).y;
+    const easyPrint = page.locator(".viewer-actions").getByRole("button", { name: "Print with EasyPrint" });
+    const closedAt = await box(easyPrint);
 
     // A tap: half the screen under the nav, the form in it.
     await handle.tap();
@@ -186,12 +188,10 @@ test.describe("on a phone", () => {
     await expect(handle).toHaveAccessibleName("Hide the parameters and parts");
     expect(await settledHeight(page)).toBeCloseTo(room / 2, -1);
     await expect(page.locator(".sidebar .params-panel")).toBeInViewport();
-    // The view's buttons ride up with it: EasyPrint still in sight, above
-    // the sheet.
-    const easyPrint = await box(
-      page.locator(".viewer-actions").getByRole("button", { name: "Print with EasyPrint" }),
-    );
-    expect(easyPrint.y + easyPrint.height).toBeLessThanOrEqual((await box(page.locator(".sidebar"))).y);
+    // The view's buttons stay where they were: the sheet opens over them
+    // rather than pushing them up the view.
+    expect((await box(easyPrint)).y).toBeCloseTo(closedAt.y, 0);
+    expect(closedAt.y).toBeGreaterThan((await box(page.locator(".sidebar"))).y);
 
     // Pulled up: nearly all of it, with a strip of the screen left over.
     await touchDrag(page, centre(await box(handle)), -300);

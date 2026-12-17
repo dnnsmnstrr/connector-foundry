@@ -1176,11 +1176,20 @@ a.mode-tab {
 /* The global reduced-motion rule above freezes the spin; a frozen
    three-quarter ring still reads as "busy", so nothing more is needed. */
 
-.source-note {
+.source-note,
+.export-licence {
   font-size: var(--fs-xs);
   color: var(--text-dim);
   margin-top: 1.5rem;
   word-break: break-word;
+}
+
+/* The download's licence, a row of its own between a sidebar's Export
+   heading and its buttons (components/ExportHeading.jsx): under the
+   heading with no more room than the heading leaves, and clear of the
+   first button. */
+.export-licence {
+  margin: 0 0 0.75rem;
 }
 
 .error-text {
@@ -5253,9 +5262,13 @@ a.bench-modal-header-button {
     flex: 1 0 260px;
   }
 
+  /* Download STL and EasyPrint stay where they are while the sheet moves:
+     over the closed sheet (--drawer-foot, its height, from
+     SidebarToggle.jsx; the handle alone until that has measured the tab
+     row), and under the open one. The undo note rides the sheet, as the
+     Bench's error does: it has to stay in reach. */
   :root:not(.desktop) .library-tabbed .viewer-panel .viewer-actions {
-    bottom: calc(1rem + var(--drawer-inset, 0px));
-    transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    bottom: calc(1rem + var(--drawer-foot, var(--drawer-closed)));
   }
 
   :root:not(.desktop) .library-tabbed .viewer-panel .viewer-error-note {

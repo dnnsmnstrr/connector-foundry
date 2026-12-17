@@ -117,3 +117,96 @@ test("a share link with a malformed fold still loads, without the fold", () => {
     assert.equal(assembly.fold, undefined);
   }
 });
+
+// --- Short links (lib/cataloguePresets.js) ----------------------------------
+
+const shortCatalogue = new Map([
+  ["basics/plate", { id: "basics/plate", name: "Plate", defaults: { w: 40, d: 40 } }],
+  ["gopro/double", { id: "gopro/double", name: "GoPro", defaults: { base_w: 20 } }],
+]);
+const shortPresets = [
+  { id: "wide-plate", name: "Wide plate", part: "basics/plate", params: { w: 80 } },
+  { id: "plate-gopro", name: "Plate with GoPro", part: "basics/plate", attach: [{ part: "gopro/double" }] },
+];
+
+test("a short link is a bench by name: alone in the hash, or as the bench", () => {
+  for (const hash of ["#basics-plate", "#bench=basics-plate", "#mode=bench&bench=basics-plate"]) {
+    globalThis.window.location.hash = hash;
+    assert.deepEqual(readUrlState(), { mode: "bench", bench: "basics-plate" }, hash);
+    const { assembly, importedParts } = restoreBenchFromUrl(shortCatalogue, shortPresets);
+    assert.deepEqual(assembly.root, { id: "root", partId: "basics/plate", params: { w: 40, d: 40 } });
+    assert.deepEqual(assembly.nodes, []);
+    assert.equal(importedParts.size, 0);
+  }
+});
+
+test("a short link to a preset opens what the preset sets up", () => {
+  globalThis.window.location.hash = "#wide-plate";
+  assert.deepEqual(restoreBenchFromUrl(shortCatalogue, shortPresets).assembly.root.params, { w: 80, d: 40 });
+  globalThis.window.location.hash = "#plate-gopro";
+  const { assembly } = restoreBenchFromUrl(shortCatalogue, shortPresets);
+  assert.equal(assembly.name, "Plate with GoPro");
+  assert.deepEqual(
+    assembly.nodes.map((n) => [n.partId, n.slotName, n.parentId]),
+    [["gopro/double", "mount", "root"]],
+  );
+});
+
+test("a short link that names nothing says so", () => {
+  for (const hash of ["#no-such-part", "#bench=no-such-part"]) {
+    globalThis.window.location.hash = hash;
+    assert.throws(
+      () => restoreBenchFromUrl(shortCatalogue, shortPresets),
+      /no part or preset called "no-such-part"/,
+    );
+  }
+});
+
+test("a bench in the hash is the Bench unless the hash names another tab", () => {
+  const payload = encodeTree({ root: { id: "root", partId: "basics/plate", params: {} }, nodes: [] });
+  const cases = {
+    "": { mode: null, bench: null },
+    [`#bench=${payload}`]: { mode: "bench", bench: payload },
+    [`#mode=library&bench=${payload}`]: { mode: "library", bench: payload },
+    "#mode=holes&bench=basics-plate": { mode: "holes", bench: "basics-plate" },
+    "#mode=nowhere": { mode: null, bench: null },
+    // A tab's name alone is that tab, not a short link to look up.
+    "#holes": { mode: "holes", bench: null },
+    "#bench": { mode: "bench", bench: null },
+    "#library": { mode: "library", bench: null },
+    // Not a short link, not a key: ignored, as before.
+    "#Some_Thing": { mode: null, bench: null },
+  };
+  for (const [hash, expected] of Object.entries(cases)) {
+    globalThis.window.location.hash = hash;
+    assert.deepEqual(readUrlState(), expected, hash || "(no hash)");
+  }
+});
+
+test("the mirror writes the short link while the bench is exactly that", () => {
+  const assembly = { root: { id: "root", partId: "basics/plate", params: { w: 40 } }, nodes: [] };
+  const hash = () => globalThis.window.location.hash;
+  writeUrlState({ mode: "bench", assembly, alias: "basics-plate" });
+  assert.equal(hash(), "#basics-plate");
+  // On another tab the bench is still named, and so is the tab: a reload
+  // must not land on the Bench.
+  writeUrlState({ mode: "library", assembly, alias: "basics-plate" });
+  assert.equal(hash(), "#mode=library&bench=basics-plate");
+  writeUrlState({ mode: "holes", assembly, alias: "basics-plate" });
+  assert.equal(hash(), "#mode=holes&bench=basics-plate");
+  for (const written of ["#basics-plate", "#mode=library&bench=basics-plate"]) {
+    globalThis.window.location.hash = written;
+    assert.equal(readUrlState().bench, "basics-plate");
+  }
+  // No alias: the encoded tree, with the tab it has always named.
+  writeUrlState({ mode: "bench", assembly });
+  assert.equal(hash(), `#mode=bench&bench=${encodeTree(assembly)}`);
+  writeUrlState({ mode: "library", assembly });
+  assert.equal(hash(), `#mode=library&bench=${encodeTree(assembly)}`);
+  assert.equal(readUrlState().mode, "library");
+  // An alias with no bench names nothing.
+  writeUrlState({ mode: "bench", assembly: null, alias: "basics-plate" });
+  assert.equal(hash(), "#mode=bench");
+  writeUrlState({ mode: "library", assembly: null });
+  assert.equal(hash(), "");
+});

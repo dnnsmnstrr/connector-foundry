@@ -54,7 +54,9 @@ The app has three tabs, at the top of the window (or the keys `1`, `2` and `3`):
 1. **Pick a part.** The Library lists every part by system on the left; type in **Search parts…**
    to narrow it down. If you are not sure where to start, try **Gridfinity → Bin**. The part renders
    with its catalogue defaults, and the line under its name says how to print it: which side goes
-   on the bed, and whether it needs supports.
+   on the bed, and whether it needs supports. The search also finds **presets**, listed above the
+   parts: a part with a setting already made, under the name people know it by. `lite` finds the
+   **openGrid Lite snap** and **board**, which are the Snap and the Board with **Variant** on lite.
 2. **Set its size.** Change a parameter in the sidebar and the part renders again. A dot marks a
    value you changed, and the ↺ beside it puts that one back; **Reset all** puts every
    one back. Most parts can also be resized in the 3D view: drag one of the small square handles, as in
@@ -147,8 +149,8 @@ solid up to its stacking lip, ready for pockets shaped like your tools.
 
 **Cmd+K** on a Mac, **Ctrl+K** elsewhere, or the magnifier (Search) button at the top right on a
 phone or tablet, opens the command palette: type a few letters to switch
-tabs, find a part, pick a hole type, attach, export, undo, change a setting or open a guide like
-this one (`holes guide`). The first letters of words work too — `oib` is **Open in Bench**. Press
+tabs, find a part or a preset (`lite snap`, `magsafe gopro`), pick a hole type, attach, export,
+undo, change a setting or open a guide like this one (`holes guide`). The first letters of words work too — `oib` is **Open in Bench**. Press
 `?` for every keyboard shortcut and the mouse and trackpad controls. A few worth knowing: `1`, `2`
 and `3` switch tabs, `D` downloads the model, `F` fits the view, and **Cmd/Ctrl+Z** undoes in every
 tab.
@@ -180,6 +182,12 @@ open window. [AI agents](AI_AGENTS.md) has all three ways in, step by step.
   in this browser, and a bench file moves them to another device. **Send this bench to another
   device** (in Cmd/Ctrl+K) shares the link through your device's share sheet, or copies it; from the
   desktop app, the link opens the bench in the web app.
+- **A part or a preset has a short link.** `connectorfoundry.org/app/#gridfinity-base` opens the
+  Gridfinity bin base on the Bench, and `…/app/#opengrid-lite-snap` the openGrid Lite snap: the
+  part's system and name (or the preset's), in lower case with dashes. The address bar shows that
+  link for as long as the bench is exactly that part or preset, and the full link once you change
+  something. A preset's row in Cmd/Ctrl+K has **Copy link** among its actions. A short link opens
+  the part with your own saved defaults, as picking it does; the full link is the bench as it was.
 - **Download bench file** (on the Bench) saves the whole bench to a `.bench.json` file, imported meshes
   included, to open again later from **Import bench file…**.
 - **Presets** keep benches you reuse in this browser.

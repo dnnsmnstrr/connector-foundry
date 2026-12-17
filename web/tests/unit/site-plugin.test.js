@@ -29,17 +29,22 @@ test("the landing page lists exactly the parts the app lists", () => {
   assert.equal(exactCount, listed.filter((part) => part.confidence === "exact").length);
 });
 
-test("a part's card opens that part on the Bench", () => {
+// The landing page's palette demo opens a part by this link; its gallery's
+// cards lead to the part's own page (build-parts.test.js).
+test("a part's Bench link opens that part on the Bench", () => {
   const byId = new Map(catalogue.parts.map((part) => [part.id, part]));
   for (const part of landingData(catalogue).parts) {
     const link = benchLink(part.id);
-    assert.match(link, /^app\/#mode=bench&bench=[\w-]+$/);
+    // The part's short link, nothing else: app/#gridfinity-base.
+    assert.match(link, /^app\/#[a-z0-9]+(-[a-z0-9]+)*$/);
     globalThis.window = {
       location: { pathname: "/app/", search: "", hash: link.slice(link.indexOf("#")) },
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     };
-    const session = restoreBenchFromUrl(byId);
+    const session = restoreBenchFromUrl(byId, catalogue.presets);
     assert.equal(session?.assembly.root.partId, part.id);
+    assert.deepEqual(session.assembly.root.params, part.defaults ?? {});
+    assert.deepEqual(session.assembly.nodes, []);
   }
 });
 
@@ -48,22 +53,29 @@ test("each hero pair's link opens that pair on the Bench, as the hero shows it",
   const { heroBench } = siteData(catalogue);
   for (const pair of HERO_PAIRS) {
     const link = heroBench[pair.key];
-    assert.match(link, /^app\/#mode=bench&bench=[\w-]+$/);
+    // The catalogue preset of the pair's key, as a short link.
+    assert.equal(link, `app/#${pair.key}`);
     globalThis.window = {
       location: { pathname: "/app/", search: "", hash: link.slice(link.indexOf("#")) },
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     };
-    const { assembly } = restoreBenchFromUrl(byId);
+    const { assembly } = restoreBenchFromUrl(byId, catalogue.presets);
+    // What hero-parts.mjs renders: each part's parameters over its defaults,
+    // the attached one's over its `attached_defaults` too.
+    const base = byId.get(pair.base.part);
     assert.equal(assembly.root.partId, pair.base.part);
-    assert.deepEqual(assembly.root.params, pair.base.params ?? {});
+    assert.deepEqual(assembly.root.params, { ...base.defaults, ...pair.base.params });
     assert.equal(assembly.nodes.length, 1);
     const [node] = assembly.nodes;
     assert.equal(node.partId, pair.attached.part);
     assert.equal(node.slotName, "mount");
     assert.equal(node.joint, "fused");
-    // What hero-parts.mjs renders the attached part with, over its defaults.
     const attached = byId.get(pair.attached.part);
-    assert.deepEqual(node.params, { ...attached.attached_defaults, ...pair.attached.params });
+    assert.deepEqual(node.params, {
+      ...attached.defaults,
+      ...attached.attached_defaults,
+      ...pair.attached.params,
+    });
     assert.ok(assembly.name, `${pair.key} has a name`);
   }
 });

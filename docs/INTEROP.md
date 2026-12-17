@@ -160,7 +160,9 @@ Import button there.
 ## Between devices and people
 
 - **A link.** The address bar holds your bench as you work. **Send this bench to another device**
-  (in the command palette) shares or copies it. Imported models are too big for a link.
+  (in the command palette) shares or copies it. Imported models are too big for a link. A part or
+  a preset on its own has a short one, such as `connectorfoundry.org/app/#gridfinity-base`
+  ([Save and share](GETTING_STARTED.md#save-and-share)).
 - **A bench file.** **Download bench file** carries everything, imported models included; **Import
   bench file…** opens it anywhere, in a browser or the desktop app.
 - **Settings.** **Export settings…** and **Import settings…** in Settings move your printer

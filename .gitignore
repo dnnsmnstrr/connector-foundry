@@ -35,3 +35,6 @@ web/desktop/generated/
 
 # Website guides, generated from docs/*.md by web/scripts/build-docs.mjs.
 web/docs/
+# The website's page for each part and preset, generated from
+# catalogue.yaml by web/scripts/build-parts.mjs.
+web/parts/

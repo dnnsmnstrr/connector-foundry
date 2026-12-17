@@ -1,18 +1,19 @@
 // The website around the app: the landing page (index.html), the app
-// itself (app/index.html), the intro video's page (intro/index.html) and
+// itself (app/index.html), the intro video's page (intro/index.html),
 // the guides (docs/**, rendered from the repository's docs/*.md by
-// build-docs.mjs). This plugin
+// build-docs.mjs) and a page for every part and preset (parts/**, written
+// from the catalogue by build-parts.mjs). This plugin
 //
-// - renders the guides whenever Vite starts, and under `npm run dev`
-//   again when one changes, and hands every page to the build as an
-//   input — a multi-page build, so a typo'd path is a 404 rather than
-//   the landing page;
+// - renders the guides and the parts' pages whenever Vite starts, and
+//   under `npm run dev` again when a guide or the catalogue changes, and
+//   hands every page to the build as an input — a multi-page build, so a
+//   typo'd path is a 404 rather than the landing page;
 // - puts the shared header and footer (src/site/partials/) into every
 //   page that asks for them with <!-- site:header --> / <!-- site:footer -->;
 // - fills the landing page's catalogue placeholders — the parts gallery,
 //   the system list, the counts, the version — from public/catalogue.json
 //   (sync-scad.mjs writes it before dev and build), so the page lists
-//   exactly the parts the app has;
+//   exactly the parts the app has, each card leading to that part's page;
 // - fills {{base}} (Vite's base: "/" unless BASE_PATH says otherwise) and
 //   {{repo}} in links, which Vite does not rewrite the way it rewrites
 //   asset URLs;
@@ -31,11 +32,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT_ID, addChild, createAssembly, setAssemblyName } from "../src/lib/assembly.js";
-import { encodeTree } from "../src/lib/benchUrlState.js";
+import { partSlug } from "../src/lib/cataloguePresets.js";
 import { REPO_URL } from "../src/lib/commandCatalog.js";
 import { HERO_PAIRS } from "../src/site/heroPairs.js";
 import { DOCS_SOURCE, buildDocs, escapeHtml, githubSlug, guideSummaries } from "./build-docs.mjs";
+import { buildParts, partPageCard } from "./build-parts.mjs";
 import {
   AI_CATALOG_PATH,
   NOT_FOUND_PAGE,
@@ -71,38 +72,30 @@ function readCatalogue() {
 }
 
 /**
- * The link that opens a part on the Bench, as the app's own URL state
- * writes it (lib/benchUrlState.js), relative to the site's base.
+ * The link that opens a part on the Bench: the part's short link
+ * (lib/cataloguePresets.js's partSlug(), read by lib/benchUrlState.js),
+ * relative to the site's base — app/#gridfinity-base.
  * @param {string} partId
  */
 export function benchLink(partId) {
-  return `app/#mode=bench&bench=${encodeTree(createAssembly(partId, {}))}`;
+  return `app/#${partSlug(partId)}`;
 }
 
 /**
  * The link that opens a hero pair on the Bench as the hero shows it: the
- * base with the pair's parameters, the other part on its "mount" slot by a
- * fused joint, as scripts/hero-parts.mjs renders it. The attached part
- * carries the catalogue's `attached_defaults` itself, as the Bench's own
- * picker gives them (resolveAttachedParams()): a node's parameters are all
- * it has, and without them an openGrid connector would come in with the
- * snap body the hero leaves off. Named, so the first export does not stop
- * to ask for one.
+ * catalogue preset of the pair's key (catalogue.yaml's `presets`), which
+ * the app sets up as scripts/hero-parts.mjs renders the pair — the base
+ * with the pair's parameters, the other part on its "mount" slot by a
+ * fused joint with the catalogue's `attached_defaults`, under the
+ * preset's name. A pair with no preset of its own fails the build rather
+ * than link to nothing; a unit test holds the two to the same parts.
  * @param {import("../src/site/heroPairs.js").HeroPair} pair
- * @param {{ parts: any[] }} catalogue
+ * @param {{ parts: any[], presets?: any[] }} catalogue
  */
 export function heroBenchLink(pair, catalogue) {
-  const attached = catalogue.parts.find((part) => part.id === pair.attached.part);
-  if (!attached) throw new Error(`hero pair ${pair.key}: ${pair.attached.part} is not in the catalogue`);
-  const root = createAssembly(pair.base.part, { ...pair.base.params });
-  const withChild = addChild(root, {
-    parentId: ROOT_ID,
-    partId: attached.id,
-    params: { ...attached.attached_defaults, ...pair.attached.params },
-    slotName: "mount",
-  });
-  const named = setAssemblyName(withChild, `${pair.base.words} with ${pair.attached.words}`);
-  return `app/#mode=bench&bench=${encodeTree(named)}`;
+  const preset = (catalogue.presets ?? []).find((p) => p.id === pair.key);
+  if (!preset) throw new Error(`hero pair ${pair.key}: catalogue.yaml has no preset of that id to link to`);
+  return `app/#${preset.id}`;
 }
 
 /**
@@ -125,29 +118,15 @@ export function landingData(catalogue) {
   };
 }
 
+// The gallery's cards lead to each part's own page (build-parts.mjs), not
+// straight into the app: the page says what the part is, how it prints
+// and under which licence before anyone loads OpenSCAD for it, and it is
+// the link a search engine follows from here to every part.
 function galleryHtml({ parts }) {
   return parts
-    .map((part) => {
-      const licence = part.license ?? "MIT";
-      const image = part.thumbnail
-        ? `<img src="/${escapeHtml(part.thumbnail)}" alt="" width="640" height="480" loading="lazy" decoding="async" />`
-        : `<span class="part-card-initial" aria-hidden="true">${escapeHtml(part.system[0])}</span>`;
-      return `
-          <li class="part-card" data-system="${githubSlug(part.system)}" data-part="${escapeHtml(part.id)}">
-            <a href="{{base}}${escapeHtml(benchLink(part.id))}">
-              <span class="part-card-image">${image}</span>
-              <span class="part-card-body">
-                <span class="part-card-system">${escapeHtml(part.system)}</span>
-                <span class="part-card-name">${escapeHtml(part.name)}</span>
-                <span class="part-card-badges">
-                  <span class="badge badge-${escapeHtml(part.confidence)}">${escapeHtml(part.confidence)}</span>
-                  <span class="badge">${escapeHtml(licence)}</span>
-                </span>
-              </span>
-              <span class="part-card-open" aria-hidden="true">Open on the Bench →</span>
-            </a>
-          </li>`;
-    })
+    .map((part) =>
+      partPageCard(part, ` data-system="${githubSlug(part.system)}" data-part="${escapeHtml(part.id)}"`),
+    )
     .join("");
 }
 
@@ -311,39 +290,46 @@ function serveSiteOnly(middlewares, base) {
   });
 }
 
-function pageInputs(docPages) {
+function pageInputs(generated) {
   const inputs = {
     main: path.join(WEB, "index.html"),
     app: path.join(WEB, "app", "index.html"),
     intro: path.join(WEB, "intro", "index.html"),
     404: path.join(WEB, "404.html"),
   };
-  for (const page of docPages) inputs[page.replace(/\/index\.html$|\.html$/, "")] = path.join(WEB, page);
+  for (const page of generated) inputs[page.replace(/\/index\.html$|\.html$/, "")] = path.join(WEB, page);
   return inputs;
 }
 
 /**
  * The site's pages as the sitemap lists them, the landing page first:
  * "/index.html", "/app/index.html", "/intro/index.html",
- * "/docs/index.html", … (not the 404).
+ * "/docs/index.html", …, "/parts/index.html", … (not the 404).
  * @param {string[]} docPages the guides' pages, relative to web/
+ * @param {string[]} [partPages] the parts' and presets' pages, relative to web/
  */
-export function sitePages(docPages) {
-  // buildDocs() names them with the system's separator (backslashes on
-  // Windows); an address has slashes.
-  const docs = docPages.map((page) => `/${page.split(path.sep).join("/")}`);
-  return ["/index.html", "/app/index.html", "/intro/index.html", ...docs, NOT_FOUND_PAGE];
+export function sitePages(docPages, partPages = []) {
+  // buildDocs() and buildParts() name them with the system's separator
+  // (backslashes on Windows); an address has slashes.
+  const generated = [...docPages, ...partPages].map((page) => `/${page.split(path.sep).join("/")}`);
+  return ["/index.html", "/app/index.html", "/intro/index.html", ...generated, NOT_FOUND_PAGE];
 }
 
 export default function sitePlugin() {
   let base = "/";
   /** @type {string[]} */
   let docPages = [];
+  /** @type {string[]} */
+  let partPages = [];
   return {
     name: "foundry-site",
     config() {
       docPages = buildDocs();
-      return { appType: "mpa", build: { rollupOptions: { input: pageInputs(docPages) } } };
+      partPages = buildParts(readCatalogue());
+      return {
+        appType: "mpa",
+        build: { rollupOptions: { input: pageInputs([...docPages, ...partPages]) } },
+      };
     },
     configResolved(config) {
       base = config.base;
@@ -355,7 +341,11 @@ export default function sitePlugin() {
       return id === SITE_DATA_ID ? `export default ${JSON.stringify(siteData(readCatalogue()))};` : null;
     },
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(sitePages(docPages), base) });
+      this.emitFile({
+        type: "asset",
+        fileName: "sitemap.xml",
+        source: sitemap(sitePages(docPages, partPages), base),
+      });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(base) });
       // For AI agents: the site as one page of Markdown, and the desktop
       // app's MCP server where a client looks a domain's servers up.
@@ -384,6 +374,7 @@ export default function sitePlugin() {
           // sync-scad rewrote it (vite-plugin-scad-watch.mjs reloads the page).
           const cached = server.moduleGraph.getModuleById(SITE_DATA_ID);
           if (cached) server.moduleGraph.invalidateModule(cached);
+          buildParts(readCatalogue());
         }
       };
       server.watcher.on("change", onChange);

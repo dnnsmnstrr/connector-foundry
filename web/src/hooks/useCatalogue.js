@@ -4,8 +4,11 @@ import { fetchPublic } from "../lib/publicAsset.js";
 // The part list — catalogue.yaml, parsed into public/catalogue.json by
 // sync-scad.mjs.
 // `parts` is null until loaded; `error` is a message if it never will be.
+// `presets` is the file's `presets` list as it is (a list, or empty):
+// lib/cataloguePresets.js's usablePresets() checks it against the parts.
 export function useCatalogue() {
   const [parts, setParts] = useState(null);
+  const [presets, setPresets] = useState(/** @type {any[]} */ ([]));
   const [error, setError] = useState(null);
   useEffect(() => {
     let cancelled = false;
@@ -13,7 +16,9 @@ export function useCatalogue() {
       .then((res) => res.json())
       .then((doc) => {
         if (!doc || !Array.isArray(doc.parts)) throw new Error("catalogue.json has no `parts` list");
-        if (!cancelled) setParts(doc.parts);
+        if (cancelled) return;
+        setPresets(Array.isArray(doc.presets) ? doc.presets : []);
+        setParts(doc.parts);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
@@ -22,7 +27,7 @@ export function useCatalogue() {
       cancelled = true;
     };
   }, []);
-  return { parts, error };
+  return { parts, presets, error };
 }
 
 // lib/constants.scad's simple top-level literals (FIT_CLEARANCE etc.),

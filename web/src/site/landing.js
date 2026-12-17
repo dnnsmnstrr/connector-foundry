@@ -3,6 +3,7 @@
 // it comes near the screen; the 3D view loads when the browser is idle.
 import "./site.css";
 import "./landing.css";
+import "./part-card.css";
 import siteData from "virtual:site-data";
 import { isMacPlatform, paletteShortcut } from "../lib/isEditableTarget.js";
 import { publicUrl } from "../lib/publicAsset.js";

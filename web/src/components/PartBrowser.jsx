@@ -3,6 +3,12 @@ import { useMemo, useState } from "react";
 import { useHiddenLibrary } from "../hooks/useHiddenLibrary.js";
 import { useSystemOrder } from "../hooks/useSystemOrder.js";
 import { groupBySystem, listedParts, matchesSearch, resolveSystemOrder } from "../lib/catalogueUtils.js";
+import {
+  isAssemblyPreset,
+  listedPresets,
+  matchesPresetSearch,
+  presetSubtitle,
+} from "../lib/cataloguePresets.js";
 
 // Search box + the catalogue grouped by system, one button per part —
 // Library's sidebar and both of the Bench's pickers (start a bench,
@@ -23,22 +29,47 @@ import { groupBySystem, listedParts, matchesSearch, resolveSystemOrder } from ".
 // entries it marks `hidden` itself and minus whatever the user hid in
 // Settings ("Part list"), live through useHiddenLibrary() — all of which
 // stay in `parts` for the code that looks parts up by id.
+//
+// `presets` are the catalogue's named setups (lib/cataloguePresets.js): a
+// search that finds one lists it above the parts, under "Presets", and
+// `onPickPreset` takes the pick — "lite" finds the openGrid Lite snap,
+// which no part is called. Never listed without a search: they are
+// answers to a query, not more rows to scroll past. Its badge says where
+// a pick lands: "bench" for an assembly, which opens on the Bench.
 /**
  * @param {{
  *   parts: any[],
  *   activeId?: string | null,
  *   onPick: (part: any) => void,
+ *   presets?: import("../lib/cataloguePresets.js").Preset[],
+ *   onPickPreset?: (preset: import("../lib/cataloguePresets.js").Preset) => void,
  *   toolbar?: import("react").ReactNode,
  *   autoFocus?: boolean,
  * }} props `parts` are catalogue.json's entries (an imported part too, in the Bench)
  */
-export default function PartBrowser({ parts, activeId, onPick, toolbar, autoFocus = false }) {
+export default function PartBrowser({
+  parts,
+  activeId,
+  onPick,
+  presets,
+  onPickPreset,
+  toolbar,
+  autoFocus = false,
+}) {
   const [search, setSearch] = useState("");
   const savedOrder = useSystemOrder();
   const hidden = useHiddenLibrary();
   const listed = useMemo(() => listedParts(parts, hidden), [parts, hidden]);
   const order = useMemo(() => resolveSystemOrder(listed, savedOrder), [listed, savedOrder]);
   const filtered = useMemo(() => listed.filter((p) => matchesSearch(p, search)), [listed, search]);
+  const partsById = useMemo(() => new Map(parts.map((p) => [p.id, p])), [parts]);
+  const foundPresets = useMemo(
+    () =>
+      presets && onPickPreset
+        ? listedPresets(presets, partsById, hidden).filter((p) => matchesPresetSearch(p, partsById, search))
+        : [],
+    [presets, onPickPreset, partsById, hidden, search],
+  );
   const groups = useMemo(() => groupBySystem(filtered, order), [filtered, order]);
   const focusOnOpen = autoFocus && !hasCoarsePointer();
 
@@ -79,10 +110,35 @@ export default function PartBrowser({ parts, activeId, onPick, toolbar, autoFocu
         )}
       </div>
       {toolbar}
-      {filtered.length === 0 && (
+      {filtered.length === 0 && foundPresets.length === 0 && (
         <p className="muted no-results" role="status">
           No parts match "{search}".
         </p>
+      )}
+      {foundPresets.length > 0 && (
+        <div className="system-group">
+          <h2>Presets</h2>
+          <ul>
+            {foundPresets.map((preset) => (
+              <li key={preset.id}>
+                <button
+                  type="button"
+                  className="part-button"
+                  title={presetSubtitle(preset, partsById)}
+                  onClick={() => onPickPreset(preset)}
+                >
+                  <span>{preset.name}</span>
+                  <span
+                    className="badge"
+                    title={isAssemblyPreset(preset) ? "Opens on the Bench" : "A part with its parameters set"}
+                  >
+                    {isAssemblyPreset(preset) ? "bench" : "preset"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {[...groups.entries()].map(([system, systemParts]) => (
         <div key={system} className="system-group">

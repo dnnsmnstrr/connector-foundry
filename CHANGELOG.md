@@ -17,6 +17,31 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   browser build of OpenSCAD and three.js in a headless browser, so no native OpenSCAD is needed;
   `make preview` runs it for every part. The Multiboard peg has a picture now too. `foundry
   preview`, which made the old ones, is gone, and with it the CLI's need for Pillow.
+- **Every part and every preset has a page on the website.** `connectorfoundry.org/parts/gridfinity-base/`
+  is the bin base, `…/parts/opengrid-lite-snap/` the Lite snap: the same names as the short links
+  into the app. A page shows the part's picture, its print note, the settings you can change, where
+  its geometry comes from and its licence, and **Open it in the app** opens exactly that part or
+  setup. A link to one, shared in a chat or a post, now shows that part's name and picture rather
+  than the same card for every link, and a search for a part by name has a page to land on.
+  `…/parts/` lists them all by system, and the front page's gallery cards lead to these pages (they
+  opened the app directly); the site map names every one.
+- **Presets: find a setup by the name you know it by.** Some things people ask for are a part with
+  one setting changed, which no search found: openGrid Lite is the board and the snaps with
+  **Variant** on lite. The catalogue now names such setups. Type `lite` in the command palette
+  (Cmd/Ctrl+K) or in the Library's **Search parts…** and **openGrid Lite snap**, **openGrid Lite
+  board** and the Lite openConnect and MultiConnect snaps are there, each opening the part with
+  that setting made; the Bench's and Holes' own part pickers find them too. The first fourteen also include the openGrid Heavy board, a solid Gridfinity
+  bin to cut your own pockets into, a bin base with magnets, a MagSafe mount for a magnet ring,
+  and assemblies that open on the Bench: a MagSafe mount with a GoPro buckle and the five pairs
+  from the website's front page.
+- **Short links to parts and presets.** Every part and every preset has a link you can read and
+  type: `connectorfoundry.org/app/#gridfinity-base` opens the bin base on the Bench,
+  `…/app/#opengrid-lite-snap` the Lite snap, `…/app/#magsafe-gopro` the assembly. The address bar
+  shows the short link for as long as the bench is exactly that and changes to the full link at
+  your first edit, as before. `#bench=gridfinity-base` and `#mode=bench&bench=gridfinity-base` say
+  the same, a preset's palette row has **Copy link**, and the website's front page's "open on the
+  Bench" button uses the short links. A link with a bench in it now opens on
+  the Bench when it names no tab (it opened the Library, with the bench waiting on the next tab).
 - **The website's parts gallery comes a page at a time.** Every part at once was a wall of about
   sixty cards, on a phone a scroll of sixty. A page is now three full rows of the grid (fifteen
   cards on a wide screen), six cards on a phone, with Previous and Next under them; a system filter
@@ -39,6 +64,14 @@ runs the latest `main` at https://connectorfoundry.org/app/.
   MCP Server Card (`/mcp/server-card`, to programs on your computer only). The website has an
   `llms.txt` and an AI catalog (`/.well-known/ai-catalog.json`) for agents that read the site. The
   server's part needs the full app update, not only the interface's.
+- **The licence, where the download is.** Under each tab's **Export** heading is now the licence
+  of what you are about to download, as a link to its section of the
+  [licences guide](docs/LICENCES.md): one part's in the Library, every fused part's on the Bench,
+  and in the Holes tab the part's plus that of a DeckMate, KLIPPT or openConnect cutout. Until now
+  only the website's part cards and the OpenSCAD project's README said it.
+- **On a phone, the Library's buttons stay put.** **Download STL** and **Print with EasyPrint** no
+  longer slide up the view when the drawer opens: they stay over the closed drawer, and the open
+  one covers them.
 - **Website: open the hero's pair on the Bench.** A pencil button beside the pause under the landing
   page's 3D view opens the pair on show in the app, already attached and ready to change.
 - **The website has a Content-Security-Policy.** Every page now says where its scripts, frames

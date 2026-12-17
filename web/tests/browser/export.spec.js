@@ -60,6 +60,41 @@ test("the Library's Export section lists the other formats and the apps", async 
   expect((await saved).suggestedFilename()).toBe("basics_plate.3mf");
 });
 
+// Under the Export heading (components/ExportHeading.jsx): the licence of
+// what is about to be downloaded, a link to its section of the guide.
+test("the Export heading names the download's licence and links to the guide", async ({ page }) => {
+  await setUp(page);
+  // Registered after setUp()'s route, so this one answers.
+  const outie = {
+    ...parts[0],
+    id: "deckmate/outie",
+    name: "Outie",
+    system: "DeckMate",
+    license: "CC-BY-NC-4.0",
+  };
+  await page.route("**/catalogue.json", (route) => route.fulfill({ json: { parts: [...parts, outie] } }));
+  await page.goto("/app/");
+
+  // A part the catalogue gives no licence is the repository's own.
+  const licence = page.locator(".export-heading + .export-licence");
+  await expect(licence).toHaveText("Licence: MIT");
+  await expect(licence.getByRole("link", { name: "MIT" })).toHaveAttribute("href", /\/docs\/licences\/#mit$/);
+
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: /^Outie/ })
+    .click();
+  await expect(licence).toHaveText("Licence: CC BY-NC 4.0");
+  const link = licence.getByRole("link", { name: "CC BY-NC 4.0" });
+  await expect(link).toHaveAttribute("href", /\/docs\/licences\/#cc-by-nc-40$/);
+  // The guide opens beside the app, not over the part being set up.
+  await expect(link).toHaveAttribute("target", "_blank");
+
+  // The Bench and the Holes tab say it too, for what they export.
+  await page.goto("/app/#deckmate-outie");
+  await expect(licence).toHaveText("Licence: CC BY-NC 4.0");
+});
+
 test("the Library's OpenSCAD project is a zip that holds the part and all it includes", async ({ page }) => {
   await setUp(page);
   await page.goto("/app/");

@@ -118,6 +118,10 @@ test("llms.txt names the site, puts the agents' way in first and links every gui
     );
   }
   assert.ok(text.includes(`https://connectorfoundry.org/${AI_CATALOG_PATH}`));
+  assert.ok(
+    links.some((link) => link.startsWith("- [Parts](https://connectorfoundry.org/parts/)")),
+    "the parts' index is listed",
+  );
   // Under a subpath, every address of the site's own carries it.
   const moved = llmsTxt(guideSummaries(), "/foundry/");
   assert.ok(moved.includes("(https://connectorfoundry.org/foundry/app/)"));

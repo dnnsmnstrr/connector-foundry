@@ -183,6 +183,9 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
   than its half rest) on `.shell-body`, which the Bench's and Holes' Print button, error and
   snapping bar add to their `bottom`, and StlViewer's overlay reads to keep the selection pill
   above the sheet (it redraws on a `sidebar-drawer` event, since the sheet moving draws no frame).
+  Beside it, `--drawer-foot` is the closed sheet's height, which a drag never changes: the
+  Library's Download STL and EasyPrint buttons sit on that, so they stay put and the sheet opens
+  over them.
   Open or closed is the sidebar's one preference (`uiPrefs.js`), which on a phone defaults to
   closed until it is set. Closed, the content isn't rendered (as in the column): a drag from
   closed expands it on its first move, and a release at closed collapses it once the sheet is
@@ -287,7 +290,7 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
 
 ## The website: landing page, app and guides
 
-The build has four kinds of page, all from this one Vite project (a multi-page build,
+The build has five kinds of page, all from this one Vite project (a multi-page build,
 `appType: "mpa"`, so a mistyped path is a 404 rather than the landing page):
 
 | Path | Page | Source |
@@ -296,6 +299,7 @@ The build has four kinds of page, all from this one Vite project (a multi-page b
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
 | `/intro/` | The intro video | `intro/index.html`, `src/site/intro.js` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
+| `/parts/`, `/parts/<slug>/` | A page for every part and preset, and their index | `catalogue.yaml`, written by `scripts/build-parts.mjs` |
 | any other address | The 404 page | `404.html`, `src/site/not-found.js` (GitHub Pages serves it for an address with no page) |
 
 The site is served from the root of connectorfoundry.org (it was under `/connector-foundry/` on
@@ -333,20 +337,40 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   `docs/img/videos/<id>.webp`, our own committed copy, which `scripts/video-thumbnails.mjs`
   fetches for a new video (a unit test fails until it has). The
   generated `docs/` folder here is ignored by Git, like `public/`.
+- It writes a page for every part the app lists and every catalogue preset (`build-parts.mjs`),
+  whenever Vite starts and again under `npm run dev` when the catalogue changes. A part or a
+  preset opens in the app from a link that is only a hash (`/app/#gridfinity-base`), which no
+  server, search engine or link preview sees; `/parts/gridfinity-base/` is what those read. The
+  slug is the short link's (`cataloguePresets.js`: `partSlug()` for a part, a preset's own `id`),
+  so there is one naming scheme, and a clash or a slug that is not a short link fails the build.
+  A part's page has its name and system, its gallery render, print note, settings (by the labels
+  the app's fields have), how exact it is, its source and licence, the presets it is in and the
+  rest of its system; a preset's page says what it is made of (`presetSubtitle()`), what it sets,
+  and each part's print note and licence. Both have one button, **Open it in the app**, the short
+  link. `/parts/` lists every page by system. The catalogue has no description field: the sentence
+  under the heading is the same for every part, and the rest is the catalogue's own text, escaped
+  (`source_url` becomes a link only when it is `http(s)`). The pages are plain HTML with no inline
+  script; `src/site/parts.js` brings the guides' text styles (`docs.css`), the gallery's cards
+  (`part-card.css`, shared with the landing page) and the little that is their own (`parts.css`).
+  The generated `parts/` folder here is ignored by Git, like `docs/`.
 - It puts the shared header and footer (`src/site/partials/`) into every page that has
   `<!-- site:header -->` / `<!-- site:footer -->`, and fills `{{base}}` and `{{repo}}` in links
   (Vite rewrites asset URLs for the Pages base, but not `<a href>`).
 - It fills the landing page's catalogue placeholders — the parts gallery, the system list, the
   counts, the version — from `public/catalogue.json` at build time, so the page lists exactly the
-  parts the app does, with links that open each on the Bench (`benchUrlState.js`'s own
-  `encodeTree()`). The same facts reach the page's scripts as `virtual:site-data` (typed in
+  parts the app does. A gallery card leads to the part's own page (`/parts/gridfinity-base/`),
+  not straight into the app: the page says what the part is, how it prints and under which
+  licence before a visitor loads OpenSCAD for it, and it is the link a search engine follows to
+  every part. The palette demo and the hero open the app directly, by short link
+  (`cataloguePresets.js`'s `partSlug()`: `app/#gridfinity-base`; the hero's pairs link to the
+  catalogue presets of their keys). The same facts reach the page's scripts as `virtual:site-data` (typed in
   `src/site/site-data.d.ts`).
 - It makes the site findable and its links previewable (`scripts/site-meta.mjs`): every page gets
   a canonical address, Open Graph and Twitter card tags built from its own `<title>` and
   description (so a page has one place for them; tags a page writes itself are replaced), and the
   landing page a schema.org `SoftwareApplication` description. The 404 page is `noindex`. The
-  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page and every
-  published guide. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
+  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page, every
+  published guide and every part's and preset's page. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
   For AI agents it writes two more: `llms.txt` (the site as a page of Markdown: what it is, how an
   agent works the app, every guide with its opening line) and `/.well-known/ai-catalog.json`, which
   lists the desktop app's MCP server by the server card the app itself would serve
@@ -358,6 +382,15 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
   change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
+  A part's or preset's page shows its own picture instead, `parts/<slug>/card.png`: the gallery
+  render (each part's, for a preset of several) on the site's background, 1200 × 630 and opaque.
+  The render itself would not do: it is 640 × 480 and transparent, which a preview flattens onto
+  white or black as it pleases, and the large previews crop a 4:3 picture's top and bottom off.
+  `scripts/part-cards.mjs` draws the cards with resvg, without text, so they need no font. They are
+  not part of `npm run build` (ninety pictures no installer or store app has a use for):
+  `deploy-web.yml` runs `node scripts/part-cards.mjs dist` on the finished build, as it copies
+  `site-only/` in. A page names its card in its head (`site:card`, which `site-meta.mjs` reads and
+  takes out); a part with no gallery render keeps the site's card.
 - Files that only the website serves live in `site-only/`, laid out as they are served: the
   intro videos are `site-only/video/intro-short.mp4` (1920×1080, 22 s) and `intro-vertical.mp4`
   (1080×1920), at `/video/` on the site. They are not in `public/`, because the build is also
@@ -433,7 +466,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/Library.jsx`, `src/Bench.jsx`, `src/Holes.jsx` | The three modes — see the sections below |
 | `src/hooks/useRender.js` | The preview render all three modes share: give it a key (a memoised object of the inputs, or null for nothing) and a `run(key, signal)`; it debounces, cancels the render for a replaced key through its `AbortSignal`, drops results that land after their key was replaced, and returns `{ result, key, status, error, setError, retry }` — `key` being the request the shown result came from, so a caller can tell a stale mesh from the current one (Library's download button, Holes' surface clicks) |
 | `src/lib/renderError.js` | `isNativeStackOverflow()`: whether a worker render failed for want of native stack (the main-thread retry); `friendlyRenderError()`: the WASM stack-limit symptoms (`WASM_STACK_SYMPTOMS`, see "Known limit — nesting depth") turned into a message saying what to change, and a render that ran out of the browser's memory (`WASM_MEMORY_SYMPTOMS`, checked after them) into one saying so |
-| `src/components/PartBrowser.jsx` | Search box + grouped part list, the Library's sidebar (the Bench's and Holes' pickers are command palette pages built from the same `catalogueUtils.js`'s `partSections()`); headings follow the order set in Settings. Lists `catalogueUtils.js`'s `listedParts()`: the catalogue minus entries marked `hidden` (bitbeam/pin, bitbeam/axle) and minus what the user hid in Settings — all of which stay in the parts map for lookups by id |
+| `src/components/PartBrowser.jsx` | Search box + grouped part list, the Library's sidebar (the Bench's and Holes' pickers are command palette pages built from the same `catalogueUtils.js`'s `partSections()`); headings follow the order set in Settings; a search also lists the catalogue presets it finds, above the parts (`cataloguePresets.js`). Lists `catalogueUtils.js`'s `listedParts()`: the catalogue minus entries marked `hidden` (bitbeam/pin, bitbeam/axle) and minus what the user hid in Settings — all of which stay in the parts map for lookups by id |
 | `src/components/ParamsEditor.jsx` | One part's parameter fields plus reset / save-as-default / clear, used by Library and every Bench node |
 | `src/lib/labels.js` | What the screen calls things the code names: a parameter (`paramLabel()`: the catalogue's `labels`, or the name in words), an option, and a Bench slot (`slotLabel()`: "mount_1_-2" is "1 right, 2 front of centre"). The names themselves stay what files, links and agents use |
 | `src/components/StlViewer.jsx` | The three.js viewer every mode uses: the model, markers, guides, labels, the floating overlay, the resize handles and their ghost, the toolbar and the camera — see "3D viewer" below |
@@ -456,6 +489,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/screwHoles.js`, `screwPresets.js`, `snapCandidates.js`, `holesSession.js`, `hooks/useHolesSession.js` | The Holes tab: its document and `difference()` codegen (screw holes; openConnect / MultiConnect slots cut by `lib/openconnect.scad` and `lib/multiconnect.scad`; round and rectangular / pill cutouts; 2020 extrusion sockets cut by `lib/exsocket.scad`; BitBeam pin holes cut by `lib/pinhole.scad`; KLIPPT channels cut by `lib/klippt.scad`; DeckMate sockets cut by `lib/deckmate.scad`; MagSafe charger and ring pockets); the fastener, slot, shape and socket presets; the Repeat form's row / grid / circle patterns (`repeatHole()`, which places only the copies the caller's mesh probe accepts); the face-feature snap points; the live document as module state, with its undo history |
 | `src/lib/benchConfig.js`, `benchPresets.js`, `hooks/useBenchPresets.js` | A bench setup as a file (serialise / check / hydrate), and the localStorage-backed named list of those documents |
 | `src/lib/benchSession.js`, `benchUrlState.js`, `hooks/useBenchSession.js` | The live bench as module state (outlives the Bench component) with its undo history, and its mirror in the URL hash (plus the imported meshes in localStorage) so a reload restores it |
+| `src/lib/cataloguePresets.js` | The catalogue's `presets` (named setups: a part with parameters, or parts fused on the Bench) and the short links: which presets this catalogue can offer and list, a preset as a bench (set up as a pick by hand would be, saved defaults included), what a short link names (`#opengrid-lite-snap`, `#gridfinity-base`), and the short link a bench is exactly, for the URL mirror |
 | `src/lib/workspace.js` | The workspace in localStorage — the tab, Library selection, Bench and Holes document — so a relaunch (the desktop app opens a hash-less URL) or any reload comes back to it; debounced writes, flushed when the page hides, and checked like any stored state on the way back in |
 | `src/lib/benchLayout.js` | Which slots a node still offers, and where each 3D marker goes |
 | `src/lib/benchFold.js` | Fold for printing: a part's `fold` cut and direction (`foldSpec()`), the body a node is in (`bodyTagOf()`), and `foldPlan()`, which measures that body's unfolded render to pose it for `lib/fold.scad`'s `fold_print()` — the cut on y = 0, the hinge on the far end, where the cut face has to reach for a fold |
@@ -471,6 +505,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/lib/threeMfWrite.js` | 3MF export: `indexedFromStl()` welds a binary STL exactly, `write3mf()` writes core-spec 3MF (millimetres, one object per body) zipped with three.js's fflate, `stlBodiesTo3mf()` both |
 | `src/lib/scadProject.js` | "Download OpenSCAD project": `projectClosure()` is what a main source reaches in the bundle, `scadProjectFiles()` lays the main file, that closure, the meshes it imports, a bench's imported meshes, the Settings overrides (`overrideAssignments()`) and a README out in the repository's folders, `writeScadProject()` zips it |
 | `src/lib/scadProjectClient.js` | The browser side of it: fetches the source bundle (and the bundled meshes when the closure reaches an importer) and builds the zip; `projectPart()` is a part's licence and origin for the README |
+| `src/lib/licences.js`, `src/components/ExportHeading.jsx` | The licence of a download, on a row under each tab's Export heading: `partLicence()` is the catalogue's `license` (MIT when it names none, nothing for an imported model), `cutoutLicence()` what a Holes cutout from someone else's design brings (DeckMate, KLIPPT, openConnect, the openGrid thread), `exportLicences()` each of a download's once, as `licenceInfo()`'s name and link to its section of `docs/LICENCES.md`. A unit test holds the catalogue's licences, the module's table and the guide's headings to each other: a new licence in `catalogue.yaml` needs a row in the one and a section in the other |
 | `src/components/ExportPanel.jsx` | The Export section all three tabs share: the filled Download STL (one per body on the Bench), then "Other formats" and "Send to" as lists of rows. A tab passes its actions in |
 | `src/lib/desktopMenu.js`, `desktop/menu.cjs` | The desktop app's menu bar. `menu.cjs` builds it (`menuTemplate()`, and `buildApplicationMenu()`, which appends Find… to the Edit role's own menu) and holds `MENU_COMMANDS`: the items that are commands of the palette's, each with its label, its accelerator and the command ids to try in order — Settings… under Cmd/Ctrl+, (the app menu on a Mac, File elsewhere), Export STL… under Mod+E (File; the open tab's `downloadStl`), Find… under Mod+F (the hole types' search where a Holes tab has one, else the Library's), and the three tabs under Mod+1 to 3 (View, as radio items). A chosen item's ids wait in the main process until the page takes them (`setupMenu()`, the preload's `menu.take()` and `onCommand()`), as a launch's file does, so Settings… chosen with no window open opens one. File > Open… (Mod+O, `MENU_OPEN`) is not a command: a page may only open a file chooser from a click or key of its own, so the main process shows the system's dialog (`launch-files.cjs`'s `choose()`) and the file goes the way a launch's does; the palette's **Open a file…** (`app.openFile`, the palette's own file chooser) ends in the same place. The page tells the menu its tab (`reportDesktopTab()`, the preload's `menu.setTab()`) and View ticks it; a tab's item is only ticked on the page's word, so one chosen from behind a dialog goes back. `desktopMenu.js` is the page's side: `watchDesktopMenu()` takes the ids, `runMenuCommands()` runs the first one on offer through the command registry, and nothing from behind an open dialog. The page sees a keydown before the menu, so the keys it cancels never reach it: undo, Mod+K, and Mod+A outside a text field (`useSelectAllShortcut()` in `hooks/useCommands.js`: every hole in the Holes tab, never the page's text, in the browser too). `desktop-menu.test.js` holds every id to `commandCatalog.js` and every key to a row of `shortcuts.js`; `tests/desktop/app.test.mjs` chooses the items in the real menu. |
 | `src/lib/launchFiles.js`, `desktop/launch-files.cjs` | A file from outside the app. In the browser: `watchLaunchFiles()` takes what the installed app is opened with (the manifest's `file_handlers`, the browser's `launchQueue`), `takeSharedFile()` what was shared to it on Android (the manifest's `share_target`: `src/sw.js` receives the POST, keeps the file in a cache of its own and redirects to `?shared=1`). In the desktop app: the main process takes a path from `open-file` (macOS) or the arguments of a launch or a second launch, reads only the types the app imports, and the page takes it through the preload. `App.jsx` gives the file to the mounted tab's drop target (`useCommandDrop()`), so it is imported exactly as a dropped file is |
@@ -490,6 +525,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/site/demos/` | The landing page's demos: `resize.js` (lib/resize.js on an isometric bin), `joints.js` (the five joints as cut-aways), `holes.js` (a plate's snap points and hole presets), `palette.js` (the app's commands, ranked by lib/commands.js), `terminal.js`, `gallery.js` |
 | `intro/index.html`, `src/site/intro.js`, `intro.css`, `introVideos.js` | The intro video's page: the versions' table and which one a choice of length and layout gets, the player that follows the screen until a layout is picked, the direct link and the download |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
+| `scripts/build-parts.mjs`, `scripts/part-cards.mjs`, `src/site/parts.js`, `parts.css`, `part-card.css` | A page for every listed part and every preset (`/parts/<slug>/`, the short link's slug) and their index, written from the catalogue; each page's link-preview picture, drawn into the deployed build; the pages' styles, and the gallery card the landing page shares with them |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
 | `scripts/gallery-renders.mjs`, `scripts/gallery-renders/studio.js`, `scripts/png-palette.mjs`, `scripts/wasm-render.mjs` | The parts' pictures in `docs/img/` (committed; `node scripts/gallery-renders.mjs <part id>` after `npm run sync-scad`, `--all` for every part): each part's mesh from openscad-wasm in Node (`wasm-render.mjs`, which `hero-parts.mjs` uses too), photographed by `studio.js` in a headless browser (three.js; a picture is the average of 192 frames, each lit by one small light, which is what makes the shadows soft) from the view `chooseView()` picks or `VIEWS` sets, and written as a 256-colour PNG (`png-palette.mjs`, about 27 KB a picture) |
 | `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
@@ -768,7 +804,9 @@ screen.
   setup with it. On remount its render is a cache hit in `openscad-client.js`. App also mirrors
   the tree into the URL hash (`src/lib/benchUrlState.js`): `#mode=bench&bench=<payload>`, the
   payload being the tree as compact JSON (benchConfig.js's `root`/`nodes` shape, defaults left out)
-  in URL-safe base64 — a few hundred bytes for a typical bench — written with
+  in URL-safe base64 — a few hundred bytes for a typical bench — or, while the bench is exactly one
+  part at the catalogue's defaults or one catalogue preset, that part's or preset's short link as
+  the whole hash (`#gridfinity-base`; `cataloguePresets.js`'s `benchShortLink()`) — written with
   `history.replaceState`: at once for a mode switch, 300 ms after the last edit for the tree, so
   the address bar follows the bench without piling up history entries or rewriting per keystroke;
   the plain URL means Library with no bench. Imported STL meshes are

@@ -22,17 +22,21 @@ web/ ────────── the website: landing page (/), React app (/a
                  iOS and Android store apps (web/ios/, web/android/: Capacitor)
 ```
 
-- `catalogue.yaml` is the single source of truth for what parts exist. Its header documents every
+- `catalogue.yaml` is the single source of truth for what parts exist, and for the `presets` that
+  name setups of them (`web/src/lib/cataloguePresets.js`: found by name in the palette and the
+  Library's search, each with a short link, as every part has one). Its header documents every
   field; `tests/test_catalogue_schema.py` rejects unknown keys and wrong types.
 - The web app never reimplements geometry. It generates small `.scad` stubs (or whole assemblies,
   `web/src/lib/assembly.js`) and compiles them with the same sources the CLI uses.
 - Where the web app needs to know a geometric fact without rendering (slot positions, mount
   offsets, where a resize handle's next render will land), it mirrors the `.scad` logic in
   `web/src/lib/` and a Python test holds the two together. Change both sides or neither.
-- The website is one Vite build with four kinds of page: the landing page at the root, the app
+- The website is one Vite build with five kinds of page: the landing page at the root, the app
   at `/app/` (old `/#mode=…` links are forwarded there; the desktop shell serves the app at its
-  own root), the intro video's page at `/intro/`, and the guides at `/docs/`, generated from
-  `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which). The landing page's catalogue figures are filled in at
+  own root), the intro video's page at `/intro/`, the guides at `/docs/`, generated from
+  `docs/*.md` (`DOC_GROUPS` in `web/scripts/build-docs.mjs` says which), and a page for every
+  listed part and every preset at `/parts/<slug>/`, generated from `catalogue.yaml`
+  (`web/scripts/build-parts.mjs`; the slug is the short link's, `/app/#<slug>`). The landing page's catalogue figures are filled in at
   build time, and its demos import the app's `lib/` code; its 3D hero shows committed meshes
   (`web/scripts/hero-parts.mjs` re-renders them). `web/README.md`, "The website", has the rest.
 
@@ -106,7 +110,8 @@ Which ones to add on top of `make check`:
 - Changed a guide the website publishes, or the landing page: `npm test` checks every link and
   `#fragment` in the published guides and that the hero's meshes match its pair list
   (`web/tests/unit/build-docs.test.js`, `hero-meshes.test.js`); `npm run test:browser` runs
-  `site.spec.js`. Changed a hero part or the pair list: `node scripts/hero-parts.mjs` in `web/`.
+  `site.spec.js`. The parts' pages link into the guides too (a licence's section, "When you
+  combine parts"): `build-parts.test.js` fails for a heading renamed under them. Changed a hero part or the pair list: `node scripts/hero-parts.mjs` in `web/`.
   Added a video to a guide (a paragraph that is only a YouTube link): `node
   scripts/video-thumbnails.mjs` in `web/`, and commit the thumbnail it writes. Changed what a
   shared link's picture shows (`public/social-card.png`): `node scripts/social-card.mjs` in `web/`.
@@ -226,7 +231,9 @@ down, a `"mount"` anchor on TOP; see an existing part of the same system). Add i
 its gallery image with `node scripts/gallery-renders.mjs <part id>` in `web/` (after
 `npm run sync-scad`; no native OpenSCAD needed, and look at the picture: the script chooses the
 view, and its `VIEWS` table is where to set a better one), and
-`foundry readme` for the README table. If it is `exact`, add its check to `references.yaml` and
+`foundry readme` for the README table. The website gives the part a page of its own from the
+catalogue entry (`/parts/<slug>/`), with that gallery image as its picture and its link-preview
+card: nothing to write, and `npm test` holds the page's links. If it is `exact`, add its check to `references.yaml` and
 run `make verify`. If a parameter sets its outside size, give it a `resize` entry (the header
 says how; cap `max` at sizes that render in a few seconds in the browser) and run
 `pytest tests/test_resize.py -k <part id>`. The web app picks it up from the catalogue; try it
@@ -236,6 +243,13 @@ there for the WASM limits.
 `web/tests/unit/<name>.test.js` (Node's test runner; three.js resolves because the test lives
 under `web/`), JSDoc on its exports, and a row in `web/README.md`'s module table. It is type
 checked automatically (`web/jsconfig.json` includes `src/lib`, the components and the hooks).
+
+**Add a preset.** A setup people look for by name (a part with a parameter set, or parts fused on
+the Bench) is an entry in `catalogue.yaml`'s `presets` list, at the end of the file; the header
+says what each field is. Its `id` is its short link (`/app/#<id>`), so choose it to last. Then
+`make check` (the schema, and `web/tests/unit/catalogue-presets.test.js` builds each one) and
+`pytest tests/test_manifold.py -k preset`, which renders its parts as it sets them. Open
+`/app/#<id>` in the browser too: an assembly is a Bench render, with the WASM limits above.
 
 **Add a catalogue field, a Holes preset, a joint, a setting.** Find the closest existing one with
 `grep`, follow every place it appears (YAML header, CLI, `sync-scad`, web lib, tests, docs), and

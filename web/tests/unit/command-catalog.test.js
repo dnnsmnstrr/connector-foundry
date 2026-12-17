@@ -10,6 +10,7 @@ import {
   builtin,
   guideCommands,
   partCommand,
+  presetCommand,
 } from "../../src/lib/commandCatalog.js";
 import { rankCommands } from "../../src/lib/commands.js";
 import { SHORTCUT_SECTIONS, isKnownToken } from "../../src/lib/shortcuts.js";
@@ -75,6 +76,49 @@ test("a part row reads as the part lists do: name, then its confidence", () => {
     { id: "m", actions: [] },
   );
   assert.equal(mesh.subtitle, "Imported");
+});
+
+test("a preset row is found by the name people ask for it by", () => {
+  const partsById = new Map([
+    [
+      "opengrid/snap",
+      { id: "opengrid/snap", name: "Snap", system: "openGrid", confidence: "exact", thumbnail: "t/snap.png" },
+    ],
+    [
+      "gopro/double",
+      { id: "gopro/double", name: "Double-prong buckle", system: "GoPro", confidence: "exact" },
+    ],
+  ]);
+  const lite = {
+    id: "opengrid-lite-snap",
+    name: "openGrid Lite snap",
+    keywords: ["light"],
+    part: "opengrid/snap",
+  };
+  const pair = { id: "opengrid-gopro", name: "openGrid snap with a GoPro buckle", part: "opengrid/snap" };
+  const rows = [
+    partCommand(partsById.get("opengrid/snap"), { id: "part:opengrid/snap", actions: [], searchOnly: true }),
+    presetCommand(lite, partsById, { actions: [] }),
+    presetCommand({ ...pair, attach: [{ part: "gopro/double" }] }, partsById, { actions: [] }),
+  ];
+  const [, row, assembly] = rows;
+  assert.equal(row.id, "preset:opengrid-lite-snap");
+  assert.equal(row.section, "Presets");
+  assert.ok(SECTION_ORDER.includes(row.section));
+  assert.equal(row.searchOnly, true, "found by typing, like the parts");
+  assert.equal(row.subtitle, "openGrid · Snap");
+  assert.equal(row.badge, "exact");
+  assert.equal(row.thumbnail, "t/snap.png");
+  // An assembly is no one part's confidence.
+  assert.equal(assembly.badge, undefined);
+  assert.equal(assembly.subtitle, "openGrid Snap + GoPro Double-prong buckle");
+  const first = (query) => rankCommands(rows, query)[0]?.command.id;
+  assert.equal(first("lite"), "preset:opengrid-lite-snap");
+  assert.equal(first("opengrid lite"), "preset:opengrid-lite-snap");
+  assert.equal(first("light snap"), "preset:opengrid-lite-snap");
+  assert.equal(first("gopro"), "preset:opengrid-gopro");
+  // The plain part is still the first answer to its own name.
+  assert.equal(first("snap"), "part:opengrid/snap");
 });
 
 test("every guide the website publishes has a row, and every row a page", (t) => {

@@ -21,7 +21,83 @@ test("the landing page explains the parts and leads into the app", async ({ page
   const total = Number(await page.locator('[data-filter="all"] .filter-chip-count').textContent());
   expect(total).toBeGreaterThan(30);
   await expect(page.locator(".part-card")).toHaveCount(total);
-  await expect(page.locator(".part-card a").first()).toHaveAttribute("href", /^\/app\/#mode=bench&bench=/);
+  // Each card leads to the part's own page (scripts/build-parts.mjs), at
+  // the part's short link (lib/cataloguePresets.js).
+  await expect(page.locator(".part-card a").first()).toHaveAttribute("href", "/parts/gridfinity-base/");
+});
+
+// The parts' pages (parts/**, scripts/build-parts.mjs): what a shared link
+// and a search engine read, since the app's own links are only a hash.
+// The app behind the button is the real one, as everywhere in this file.
+test("a part has a page of its own, which opens the part in the app", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.part-card[data-part="gridfinity/base"] a').click();
+  await expect(page).toHaveURL(/\/parts\/gridfinity-base\/$/);
+  await expect(page).toHaveTitle("Gridfinity Bin base · Connector Foundry");
+  await expect(page.getByRole("heading", { level: 1, name: "Bin base" })).toBeVisible();
+  await expect(page.getByText("Feet down, no supports.")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Width (cells)" })).toBeVisible();
+  // Its picture is there, and loaded.
+  const render = page.getByRole("img", { name: "A render of the Gridfinity Bin base" });
+  await expect(render).toBeVisible();
+  await expect.poll(() => render.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  // What a link preview and a search engine read: this page's own.
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://connectorfoundry.org/parts/gridfinity-base/",
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    "Gridfinity Bin base · Connector Foundry",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://connectorfoundry.org/parts/gridfinity-base/card.png",
+  );
+
+  await page.getByRole("link", { name: "Open it in the app" }).click();
+  await expect(page).toHaveURL(/\/app\/#gridfinity-base$/);
+  await expect(page.locator(".mode-tab.active")).toContainText("Bench");
+  await expect(page.locator(".bench-sidebar")).toContainText("Bin base");
+});
+
+test("a preset has a page of its own, which opens the setup in the app", async ({ page }) => {
+  await page.goto("/parts/opengrid-lite-snap/");
+  await expect(page.getByRole("heading", { level: 1, name: "openGrid Lite snap" })).toBeVisible();
+  // What it is made of, and what it sets.
+  await expect(page.locator(".part-summary .eyebrow")).toHaveText("Setup · openGrid · Snap");
+  await expect(page.getByRole("row", { name: "openGrid Snap Variant Lite" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Made of" }).getByRole("link")).toHaveAttribute(
+    "href",
+    "/parts/opengrid-snap/",
+  );
+
+  await page.getByRole("link", { name: "Open it in the app" }).click();
+  await expect(page).toHaveURL(/\/app\/#opengrid-lite-snap$/);
+  await expect(page.locator(".bench-sidebar")).toContainText("Snap");
+  await page.getByText("Base parameters", { exact: true }).click();
+  await expect(page.locator(".bench-sidebar").getByRole("combobox").first()).toHaveValue("lite");
+});
+
+test("the parts' index lists every page, and the sitemap names them", async ({ page, request }) => {
+  await page.goto("/parts/");
+  await expect(page.getByRole("heading", { level: 1, name: "Parts" })).toBeVisible();
+  const cards = page.locator(".part-card a");
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(40);
+  await expect(page.getByRole("region", { name: "Setups" }).locator(".part-card")).not.toHaveCount(0);
+  // Every card's page is in the sitemap, with the index itself.
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("<loc>https://connectorfoundry.org/parts/</loc>");
+  for (const href of await cards.evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
+    expect(sitemap).toContain(`<loc>https://connectorfoundry.org${href}</loc>`);
+  }
+  expect((await (await request.get("/robots.txt")).text()).trim()).toMatch(/Sitemap: \S+\/sitemap\.xml$/);
+  // A system's heading is where a part's breadcrumb leads.
+  await page.goto("/parts/skadis-peg/");
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Skådis" }).click();
+  await expect(page).toHaveURL(/\/parts\/#skådis$|\/parts\/#sk%C3%A5dis$/);
+  await expect(page.getByRole("region", { name: "Skådis" })).toBeInViewport();
 });
 
 // Settings > "Open the app directly" (src/lib/uiPrefs.js, read by the front
@@ -168,9 +244,12 @@ test.describe("with reduced motion", () => {
     await expect(edit).not.toHaveAttribute("href", first ?? "");
     await expect(edit).toHaveAttribute("aria-label", /^Open openGrid with GoPro on the Bench$/);
     await edit.click();
-    await expect(page).toHaveURL(/\/app\/#mode=bench&bench=/);
-    // Named after the pair, so it opened the pair rather than an empty Bench.
-    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("openGrid with GoPro");
+    // The pair's catalogue preset, by its short link.
+    await expect(page).toHaveURL(/\/app\/#opengrid-gopro$/);
+    // Named after the preset, so it opened the pair rather than an empty Bench.
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+      "openGrid snap with a GoPro buckle",
+    );
   });
 
   test("the system filter narrows the parts gallery", async ({ page }) => {

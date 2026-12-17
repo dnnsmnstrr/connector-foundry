@@ -25,7 +25,7 @@ those as separate bodies would fail a part that is perfectly sound.
 import foundry
 import pytest
 import trimesh
-from conftest import render_variant
+from conftest import preset_settings, render_variant
 
 # Below this a "body" is an export artifact, not geometry.
 MIN_BODY_AREA_MM2 = 1e-6
@@ -38,7 +38,20 @@ MIN_SOLID_VOLUME_MM3 = 0.01
 
 
 def cases():
-    return list(foundry.catalogue_cases(foundry.load_catalogue()))
+    """Every catalogue case, and each part of a preset as the preset sets
+    it where that is not one of them already (most presets name a
+    variant): the web app offers a preset by name, so its combination of
+    parameters has to build like any other. A preset's parts get no
+    recorded dimensions (tests/golden/), which follow the variants."""
+    catalogue = foundry.load_catalogue()
+    listed = list(foundry.catalogue_cases(catalogue))
+    seen = {(part["id"], repr(sorted(params.items()))) for part, params, _tag in listed}
+    for preset, part, params, _where in preset_settings(catalogue):
+        key = (part["id"], repr(sorted(params.items())))
+        if key not in seen:
+            seen.add(key)
+            listed.append((part, params, f"preset-{preset['id']}"))
+    return listed
 
 
 def expected_solids(params: dict) -> int:

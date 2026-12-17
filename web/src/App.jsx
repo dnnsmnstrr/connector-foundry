@@ -60,6 +60,14 @@ import {
 } from "./lib/workspace.js";
 import { listedParts } from "./lib/catalogueUtils.js";
 import {
+  benchShortLink,
+  isAssemblyPreset,
+  listedPresets,
+  presetAssembly,
+  presetParams,
+  usablePresets,
+} from "./lib/cataloguePresets.js";
+import {
   GUIDES_URL,
   ISSUES_URL,
   LAYERLING_URL,
@@ -67,14 +75,16 @@ import {
   REPO_URL,
   SITE_URL,
   builtin,
+  copyLink,
   copyText,
   guideCommands,
   linkActions,
   openLink,
   partCommand,
+  presetCommand,
 } from "./lib/commandCatalog.js";
 import { getCommandHud, showCommandHud, subscribeCommandHud } from "./lib/commandHud.js";
-import { EASYPRINT_URL } from "./lib/share.js";
+import { EASYPRINT_URL, shareableAppLink } from "./lib/share.js";
 import {
   MCP_CLIENTS,
   canSetUp,
@@ -260,7 +270,7 @@ function ShellBody({ children }) {
 export default function App() {
   // Re-read so the palette's toggle names the theme it is in.
   const theme = useSyncExternalStore(subscribeTheme, getTheme);
-  const { parts, error } = useCatalogue();
+  const { parts, presets: cataloguePresets, error } = useCatalogue();
   const globalDefaults = useGlobalDefaults();
   const globalOverrides = useGlobalOverrides();
   const partsForModes = useMemo(
@@ -332,11 +342,18 @@ export default function App() {
   // this one. (Open in Bench and the other replacements made inside the
   // app do record a step.)
   const catalogueById = useMemo(() => (parts ? new Map(parts.map((p) => [p.id, p])) : null), [parts]);
+  // The catalogue's presets (lib/cataloguePresets.js): named setups of its
+  // parts, found by name in the palette and the Library's search, each with
+  // a short link — as every part has one (/app/#gridfinity-base).
+  const presets = useMemo(
+    () => (catalogueById ? usablePresets(cataloguePresets, catalogueById) : []),
+    [cataloguePresets, catalogueById],
+  );
   const restoreFromUrl = useCallback(
     (keepCurrent) => {
       let fromUrl = true;
       try {
-        let session = restoreBenchFromUrl(catalogueById);
+        let session = restoreBenchFromUrl(catalogueById, presets);
         if (!session && keepCurrent) {
           fromUrl = false;
           session = restoreWorkspaceBench(catalogueById);
@@ -357,7 +374,7 @@ export default function App() {
       }
       clearBenchHistory();
     },
-    [catalogueById],
+    [catalogueById, presets],
   );
 
   // Once, before showing either mode, as soon as the catalogue the tree
@@ -397,19 +414,23 @@ export default function App() {
   // leaves the app rather than stepping through edits. A mode switch is
   // written at once (a reload right after switching tabs should land on
   // the new tab); tree edits are debounced, since a parameter being typed
-  // changes the tree once per keystroke.
+  // changes the tree once per keystroke. A bench that is exactly what a
+  // short link stands for is written as that link (benchShortLink()).
+  const mirrorUrl = () =>
+    writeUrlState({ mode, assembly, alias: benchShortLink(assembly, catalogueById, presets) });
   useEffect(() => {
     if (!restored) return;
-    writeUrlState({ mode, assembly });
+    mirrorUrl();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restored, mode]);
   // (`mode` is a dependency here too, so a pending write can't fire with
   // the mode of the render it was scheduled in.)
   useEffect(() => {
     if (!restored) return;
-    const timer = setTimeout(() => writeUrlState({ mode, assembly }), URL_MIRROR_DEBOUNCE_MS);
+    const timer = setTimeout(mirrorUrl, URL_MIRROR_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [restored, mode, assembly]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored, mode, assembly, catalogueById, presets]);
 
   // The workspace — the tab and the Library's selection, the Bench, the
   // Holes document — -> localStorage, so the next launch (or a reload)
@@ -765,6 +786,64 @@ export default function App() {
     return true;
   }
 
+  // A catalogue preset (lib/cataloguePresets.js), from the palette or the
+  // Library's search. One part with parameters goes where a part goes —
+  // the Library, the Bench or Holes; an assembly is a bench, and asks
+  // before it replaces one, as Open in Bench does. Each resolves to
+  // whether it opened.
+  async function openPreset(preset, target = "library") {
+    const part = catalogueById?.get(preset.part);
+    if (!part) return false;
+    if (isAssemblyPreset(preset) || target === "bench") return openPresetOnBench(preset);
+    return openPart(part, presetParams(preset, part), target);
+  }
+  async function openPresetOnBench(preset) {
+    const built = catalogueById && presetAssembly(preset, catalogueById);
+    if (!built) return false;
+    if (
+      assembly &&
+      !(await askConfirm(`Replace the current bench with ${preset.name}?`, {
+        detail: "Undo brings the bench back.",
+        confirmLabel: "Replace",
+      }))
+    )
+      return false;
+    replaceBenchSession({ assembly: built, importedParts: new Map() }, { label: "open in bench" });
+    setMode("bench");
+    return true;
+  }
+  // A preset's short link, for the clipboard: this page's own address with
+  // the preset's id as the hash; from the desktop app and the store apps,
+  // whose addresses open nowhere else, the website's app.
+  const presetLink = (preset) =>
+    shareableAppLink(new URL(`#${preset.id}`, window.location.href).href, {
+      desktop: document.documentElement.classList.contains("desktop") || isNativeApp(),
+      siteUrl: SITE_URL,
+    });
+  // The palette's rows for them, found by typing. Enter opens a preset in
+  // the tab that is up (an assembly always on the Bench); the other tabs
+  // are its other actions, and its link the last.
+  function presetCommands() {
+    if (!catalogueById) return [];
+    const copy = (preset) => ({ title: "Copy link", run: () => copyLink(presetLink(preset)) });
+    const targets = {
+      library: { title: "Show in the Library", target: "library" },
+      bench: { title: "Open in Bench", target: "bench" },
+      holes: { title: "Add holes", target: "holes" },
+    };
+    const order = [targets[mode], ...Object.values(targets).filter((t) => t !== targets[mode])];
+    return listedPresets(presets, catalogueById, getHiddenLibrary()).map((preset) =>
+      presetCommand(preset, catalogueById, {
+        actions: isAssemblyPreset(preset)
+          ? [{ title: "Open in Bench", run: () => openPresetOnBench(preset) }, copy(preset)]
+          : [
+              ...order.map(({ title, target }) => ({ title, run: () => openPreset(preset, target) })),
+              copy(preset),
+            ],
+      }),
+    );
+  }
+
   // A user's command for a bench preset: the Bench's own presets list does
   // the same, asking before it replaces a bench.
   async function loadBenchPreset(name) {
@@ -890,7 +969,8 @@ export default function App() {
   }
 
   // The shell's commands: the tabs, Settings and its quick settings, help
-  // and links, and — off the Library, which offers its own — every part.
+  // and links, the catalogue's presets, and — off the Library, which
+  // offers its own — every part.
   // Each tab and the viewer add their own while mounted.
   useCommands("app", () => {
     const detailDefault = globalDefaults?.CIRCLE_DETAIL ?? "normal";
@@ -1024,6 +1104,7 @@ export default function App() {
       // After the rest: a guide ties with the command of its name ("bench"),
       // and a tie goes to the one listed first.
       ...guideCommands(),
+      ...presetCommands(),
       ...(mode === "library" || !parts
         ? []
         : listedParts(parts, getHiddenLibrary()).map((part) =>
@@ -1153,8 +1234,10 @@ export default function App() {
           {mode === "library" ? (
             <Library
               parts={partsForModes}
+              presets={presets}
               onOpenInBench={openInBench}
               onAddHoles={openInHoles}
+              onOpenPreset={openPresetOnBench}
               onSelectionChange={onLibrarySelectionChange}
               initialSelection={librarySelection.current}
               sidebarCollapsed={sidebarCollapsed}
@@ -1164,6 +1247,7 @@ export default function App() {
           ) : mode === "holes" ? (
             <Holes
               parts={partsForModes}
+              cataloguePresets={presets}
               sidebarCollapsed={sidebarCollapsed}
               onToggleSidebar={toggleSidebar}
               librarySelection={librarySelection.current}
@@ -1171,6 +1255,7 @@ export default function App() {
           ) : (
             <Bench
               parts={partsForModes}
+              cataloguePresets={presets}
               sidebarCollapsed={sidebarCollapsed}
               onToggleSidebar={toggleSidebar}
             />

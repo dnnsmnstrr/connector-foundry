@@ -162,3 +162,23 @@ built-in commands too — but the only way to make one today is a hand-edited se
 - Sequences (one command running several) were left out on purpose: the `command` kind can't
   name another user command, so no two can run each other forever; a sequence kind needs the
   same guarantee.
+
+## Presets and short links: what is left
+
+The catalogue's presets (`catalogue.yaml`'s `presets`, `web/src/lib/cataloguePresets.js`) are a
+part with parameters, or parts fused onto one, and a short link opens either on the Bench. Left
+out of the first version:
+
+- **A preset with holes in it.** "A Gridfinity bin with a round pocket" is a Holes document: the
+  solid bin plus a cutout. The **Solid Gridfinity bin** preset stops one step short, at the bin to
+  cut into. A `holes` list on a preset needs each hole as a point and a normal on the rendered
+  part (the saved form `workspace.js` restores), which moves when the part's parameters do, and
+  the Holes document is not in the address bar at all, so its short link would need that first.
+- **A short link to the Library.** `/app/#gridfinity-base` opens the Bench, as the website's part
+  cards always have. The Library's own part in the address bar is the item under "Phones and
+  tablets" above; a short link could then name the tab to open in.
+- **Presets in the attach picker.** The Bench's and Holes' start pickers list presets beside the
+  parts; the attach picker does not offer "attach an openGrid Lite snap", since a preset's
+  parameters are for the part on its own (an attached part takes `attached_defaults` first).
+- **Presets in the CLI.** `foundry render <preset id>` could resolve a one-part preset to its part
+  and parameters; the CLI reads only `parts` today.

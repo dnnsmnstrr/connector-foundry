@@ -32,6 +32,9 @@ for (const [name, path] of [
   ["the intro page", "/intro/"],
   ["the guides' index", "/docs/"],
   ["a guide", "/docs/bench/"],
+  ["the parts' index", "/parts/"],
+  ["a part's page", "/parts/gridfinity-base/"],
+  ["a preset's page", "/parts/magsafe-gopro/"],
   // GitHub Pages serves it for any address without a page; the preview
   // server does not, so it is asked for by name.
   ["the 404 page", "/404.html"],

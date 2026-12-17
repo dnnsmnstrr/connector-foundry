@@ -31,7 +31,8 @@ import { useSystemOrder } from "./hooks/useSystemOrder.js";
 import { partSections } from "./lib/catalogueUtils.js";
 import { benchName, compileToScad } from "./lib/assembly.js";
 import { defaultBenchName, exportFilename } from "./lib/benchName.js";
-import { builtin, partCommand } from "./lib/commandCatalog.js";
+import { isAssemblyPreset, listedPresets, presetParams } from "./lib/cataloguePresets.js";
+import { builtin, partCommand, presetCommand } from "./lib/commandCatalog.js";
 import { reserveEasyPrintTab, uploadToEasyPrint } from "./lib/easyPrint.js";
 import { showCommandHud } from "./lib/commandHud.js";
 import { isNativeApp } from "./lib/nativeApp.js";
@@ -42,7 +43,9 @@ import { LAYERLING_COPY_TITLE, useLayerlingCopy } from "./hooks/useLayerlingCopy
 import { SLICER_OPEN_TITLE, useSlicerOpen } from "./hooks/useSlicerOpen.js";
 import { SOLIDCRAFT_SEND_TITLE, useSolidCraftSend } from "./hooks/useSolidCraftSend.js";
 import { stlBodiesTo3mf } from "./lib/threeMfWrite.js";
+import { exportLicences } from "./lib/licences.js";
 import { OPENSCAD_PROJECT_TITLE, buildScadProject, projectPart } from "./lib/scadProjectClient.js";
+import ExportHeading from "./components/ExportHeading.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 import {
   NUDGE_OFF_MM,
@@ -186,12 +189,20 @@ const TOUCH_SNAP_PX = 22;
 /**
  * @param {{
  *   parts: any[],
+ *   cataloguePresets: import("./lib/cataloguePresets.js").Preset[],
  *   sidebarCollapsed: boolean,
  *   onToggleSidebar: () => void,
  *   librarySelection: any,
- * }} props
+ * }} props `cataloguePresets` are the catalogue's named setups (lib/cataloguePresets.js): the
+ *   start picker finds those that are one part, to drill into with its parameters set
  */
-export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librarySelection }) {
+export default function Holes({
+  parts,
+  cataloguePresets,
+  sidebarCollapsed,
+  onToggleSidebar,
+  librarySelection,
+}) {
   const globalOverrides = useGlobalOverrides();
   const systemSpacings = useMemo(() => standardSpacings(globalOverrides), [globalOverrides]);
   const catalogueById = useMemo(() => new Map(parts.map((p) => [p.id, p])), [parts]);
@@ -1633,6 +1644,24 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
             }),
           ),
         ),
+        // The presets that are one part, found by typing: "solid bin" is
+        // the Gridfinity bin with nothing cut out of it yet. An assembly
+        // is the Bench's ("Use the current bench" drills into one).
+        ...listedPresets(cataloguePresets, catalogueById, hidden)
+          .filter((preset) => !isAssemblyPreset(preset))
+          .map((preset) =>
+            presetCommand(preset, catalogueById, {
+              actions: [
+                {
+                  title: "Drill holes in it",
+                  run: () => {
+                    const part = catalogueById.get(preset.part);
+                    pickCataloguePart(part, presetParams(preset, part));
+                  },
+                },
+              ],
+            }),
+          ),
         {
           id: "holes.importMesh",
           title: "Import STL / STEP / 3MF…",
@@ -1908,7 +1937,7 @@ export default function Holes({ parts, sidebarCollapsed, onToggleSidebar, librar
         ))}
       </ul>
 
-      <h3>Export</h3>
+      <ExportHeading licences={exportLicences([guidePart], doc.holes)} />
       <ExportPanel
         primary={[
           { key: "stl", label: "Download STL", onClick: () => downloadStl(), disabled: status === "error" },
