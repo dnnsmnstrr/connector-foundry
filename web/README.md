@@ -290,7 +290,7 @@ The app is meant to work on a phone or a tablet "in a pinch": find a part, size 
 
 ## The website: landing page, app and guides
 
-The build has four kinds of page, all from this one Vite project (a multi-page build,
+The build has five kinds of page, all from this one Vite project (a multi-page build,
 `appType: "mpa"`, so a mistyped path is a 404 rather than the landing page):
 
 | Path | Page | Source |
@@ -299,6 +299,7 @@ The build has four kinds of page, all from this one Vite project (a multi-page b
 | `/app/` | The app | `app/index.html`, `src/main.jsx` |
 | `/intro/` | The intro video | `intro/index.html`, `src/site/intro.js` |
 | `/docs/`, `/docs/<guide>/` | The guides | the repository's `docs/*.md`, rendered by `scripts/build-docs.mjs` |
+| `/parts/`, `/parts/<slug>/` | A page for every part and preset, and their index | `catalogue.yaml`, written by `scripts/build-parts.mjs` |
 | any other address | The 404 page | `404.html`, `src/site/not-found.js` (GitHub Pages serves it for an address with no page) |
 
 The site is served from the root of connectorfoundry.org (it was under `/connector-foundry/` on
@@ -336,21 +337,40 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   `docs/img/videos/<id>.webp`, our own committed copy, which `scripts/video-thumbnails.mjs`
   fetches for a new video (a unit test fails until it has). The
   generated `docs/` folder here is ignored by Git, like `public/`.
+- It writes a page for every part the app lists and every catalogue preset (`build-parts.mjs`),
+  whenever Vite starts and again under `npm run dev` when the catalogue changes. A part or a
+  preset opens in the app from a link that is only a hash (`/app/#gridfinity-base`), which no
+  server, search engine or link preview sees; `/parts/gridfinity-base/` is what those read. The
+  slug is the short link's (`cataloguePresets.js`: `partSlug()` for a part, a preset's own `id`),
+  so there is one naming scheme, and a clash or a slug that is not a short link fails the build.
+  A part's page has its name and system, its gallery render, print note, settings (by the labels
+  the app's fields have), how exact it is, its source and licence, the presets it is in and the
+  rest of its system; a preset's page says what it is made of (`presetSubtitle()`), what it sets,
+  and each part's print note and licence. Both have one button, **Open it in the app**, the short
+  link. `/parts/` lists every page by system. The catalogue has no description field: the sentence
+  under the heading is the same for every part, and the rest is the catalogue's own text, escaped
+  (`source_url` becomes a link only when it is `http(s)`). The pages are plain HTML with no inline
+  script; `src/site/parts.js` brings the guides' text styles (`docs.css`), the gallery's cards
+  (`part-card.css`, shared with the landing page) and the little that is their own (`parts.css`).
+  The generated `parts/` folder here is ignored by Git, like `docs/`.
 - It puts the shared header and footer (`src/site/partials/`) into every page that has
   `<!-- site:header -->` / `<!-- site:footer -->`, and fills `{{base}}` and `{{repo}}` in links
   (Vite rewrites asset URLs for the Pages base, but not `<a href>`).
 - It fills the landing page's catalogue placeholders — the parts gallery, the system list, the
   counts, the version — from `public/catalogue.json` at build time, so the page lists exactly the
-  parts the app does, with links that open each on the Bench (its short link,
-  `cataloguePresets.js`'s `partSlug()`: `app/#gridfinity-base`; the hero's pairs link to the
+  parts the app does. A gallery card leads to the part's own page (`/parts/gridfinity-base/`),
+  not straight into the app: the page says what the part is, how it prints and under which
+  licence before a visitor loads OpenSCAD for it, and it is the link a search engine follows to
+  every part. The palette demo and the hero open the app directly, by short link
+  (`cataloguePresets.js`'s `partSlug()`: `app/#gridfinity-base`; the hero's pairs link to the
   catalogue presets of their keys). The same facts reach the page's scripts as `virtual:site-data` (typed in
   `src/site/site-data.d.ts`).
 - It makes the site findable and its links previewable (`scripts/site-meta.mjs`): every page gets
   a canonical address, Open Graph and Twitter card tags built from its own `<title>` and
   description (so a page has one place for them; tags a page writes itself are replaced), and the
   landing page a schema.org `SoftwareApplication` description. The 404 page is `noindex`. The
-  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page and every
-  published guide. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
+  build writes `robots.txt` and `sitemap.xml`, listing the landing page, the app, the intro page, every
+  published guide and every part's and preset's page. Addresses are absolute, from `commandCatalog.js`'s `SITE_URL` and Vite's base.
   For AI agents it writes two more: `llms.txt` (the site as a page of Markdown: what it is, how an
   agent works the app, every guide with its opening line) and `/.well-known/ai-catalog.json`, which
   lists the desktop app's MCP server by the server card the app itself would serve
@@ -362,6 +382,15 @@ site can still frame the pages, and workers loaded from a URL get no policy from
   The preview picture is `public/social-card.png`, drawn in the site's colours with gallery
   renders by `scripts/social-card.mjs` and committed: run `node scripts/social-card.mjs` to
   change it (it uses Playwright's Chromium, or Google Chrome if that is not installed).
+  A part's or preset's page shows its own picture instead, `parts/<slug>/card.png`: the gallery
+  render (each part's, for a preset of several) on the site's background, 1200 × 630 and opaque.
+  The render itself would not do: it is 640 × 480 and transparent, which a preview flattens onto
+  white or black as it pleases, and the large previews crop a 4:3 picture's top and bottom off.
+  `scripts/part-cards.mjs` draws the cards with resvg, without text, so they need no font. They are
+  not part of `npm run build` (ninety pictures no installer or store app has a use for):
+  `deploy-web.yml` runs `node scripts/part-cards.mjs dist` on the finished build, as it copies
+  `site-only/` in. A page names its card in its head (`site:card`, which `site-meta.mjs` reads and
+  takes out); a part with no gallery render keeps the site's card.
 - Files that only the website serves live in `site-only/`, laid out as they are served: the
   intro videos are `site-only/video/intro-short.mp4` (1920×1080, 22 s) and `intro-vertical.mp4`
   (1080×1920), at `/video/` on the site. They are not in `public/`, because the build is also
@@ -496,6 +525,7 @@ Shared UI pieces live in `src/components/`; everything with no React in it lives
 | `src/site/demos/` | The landing page's demos: `resize.js` (lib/resize.js on an isometric bin), `joints.js` (the five joints as cut-aways), `holes.js` (a plate's snap points and hole presets), `palette.js` (the app's commands, ranked by lib/commands.js), `terminal.js`, `gallery.js` |
 | `intro/index.html`, `src/site/intro.js`, `intro.css`, `introVideos.js` | The intro video's page: the versions' table and which one a choice of length and layout gets, the player that follows the screen until a layout is picked, the direct link and the download |
 | `src/site/docs.js`, `docs.css`, `scripts/build-docs.mjs` | The guides: Markdown from `../docs/` to pages with a guide list, "On this page" and previous/next; copy buttons and the list that follows the reader |
+| `scripts/build-parts.mjs`, `scripts/part-cards.mjs`, `src/site/parts.js`, `parts.css`, `part-card.css` | A page for every listed part and every preset (`/parts/<slug>/`, the short link's slug) and their index, written from the catalogue; each page's link-preview picture, drawn into the deployed build; the pages' styles, and the gallery card the landing page shares with them |
 | `scripts/vite-plugin-site.mjs`, `scripts/hero-parts.mjs` | The pages as build inputs, the shared header and footer, the landing page's catalogue placeholders and `virtual:site-data`; rendering the hero's parts |
 | `scripts/intro-video/` | Making the intro videos: `build.mjs` runs the steps, `capture-hero.mjs` and `capture-app.mjs` film the built landing page and app one video frame at a time, `audio.py` writes the soundtrack, `compositor/` lays out each frame (captions, pointer, camera) and `render.mjs` shoots it, `lib.mjs` holds the paths, the server and the paused clock |
 | `scripts/site-meta.mjs`, `scripts/social-card.mjs`, `404.html`, `src/site/not-found.js` | Each page's canonical address and link-preview tags, `robots.txt`, `sitemap.xml`, `llms.txt`, the AI catalog and the app page's origin-trial tokens; drawing the preview picture; the 404 page |

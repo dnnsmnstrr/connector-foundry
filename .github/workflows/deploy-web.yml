@@ -57,6 +57,11 @@ jobs:
       # updates and the store apps all package the build whole and would
       # each carry them.
       - run: cp -R site-only/. dist/
+      # The picture a shared link to a part's page shows (its og:image):
+      # one for each page of web/scripts/build-parts.mjs, drawn into the
+      # finished build and kept out of `npm run build` for the same reason
+      # as the videos above.
+      - run: node scripts/part-cards.mjs dist
 
       # The action leaves dot-folders out unless told to keep them, and
       # the build writes one: .well-known/ai-catalog.json, where an AI

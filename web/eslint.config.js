@@ -16,6 +16,7 @@ export default [
       "release/",
       "desktop/generated/",
       "docs/",
+      "parts/",
       "test-results/",
       "playwright-report/",
       // The store apps' native projects (Capacitor), which hold a copy of
